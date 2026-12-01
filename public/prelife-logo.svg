@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 96" width="340" height="96" role="img" aria-label="PreLife">
+  <!-- Ulduz (i nöqtəsi yerinə) -->
+  <path d="M177 4 L181.4 15.6 L193 20 L181.4 24.4 L177 36 L172.6 24.4 L161 20 L172.6 15.6 Z" fill="#E6A341"/>
+  <!-- Wordmark: PreL + (ulsuz i) + fe -->
+  <text x="0" y="68" font-family="Arial, Helvetica, sans-serif" font-size="64" font-weight="700" letter-spacing="-2" fill="#2B211C">PreL</text>
+  <text x="165" y="68" font-family="Arial, Helvetica, sans-serif" font-size="64" font-weight="700" letter-spacing="-2" fill="#2B211C">&#x0131;</text>
+  <text x="197" y="68" font-family="Arial, Helvetica, sans-serif" font-size="64" font-weight="700" letter-spacing="-2" fill="#2B211C">fe</text>
+</svg>

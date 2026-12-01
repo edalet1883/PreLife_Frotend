@@ -1,0 +1,22 @@
+// PreLife — Prisma sxemi
+// learn more: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// İnkişaf — gündəlik qeydlər (çəki, əlavə kardio, yuxu)
+model DailyLog {
+  id        Int      @id @default(autoincrement())
+  date      String   @unique // YYYY-MM-DD
+  weightKg  Float?
+  cardioMin Int?
+  sleepH    Float?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

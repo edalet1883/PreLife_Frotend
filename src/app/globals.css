@@ -1,0 +1,293 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--bg);
+  --color-foreground: var(--ink);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --color-ring: var(--accent);
+  --color-input: var(--line);
+  --color-border: var(--line);
+  --color-destructive: var(--alert);
+  --color-accent-foreground: var(--accent-ink);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted);
+  --color-muted: var(--tint);
+  --color-secondary-foreground: var(--ink);
+  --color-secondary: var(--tint);
+  --color-primary-foreground: var(--accent-ink);
+  --color-primary: var(--accent);
+  --color-popover-foreground: var(--ink);
+  --color-popover: var(--surface);
+  --color-card-foreground: var(--ink);
+  --color-card: var(--surface);
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-xl: 32px;
+}
+
+:root {
+  /* PreLife — hədəf dizayn tokenləri (light) */
+  --bg: #f6f5f4;
+  --surface: #ffffff;
+  --raised: #ffffff;
+  --tint: #ecebe9;
+  --ink: #1d1d1f;
+  --muted: #6e6e73;
+  --line: rgba(29, 29, 31, 0.1);
+  --line-strong: rgba(29, 29, 31, 0.3);
+  --accent: #a05c18;
+  --accent-ink: #ffffff;
+  --accent-text: #8a4d10;
+  --deep: #4a1d22;
+  --deep-ink: #f7ece4;
+  --alert: #d2452c;
+  --radius: 1rem;
+  --r-sm: 12px;
+  --r-md: 16px;
+  --r-lg: 22px;
+  --r-xl: 32px;
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --shadow-1: 0 1px 2px rgba(29, 29, 31, 0.08), 0 6px 16px -6px rgba(29, 29, 31, 0.1);
+  --shadow-2: 0 2px 6px rgba(29, 29, 31, 0.08), 0 20px 40px -16px rgba(29, 29, 31, 0.14);
+  --shadow-3: 0 4px 10px rgba(29, 29, 31, 0.1), 0 28px 56px -20px rgba(29, 29, 31, 0.18);
+}
+
+.dark {
+  --bg: #0f0e0d;
+  --surface: #171513;
+  --raised: #1d1b19;
+  --tint: #131211;
+  --ink: #f5f5f7;
+  --muted: #a1a1a6;
+  --line: rgba(245, 245, 247, 0.12);
+  --line-strong: rgba(245, 245, 247, 0.32);
+  --accent: #ee6a41;
+  --accent-ink: #ffffff;
+  --accent-text: #ff8a63;
+  --deep: #2a1114;
+  --deep-ink: #f7ece4;
+  --alert: #d2452c;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 16px -6px rgba(0, 0, 0, 0.35);
+  --shadow-2: 0 2px 6px rgba(0, 0, 0, 0.35), 0 20px 40px -16px rgba(0, 0, 0, 0.45);
+  --shadow-3: 0 4px 10px rgba(0, 0, 0, 0.4), 0 28px 56px -20px rgba(0, 0, 0, 0.5);
+}
+
+@layer base {
+  * {
+    border-color: var(--line);
+  }
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+}
+
+/* ===== PreLife utility klassları (hədəflə eyni) ===== */
+.pl-display {
+  font-family: var(--font-geist-sans, inherit);
+  font-size: clamp(1.8rem, 4vw, 2.6rem);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.005em;
+}
+.pl-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.pl-eyebrow i {
+  display: inline-block;
+  width: 1.5rem;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--accent);
+  flex: none;
+}
+.pl-card {
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-1);
+}
+.tag {
+  display: inline-block;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  white-space: nowrap;
+  border-radius: 999px;
+  padding: 0.2rem 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.filter {
+  border: 1px solid var(--line-strong);
+  background: var(--raised);
+  color: var(--ink);
+  white-space: nowrap;
+  border-radius: 999px;
+  padding: 0.35rem 0.85rem;
+  font-size: 0.8125rem;
+  font-weight: 550;
+  transition: background-color 0.18s var(--ease), border-color 0.18s var(--ease), color 0.18s var(--ease);
+}
+.filter:hover {
+  border-color: var(--accent);
+}
+.filter[data-active="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.pl-scroll::-webkit-scrollbar,
+.max-h-96::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.pl-scroll::-webkit-scrollbar-thumb,
+.max-h-96::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border-radius: 999px;
+}
+.pl-scroll::-webkit-scrollbar-track,
+.max-h-96::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Nəfəs kürəsi animasiyası */
+@keyframes pl-breathe {
+  0%,
+  100% {
+    transform: scale(0.86);
+  }
+  50% {
+    transform: scale(1.12);
+  }
+}
+.pl-breathe {
+  animation: pl-breathe 8s var(--ease) infinite;
+}
+
+/* Kənar ambiyent şəkillərin yumşaq crossfade-i */
+@keyframes pl-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.pl-fade-in {
+  animation: pl-fade-in 0.8s var(--ease);
+}
+
+/* Ambiyent şəkil — crossfade + yavaş ken-burns (yumşaq yaxınlaşma) */
+@keyframes pl-kenburns {
+  from {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.07) translate3d(-1.2%, -1.5%, 0);
+  }
+}
+.pl-amb-img {
+  animation: pl-fade-in 0.9s var(--ease), pl-kenburns 70s var(--ease) infinite alternate;
+}
+
+/* Tərpənən işıq mənbələri — parıltı nəfəs alır və yerini dəyişir */
+@keyframes pl-light-a {
+  0% {
+    opacity: 0.5;
+    transform: translate3d(-2.5%, -1.5%, 0) scale(1);
+  }
+  25% {
+    opacity: 0.78;
+  }
+  50% {
+    opacity: 1;
+    transform: translate3d(2.5%, 2%, 0) scale(1.07);
+  }
+  75% {
+    opacity: 0.66;
+  }
+  100% {
+    opacity: 0.5;
+    transform: translate3d(-2.5%, -1.5%, 0) scale(1);
+  }
+}
+@keyframes pl-light-b {
+  0% {
+    opacity: 0.95;
+    transform: translate3d(3%, 2%, 0) scale(1.06);
+  }
+  50% {
+    opacity: 0.45;
+    transform: translate3d(-3%, -2.5%, 0) scale(1);
+  }
+  100% {
+    opacity: 0.95;
+    transform: translate3d(3%, 2%, 0) scale(1.06);
+  }
+}
+.pl-light-a {
+  animation: pl-light-a 11s var(--ease) infinite;
+}
+.pl-light-b {
+  animation: pl-light-b 17s var(--ease) infinite;
+}
+
+/* Ambiyent duman — sürünən isti duman ləkləri */
+@keyframes pl-drift-a {
+  0% {
+    transform: translate3d(-6%, -4%, 0) rotate(-2deg) scale(1.1);
+  }
+  100% {
+    transform: translate3d(6%, 5%, 0) rotate(2deg) scale(1.22);
+  }
+}
+@keyframes pl-drift-b {
+  0% {
+    transform: translate3d(7%, 3%, 0) rotate(3deg) scale(1.18);
+  }
+  100% {
+    transform: translate3d(-7%, -6%, 0) rotate(-2deg) scale(1.06);
+  }
+}
+.pl-haze-a {
+  animation: pl-drift-a 38s var(--ease) infinite alternate;
+}
+.pl-haze-b {
+  animation: pl-drift-b 54s var(--ease) infinite alternate;
+}
+
+/* Zəif hərəkət (animasiyaları dayandır) */
+html.pl-no-anim * {
+  animation: none !important;
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
