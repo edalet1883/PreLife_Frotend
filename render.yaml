@@ -1,0 +1,13 @@
+# Render.com deploy konfiqurasiyası (Blueprint)
+# Repo-nu Render-da "Web Service" kimi əlavə etdikdə bu fayl avtomatik oxunur.
+services:
+  - type: web
+    name: prelife
+    runtime: node
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: DATABASE_URL
+        value: file:/opt/render/project/src/db/custom.db

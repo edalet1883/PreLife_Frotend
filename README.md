@@ -43,6 +43,18 @@ Sayt `http://localhost:3000` ünvanında açılacaq.
 >
 > AI köməkçi (`/api/ai/chat`) `z-ai-web-dev-sdk` tələb edir — bu SDK üçün öz api açarınızı təqdim etməlisiniz.
 
+## Deploy (Render.com)
+
+Repoda `render.yaml` hazırdır — Render-da **New → Web Service** → GitHub repo-nu seçin, qalan parametrlər avtomatik tətbiq olunacaq:
+
+- **Runtime:** Node (24)
+- **Build:** `npm ci && npm run build`
+- **Start:** `npm start` (standalone server: `node .next/standalone/server.js`)
+
+Əl ilə yaradılmış service üçün Render dashboard-da eyni Build/Start əmrlərini təyin edin və `NODE_VERSION=24` əlavə edin.
+
+> **SQLite qeydi:** Render-ın diskini (persistent disk) əlavə etməyincə bazaya yazılan məlumatlar hər yenidən deployda sıfırlanır (repo-dakı demo data bərpa olunur). Saytın əsas məzmunu statik olduğundan bu deployment-i pozmur.
+
 ## Qovluq strukturu
 
 ```
