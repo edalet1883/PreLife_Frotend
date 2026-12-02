@@ -31,7 +31,7 @@ export default function ProqramlarView() {
         <h2 className="mt-2 text-xl font-semibold tracking-tight text-[var(--ink)] sm:text-2xl">
           Addım-addım treklər — vərdişi sakitcə qurur
         </h2>
-        <p className="mt-2 max-w-2xl text-[13.5px] leading-relaxed text-[var(--muted)]">
+        <p className="mt-2 max-w-2xl text-[14.5px] leading-relaxed text-[var(--muted)]">
           Hər proqram bir məqsədə həsr olunub: qısa seanslar, aydın izahlar və hər addımda görünən
           irəliləyiş. Treki seç, ilk sessiyadan başla — qalanını məşq özü aparar.
         </p>
@@ -64,7 +64,7 @@ export default function ProqramlarView() {
               <span className="tag">{p.cat}</span>
               {p.badge && (
                 <span
-                  className={`rounded-full px-2.5 py-1 text-[10.5px] font-bold uppercase ${
+                  className={`rounded-full px-2.5 py-1 text-[11.5px] font-bold uppercase ${
                     p.badge === 'Hit'
                       ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
                       : 'bg-[#5B6947] text-white'
@@ -75,12 +75,12 @@ export default function ProqramlarView() {
               )}
             </div>
 
-            <h3 className="mt-3 text-[15px] font-semibold text-[var(--ink)]">{p.name}</h3>
-            <p className="mt-1.5 line-clamp-2 text-[13px] leading-relaxed text-[var(--muted)]">
+            <h3 className="mt-3 text-[16px] font-semibold text-[var(--ink)]">{p.name}</h3>
+            <p className="mt-1.5 line-clamp-2 text-[14px] leading-relaxed text-[var(--muted)]">
               {p.desc}
             </p>
 
-            <div className="mt-4 flex items-center justify-between text-[12.5px] font-semibold text-[var(--ink)]">
+            <div className="mt-4 flex items-center justify-between text-[13.5px] font-semibold text-[var(--ink)]">
               <span>
                 {p.sessions} sessiya · {p.minutes} dəq
               </span>
@@ -93,7 +93,7 @@ export default function ProqramlarView() {
             <button
               type="button"
               onClick={() => toast({ title: p.name, description: 'Proqram səhifəsi tezliklə' })}
-              className="mt-4 inline-flex items-center justify-center gap-2 rounded-full border border-[var(--line-strong)] px-5 py-2 text-[13px] font-semibold text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+              className="mt-4 inline-flex items-center justify-center gap-2 rounded-full border border-[var(--line-strong)] px-5 py-2 text-[14px] font-semibold text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
             >
               <Play className="size-3.5" aria-hidden="true" />
               Başla

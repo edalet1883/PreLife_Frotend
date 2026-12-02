@@ -23,12 +23,12 @@ export default function AyarlarView() {
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-[16px] font-semibold text-[var(--ink)]">{DEMO_USER.name}</h2>
-              <span className="rounded-full bg-[var(--accent)]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent-text)]">
+              <h2 className="text-[17px] font-semibold text-[var(--ink)]">{DEMO_USER.name}</h2>
+              <span className="rounded-full bg-[var(--accent)]/15 px-2.5 py-0.5 text-[12px] font-semibold text-[var(--accent-text)]">
                 {DEMO_USER.role}
               </span>
             </div>
-            <p className="mt-1.5 flex items-center gap-1.5 text-[13px] text-[var(--muted)]">
+            <p className="mt-1.5 flex items-center gap-1.5 text-[14px] text-[var(--muted)]">
               <UserRound className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span className="truncate">{DEMO_USER.email}</span>
             </p>
@@ -51,8 +51,8 @@ export default function AyarlarView() {
               {dark ? <Moon className="h-4.5 w-4.5" /> : <Sun className="h-4.5 w-4.5" />}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[14px] font-semibold text-[var(--ink)]">Tünd rejim</span>
-              <span className="mt-0.5 block text-[12px] text-[var(--muted)]">
+              <span className="block text-[15px] font-semibold text-[var(--ink)]">Tünd rejim</span>
+              <span className="mt-0.5 block text-[13px] text-[var(--muted)]">
                 Saytın tünd / açıq görünüşü
               </span>
             </span>
@@ -84,10 +84,10 @@ export default function AyarlarView() {
               <Zap className="h-4.5 w-4.5" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[14px] font-semibold text-[var(--ink)]">
+              <span className="block text-[15px] font-semibold text-[var(--ink)]">
                 Animasiyaları dayandır
               </span>
-              <span className="mt-0.5 block text-[12px] text-[var(--muted)]">
+              <span className="mt-0.5 block text-[13px] text-[var(--muted)]">
                 Hərəkət nümayişlərini və effektləri dayandırır
               </span>
             </span>

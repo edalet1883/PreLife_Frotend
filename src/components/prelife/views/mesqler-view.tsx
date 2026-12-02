@@ -46,7 +46,7 @@ function GroundingRunner({ onFinish }: { onFinish: () => void }) {
           <span
             key={g.n}
             className={cn(
-              'flex h-8 w-8 items-center justify-center rounded-full border text-[12px] font-bold transition-colors',
+              'flex h-8 w-8 items-center justify-center rounded-full border text-[13px] font-bold transition-colors',
               i < step
                 ? 'border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--accent-text)]'
                 : i === step
@@ -59,10 +59,10 @@ function GroundingRunner({ onFinish }: { onFinish: () => void }) {
         ))}
       </div>
 
-      <p className="mt-5 text-center text-[14px] font-semibold">
+      <p className="mt-5 text-center text-[15px] font-semibold">
         İndi {s.n} şey {s.sense}
       </p>
-      <p className="mt-1 text-center text-[12.5px] text-[var(--muted)]">{s.hint}</p>
+      <p className="mt-1 text-center text-[13.5px] text-[var(--muted)]">{s.hint}</p>
 
       <div className="mt-4 flex flex-col gap-2">
         {vals[step].map((v, i) => (
@@ -74,7 +74,7 @@ function GroundingRunner({ onFinish }: { onFinish: () => void }) {
             placeholder={`${i + 1}. (istəyə görə yaz)`}
             aria-label={`${s.n} şey ${s.sense} — ${i + 1}`}
             maxLength={60}
-            className="rounded-[12px] border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-[13px] outline-none transition-colors placeholder:text-[var(--muted)] focus:border-[var(--accent)]"
+            className="rounded-[12px] border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-[14px] outline-none transition-colors placeholder:text-[var(--muted)] focus:border-[var(--accent)]"
           />
         ))}
       </div>
@@ -85,7 +85,7 @@ function GroundingRunner({ onFinish }: { onFinish: () => void }) {
           disabled={step === 0}
           onClick={() => setStep((x) => Math.max(0, x - 1))}
           className={cn(
-            'rounded-full border border-[var(--line-strong)] px-4 py-2 text-[12.5px] font-semibold',
+            'rounded-full border border-[var(--line-strong)] px-4 py-2 text-[13.5px] font-semibold',
             step === 0 && 'pointer-events-none opacity-40'
           )}
         >
@@ -94,7 +94,7 @@ function GroundingRunner({ onFinish }: { onFinish: () => void }) {
         <button
           type="button"
           onClick={() => (step === G_STEPS.length - 1 ? onFinish() : setStep((x) => x + 1))}
-          className="rounded-full bg-[var(--deep)] px-6 py-2 text-[13px] font-semibold text-[var(--deep-ink)] transition-opacity hover:opacity-90"
+          className="rounded-full bg-[var(--deep)] px-6 py-2 text-[14px] font-semibold text-[var(--deep-ink)] transition-opacity hover:opacity-90"
         >
           {step === G_STEPS.length - 1 ? 'Bitir' : 'Növbəti'}
         </button>
@@ -154,14 +154,14 @@ function BodyScanRunner({ onFinish }: { onFinish: () => void }) {
           />
           <div className="text-center">
             <p className="text-3xl font-bold text-[var(--ink)]">{left}</p>
-            <p className="text-[10.5px] font-semibold uppercase tracking-wide text-[var(--muted)]">saniyə</p>
+            <p className="text-[11.5px] font-semibold uppercase tracking-wide text-[var(--muted)]">saniyə</p>
           </div>
         </div>
       </div>
 
-      <p className="mt-5 text-center text-[15px] font-semibold">{BS_ZONES[zone].name}</p>
-      <p className="mt-1 text-center text-[12.5px] text-[var(--muted)]">{BS_ZONES[zone].hint}</p>
-      <p className="mt-1 text-center text-[11.5px] font-semibold text-[var(--accent-text)]">
+      <p className="mt-5 text-center text-[16px] font-semibold">{BS_ZONES[zone].name}</p>
+      <p className="mt-1 text-center text-[13.5px] text-[var(--muted)]">{BS_ZONES[zone].hint}</p>
+      <p className="mt-1 text-center text-[12.5px] font-semibold text-[var(--accent-text)]">
         Zone {zone + 1} / {BS_ZONES.length}
       </p>
 
@@ -174,7 +174,7 @@ function BodyScanRunner({ onFinish }: { onFinish: () => void }) {
         <button
           type="button"
           onClick={() => setRunning((r) => !r)}
-          className="inline-flex items-center gap-2 rounded-full bg-[var(--deep)] px-5 py-2 text-[13px] font-semibold text-[var(--deep-ink)] transition-opacity hover:opacity-90"
+          className="inline-flex items-center gap-2 rounded-full bg-[var(--deep)] px-5 py-2 text-[14px] font-semibold text-[var(--deep-ink)] transition-opacity hover:opacity-90"
         >
           {running ? <Pause className="size-4" /> : <Play className="size-4" />}
           {running ? 'Dayandır' : 'Davam et'}
@@ -184,7 +184,7 @@ function BodyScanRunner({ onFinish }: { onFinish: () => void }) {
           onClick={() => {
             setElapsed((zone + 1) * ZONE_SEC)
           }}
-          className="inline-flex items-center gap-2 rounded-full border border-[var(--line-strong)] px-4 py-2 text-[12.5px] font-semibold"
+          className="inline-flex items-center gap-2 rounded-full border border-[var(--line-strong)] px-4 py-2 text-[13.5px] font-semibold"
         >
           <SkipForward className="size-4" />
           Zonanı keç
@@ -248,21 +248,21 @@ function PmrRunner({ onFinish }: { onFinish: () => void }) {
         >
           <div className="text-center">
             <p className="text-3xl font-bold text-[var(--ink)]">{left}</p>
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--muted)]">saniyə</p>
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]">saniyə</p>
           </div>
         </div>
       </div>
 
-      <p className="mt-5 text-center text-[15px] font-semibold">{g.name}</p>
+      <p className="mt-5 text-center text-[16px] font-semibold">{g.name}</p>
       <p
         className={cn(
-          'mt-1 text-center text-[13px] font-semibold',
+          'mt-1 text-center text-[14px] font-semibold',
           isTense ? 'text-[var(--alert)]' : 'text-[var(--accent-text)]'
         )}
       >
         {isTense ? `Gərginləşdir — ${g.tense}` : 'İndi burax və fərqi hiss et'}
       </p>
-      <p className="mt-1 text-center text-[11.5px] font-semibold text-[var(--muted)]">
+      <p className="mt-1 text-center text-[12.5px] font-semibold text-[var(--muted)]">
         Qrup {group + 1} / {PMR_GROUPS.length}
       </p>
 
@@ -283,7 +283,7 @@ function PmrRunner({ onFinish }: { onFinish: () => void }) {
         <button
           type="button"
           onClick={() => setRunning((r) => !r)}
-          className="inline-flex items-center gap-2 rounded-full bg-[var(--deep)] px-5 py-2 text-[13px] font-semibold text-[var(--deep-ink)] transition-opacity hover:opacity-90"
+          className="inline-flex items-center gap-2 rounded-full bg-[var(--deep)] px-5 py-2 text-[14px] font-semibold text-[var(--deep-ink)] transition-opacity hover:opacity-90"
         >
           {running ? <Pause className="size-4" /> : <Play className="size-4" />}
           {running ? 'Dayandır' : 'Davam et'}
@@ -291,7 +291,7 @@ function PmrRunner({ onFinish }: { onFinish: () => void }) {
         <button
           type="button"
           onClick={() => setElapsed((group + 1) * CYCLE)}
-          className="inline-flex items-center gap-2 rounded-full border border-[var(--line-strong)] px-4 py-2 text-[12.5px] font-semibold"
+          className="inline-flex items-center gap-2 rounded-full border border-[var(--line-strong)] px-4 py-2 text-[13.5px] font-semibold"
         >
           <SkipForward className="size-4" />
           Keç
@@ -325,7 +325,7 @@ function ThoughtsRunner({ onFinish }: { onFinish: () => void }) {
           <span
             key={t.key}
             className={cn(
-              'flex h-7 w-7 items-center justify-center rounded-full border text-[11px] font-bold',
+              'flex h-7 w-7 items-center justify-center rounded-full border text-[12px] font-bold',
               i < step
                 ? 'border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--accent-text)]'
                 : i === step
@@ -338,31 +338,31 @@ function ThoughtsRunner({ onFinish }: { onFinish: () => void }) {
         ))}
       </div>
 
-      <p className="mt-5 text-[14px] font-semibold">{s.label}</p>
-      <p className="mt-0.5 text-[12.5px] text-[var(--muted)]">{s.hint}</p>
+      <p className="mt-5 text-[15px] font-semibold">{s.label}</p>
+      <p className="mt-0.5 text-[13.5px] text-[var(--muted)]">{s.hint}</p>
       <textarea
         value={vals[s.key] ?? ''}
         onChange={(e) => setVals((v) => ({ ...v, [s.key]: e.target.value }))}
         rows={4}
         aria-label={s.label}
-        className="mt-3 w-full resize-none rounded-[12px] border border-[var(--line)] bg-[var(--bg)] px-3 py-2.5 text-[13px] leading-relaxed outline-none transition-colors focus:border-[var(--accent)]"
+        className="mt-3 w-full resize-none rounded-[12px] border border-[var(--line)] bg-[var(--bg)] px-3 py-2.5 text-[14px] leading-relaxed outline-none transition-colors focus:border-[var(--accent)]"
       />
 
       {step === T_STEPS.length - 1 && canNext && (
         <div className="mt-3 rounded-[14px] bg-[var(--tint)] p-4">
-          <p className="flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wide text-[var(--muted)]">
+          <p className="flex items-center gap-1.5 text-[13px] font-bold uppercase tracking-wide text-[var(--muted)]">
             <Dices className="size-3.5" />
             Xülasə
           </p>
-          <p className="mt-2 text-[13px] leading-relaxed">
+          <p className="mt-2 text-[14px] leading-relaxed">
             <span className="font-semibold">Vəziyyət: </span>
             {vals.situation}
           </p>
-          <p className="mt-1.5 text-[13px] leading-relaxed">
+          <p className="mt-1.5 text-[14px] leading-relaxed">
             <span className="font-semibold">Fikir: </span>
             {vals.thought}
           </p>
-          <p className="mt-1.5 text-[13px] leading-relaxed text-[var(--accent-text)]">
+          <p className="mt-1.5 text-[14px] leading-relaxed text-[var(--accent-text)]">
             <span className="font-semibold">Balanslı: </span>
             {vals.balanced}
           </p>
@@ -375,7 +375,7 @@ function ThoughtsRunner({ onFinish }: { onFinish: () => void }) {
           disabled={step === 0}
           onClick={() => setStep((x) => Math.max(0, x - 1))}
           className={cn(
-            'rounded-full border border-[var(--line-strong)] px-4 py-2 text-[12.5px] font-semibold',
+            'rounded-full border border-[var(--line-strong)] px-4 py-2 text-[13.5px] font-semibold',
             step === 0 && 'pointer-events-none opacity-40'
           )}
         >
@@ -386,7 +386,7 @@ function ThoughtsRunner({ onFinish }: { onFinish: () => void }) {
           disabled={!canNext}
           onClick={() => (step === T_STEPS.length - 1 ? onFinish() : setStep((x) => x + 1))}
           className={cn(
-            'rounded-full px-6 py-2 text-[13px] font-semibold transition-opacity',
+            'rounded-full px-6 py-2 text-[14px] font-semibold transition-opacity',
             canNext
               ? 'bg-[var(--deep)] text-[var(--deep-ink)] hover:opacity-90'
               : 'cursor-not-allowed bg-[var(--raised)] text-[var(--muted)]'
@@ -447,15 +447,15 @@ export default function MesqlerView() {
       <div className="grid grid-cols-3 gap-3">
         <div className="rounded-[16px] bg-[var(--tint)] p-4 text-center">
           <p className="text-2xl font-bold text-[var(--accent-text)]">{totalDone}</p>
-          <p className="mt-1 text-[10px] font-bold uppercase tracking-wide text-[var(--muted)]">Tamamlanan</p>
+          <p className="mt-1 text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">Tamamlanan</p>
         </div>
         <div className="rounded-[16px] bg-[var(--tint)] p-4 text-center">
           <p className="text-2xl font-bold text-[var(--accent-text)]">{MIND_EXERCISES.length}</p>
-          <p className="mt-1 text-[10px] font-bold uppercase tracking-wide text-[var(--muted)]">Texnika</p>
+          <p className="mt-1 text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">Texnika</p>
         </div>
         <div className="rounded-[16px] bg-[var(--tint)] p-4 text-center">
           <p className="text-2xl font-bold text-[var(--accent-text)]">{breathSessions}</p>
-          <p className="mt-1 text-[10px] font-bold uppercase tracking-wide text-[var(--muted)]">Nəfəs dövrü</p>
+          <p className="mt-1 text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">Nəfəs dövrü</p>
         </div>
       </div>
 
@@ -479,11 +479,11 @@ export default function MesqlerView() {
                 </span>
                 <span className="tag">{ex.dur}</span>
               </div>
-              <h3 className="mt-3.5 text-[15px] font-semibold text-[var(--ink)]">{ex.name}</h3>
-              <p className="mt-1 text-[12.5px] font-semibold text-[var(--accent-text)]">{ex.goal}</p>
-              <p className="mt-2 flex-1 text-[13px] leading-relaxed text-[var(--muted)]">{ex.desc}</p>
+              <h3 className="mt-3.5 text-[16px] font-semibold text-[var(--ink)]">{ex.name}</h3>
+              <p className="mt-1 text-[13.5px] font-semibold text-[var(--accent-text)]">{ex.goal}</p>
+              <p className="mt-2 flex-1 text-[14px] leading-relaxed text-[var(--muted)]">{ex.desc}</p>
               <div className="mt-4 flex items-center justify-between gap-3">
-                <span className="text-[12px] text-[var(--muted)]">
+                <span className="text-[13px] text-[var(--muted)]">
                   {count > 0 ? (
                     <>
                       <span className="font-bold text-[var(--ink)]">{count}</span> dəfə tamamlandı
@@ -495,7 +495,7 @@ export default function MesqlerView() {
                 <button
                   type="button"
                   onClick={() => openEx(ex)}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[var(--deep)] px-5 py-2 text-[12.5px] font-semibold text-[var(--deep-ink)] transition-opacity hover:opacity-90"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[var(--deep)] px-5 py-2 text-[13.5px] font-semibold text-[var(--deep-ink)] transition-opacity hover:opacity-90"
                 >
                   <Play className="size-3.5" />
                   Başla
@@ -535,8 +535,8 @@ export default function MesqlerView() {
               <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--accent)]/15 text-[var(--accent-text)]">
                 <Check className="size-8" aria-hidden="true" />
               </span>
-              <p className="mt-4 text-[15px] font-semibold">Məşq tamamlandı</p>
-              <p className="mt-1 max-w-xs text-[13px] leading-relaxed text-[var(--muted)]">
+              <p className="mt-4 text-[16px] font-semibold">Məşq tamamlandı</p>
+              <p className="mt-1 max-w-xs text-[14px] leading-relaxed text-[var(--muted)]">
                 Fərqi hiss etdin? Bir neçə dəqiqə bu vəziyyətdə qal, sonra yavaşca qayıt.
               </p>
               <div className="mt-5 flex gap-2">
@@ -545,7 +545,7 @@ export default function MesqlerView() {
                   onClick={() => {
                     setDone(null)
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line-strong)] px-4 py-2 text-[12.5px] font-semibold"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line-strong)] px-4 py-2 text-[13.5px] font-semibold"
                 >
                   <RotateCcw className="size-3.5" />
                   Təkrar et
@@ -553,7 +553,7 @@ export default function MesqlerView() {
                 <button
                   type="button"
                   onClick={() => setActive(null)}
-                  className="rounded-full bg-[var(--deep)] px-5 py-2 text-[12.5px] font-semibold text-[var(--deep-ink)] transition-opacity hover:opacity-90"
+                  className="rounded-full bg-[var(--deep)] px-5 py-2 text-[13.5px] font-semibold text-[var(--deep-ink)] transition-opacity hover:opacity-90"
                 >
                   Bağla
                 </button>

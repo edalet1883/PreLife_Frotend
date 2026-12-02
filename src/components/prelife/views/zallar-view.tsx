@@ -58,14 +58,14 @@ export default function ZallarView() {
                 className="absolute inset-0 h-full w-full object-cover"
                 loading="lazy"
               />
-              <span className="absolute bottom-2.5 left-2.5 rounded-full bg-[var(--surface)]/90 px-3 py-1 text-[12.5px] font-bold text-[var(--accent-text)] backdrop-blur">
+              <span className="absolute bottom-2.5 left-2.5 rounded-full bg-[var(--surface)]/90 px-3 py-1 text-[13.5px] font-bold text-[var(--accent-text)] backdrop-blur">
                 {g.price} ₼/ay
               </span>
             </div>
 
             <div className="flex flex-1 flex-col p-4">
-              <h3 className="text-[15.5px] font-semibold text-[var(--ink)]">{g.name}</h3>
-              <p className="mt-1 flex items-center gap-1.5 text-[12px] text-[var(--muted)]">
+              <h3 className="text-[16.5px] font-semibold text-[var(--ink)]">{g.name}</h3>
+              <p className="mt-1 flex items-center gap-1.5 text-[13px] text-[var(--muted)]">
                 <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
                 {g.region}
               </p>
@@ -75,11 +75,11 @@ export default function ZallarView() {
                   className="size-3.5 fill-[var(--accent)] text-[var(--accent)]"
                   aria-hidden="true"
                 />
-                <span className="text-[13px] font-bold text-[var(--ink)]">{g.rating}</span>
-                <span className="text-[12px] text-[var(--muted)]">({g.reviews})</span>
+                <span className="text-[14px] font-bold text-[var(--ink)]">{g.rating}</span>
+                <span className="text-[13px] text-[var(--muted)]">({g.reviews})</span>
               </div>
 
-              <p className="mt-2 text-[13px] leading-relaxed text-[var(--muted)]">{g.desc}</p>
+              <p className="mt-2 text-[14px] leading-relaxed text-[var(--muted)]">{g.desc}</p>
 
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {g.tags.slice(0, 3).map((t) => (
@@ -91,14 +91,14 @@ export default function ZallarView() {
               </div>
 
               <div className="mt-auto flex items-center justify-between gap-3 pt-4">
-                <span className="flex items-center gap-1.5 text-[11.5px] text-[var(--muted)]">
+                <span className="flex items-center gap-1.5 text-[12.5px] text-[var(--muted)]">
                   <Users className="size-3.5 shrink-0" aria-hidden="true" />
                   2 məşqçi
                 </span>
                 <button
                   type="button"
                   onClick={() => handleDetails(g)}
-                  className="rounded-full border border-[var(--line-strong)] px-4 py-1.5 text-[12.5px] font-semibold text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
+                  className="rounded-full border border-[var(--line-strong)] px-4 py-1.5 text-[13.5px] font-semibold text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
                 >
                   Ətraflı bax
                 </button>
@@ -109,7 +109,7 @@ export default function ZallarView() {
       </div>
 
       {filtered.length === 0 && (
-        <p className="py-10 text-center text-[13px] text-[var(--muted)]">
+        <p className="py-10 text-center text-[14px] text-[var(--muted)]">
           Bu regionda zal tapılmadı.
         </p>
       )}

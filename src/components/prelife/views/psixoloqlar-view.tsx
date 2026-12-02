@@ -170,24 +170,24 @@ function PsixoloqCard({
           aria-hidden="true"
         />
         <div className="absolute bottom-2.5 left-3 flex items-center gap-2">
-          <span className="rounded-full bg-black/55 px-2.5 py-1 text-[12px] font-bold text-white backdrop-blur-sm">
+          <span className="rounded-full bg-black/55 px-2.5 py-1 text-[13px] font-bold text-white backdrop-blur-sm">
             {p.price} ₼
           </span>
-          <span className="flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-[12px] font-semibold text-white backdrop-blur-sm">
+          <span className="flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-[13px] font-semibold text-white backdrop-blur-sm">
             <Star className="size-3 fill-[var(--accent)] text-[var(--accent)]" aria-hidden="true" />
             {p.rating.toFixed(1)}
           </span>
         </div>
         {hasSession && (
-          <span className="absolute right-3 top-3 rounded-full bg-[var(--accent)] px-2.5 py-1 text-[11px] font-bold text-[var(--accent-ink)]">
+          <span className="absolute right-3 top-3 rounded-full bg-[var(--accent)] px-2.5 py-1 text-[12px] font-bold text-[var(--accent-ink)]">
             Seansın var
           </span>
         )}
       </div>
 
       <div className="flex flex-1 flex-col p-5">
-        <h3 className="text-[15.5px] font-semibold text-[var(--ink)]">{p.name}</h3>
-        <p className="mt-0.5 text-[12.5px] text-[var(--muted)]">{p.role}</p>
+        <h3 className="text-[16.5px] font-semibold text-[var(--ink)]">{p.name}</h3>
+        <p className="mt-0.5 text-[13.5px] text-[var(--muted)]">{p.role}</p>
 
         <div className="mt-3 flex flex-wrap gap-1.5">
           {p.tags.map((t) => (
@@ -197,8 +197,8 @@ function PsixoloqCard({
           ))}
         </div>
 
-        <p className="mt-3 text-[13px] leading-relaxed text-[var(--muted)]">{p.about}</p>
-        <p className="mt-2.5 text-[12px] text-[var(--muted)]">
+        <p className="mt-3 text-[14px] leading-relaxed text-[var(--muted)]">{p.about}</p>
+        <p className="mt-2.5 text-[13px] text-[var(--muted)]">
           <span className="font-semibold text-[var(--ink)]">{p.exp}</span> ·{' '}
           {p.methods.join(' · ')}
         </p>
@@ -209,7 +209,7 @@ function PsixoloqCard({
           <button
             type="button"
             onClick={() => setBooking(true)}
-            className="mt-5 w-full rounded-full bg-[var(--deep)] py-2.5 text-[13px] font-semibold text-[var(--deep-ink)] transition-opacity hover:opacity-90 sm:w-auto sm:self-start sm:px-6"
+            className="mt-5 w-full rounded-full bg-[var(--deep)] py-2.5 text-[14px] font-semibold text-[var(--deep-ink)] transition-opacity hover:opacity-90 sm:w-auto sm:self-start sm:px-6"
           >
             Seans ayır
           </button>
@@ -217,7 +217,7 @@ function PsixoloqCard({
           <div className="mt-5 rounded-[14px] border border-[var(--line)] bg-[var(--tint)] p-4">
             {/* Bron paneli — tarix, manual saat, mövzu */}
             <div className="flex items-center justify-between">
-              <p className="text-[12px] font-bold uppercase tracking-wide text-[var(--muted)]">
+              <p className="text-[13px] font-bold uppercase tracking-wide text-[var(--muted)]">
                 Tarix seç
               </p>
               <button
@@ -246,7 +246,7 @@ function PsixoloqCard({
               ))}
             </div>
 
-            <p className="mt-4 flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wide text-[var(--muted)]">
+            <p className="mt-4 flex items-center gap-1.5 text-[13px] font-bold uppercase tracking-wide text-[var(--muted)]">
               <Clock className="size-3.5" aria-hidden="true" />
               Saat — istədiyin vaxtı yaz
             </p>
@@ -258,14 +258,14 @@ function PsixoloqCard({
               aria-label="Seans saatı"
               className="mt-2.5 w-full rounded-[12px] border border-[var(--line)] bg-[var(--bg)] px-3.5 py-2.5 text-sm outline-none transition-colors focus:border-[var(--accent)]"
             />
-            <p className="mt-1.5 text-[11.5px] text-[var(--muted)]">
+            <p className="mt-1.5 text-[12.5px] text-[var(--muted)]">
               Dəqiq dəqiqə yazıla bilər — məsələn 12:01. Seans ~{SESSION_DURATION_MIN} dəqiqədir.
             </p>
 
             {/* Məşğul saatlar */}
             {date && busy.length > 0 && (
               <div className="mt-3 rounded-[12px] border border-[var(--line)] bg-[var(--bg)] p-3">
-                <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">
+                <p className="text-[12px] font-bold uppercase tracking-wide text-[var(--muted)]">
                   Bu gündə məşğul saatlar
                 </p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
@@ -279,7 +279,7 @@ function PsixoloqCard({
                     </span>
                   ))}
                 </div>
-                <p className="mt-2 text-[11px] leading-relaxed text-[var(--muted)]">
+                <p className="mt-2 text-[12px] leading-relaxed text-[var(--muted)]">
                   Bu saatlara ±{SESSION_DURATION_MIN} dəqiqə yaxın vaxt seçmək olmaz.
                 </p>
               </div>
@@ -287,19 +287,19 @@ function PsixoloqCard({
 
             {/* Xəbərdarlıqlar */}
             {date && validTime(time) && isPast && (
-              <p className="mt-3 flex items-start gap-2 rounded-[12px] bg-[var(--alert)]/10 p-3 text-[12px] font-semibold text-[var(--alert)]">
+              <p className="mt-3 flex items-start gap-2 rounded-[12px] bg-[var(--alert)]/10 p-3 text-[13px] font-semibold text-[var(--alert)]">
                 <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                 Bu saat artıq keçib — gələcək vaxt seç (ən azı 30 dəq sonra).
               </p>
             )}
             {date && validTime(time) && isBusy && (
-              <p className="mt-3 flex items-start gap-2 rounded-[12px] bg-[var(--alert)]/10 p-3 text-[12px] font-semibold text-[var(--alert)]">
+              <p className="mt-3 flex items-start gap-2 rounded-[12px] bg-[var(--alert)]/10 p-3 text-[13px] font-semibold text-[var(--alert)]">
                 <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                 Bu vaxtda {p.name.split(' ')[0]}ın görüşu var — başqa saat seç.
               </p>
             )}
 
-            <p className="mt-4 text-[12px] font-bold uppercase tracking-wide text-[var(--muted)]">
+            <p className="mt-4 text-[13px] font-bold uppercase tracking-wide text-[var(--muted)]">
               Mövzu
             </p>
             <div className="mt-2.5 flex flex-wrap gap-1.5">
@@ -321,7 +321,7 @@ function PsixoloqCard({
               onClick={confirm}
               disabled={!canConfirm}
               className={cn(
-                'mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full py-2.5 text-[13px] font-semibold transition-opacity',
+                'mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full py-2.5 text-[14px] font-semibold transition-opacity',
                 canConfirm
                   ? 'bg-[var(--deep)] text-[var(--deep-ink)] hover:opacity-90'
                   : 'cursor-not-allowed bg-[var(--raised)] text-[var(--muted)]'
@@ -417,7 +417,7 @@ export default function PsixoloqlarView() {
           ))}
         </div>
       ) : (
-        <div className="rounded-[16px] bg-[var(--tint)] p-5 text-center text-[13px] text-[var(--muted)]">
+        <div className="rounded-[16px] bg-[var(--tint)] p-5 text-center text-[14px] text-[var(--muted)]">
           Bu filtrə uyğun psixoloq tapılmadı — axtarışı dəyiş.
         </div>
       )}

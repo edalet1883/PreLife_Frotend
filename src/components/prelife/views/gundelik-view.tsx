@@ -67,7 +67,7 @@ function EntryForm({
 
       {/* Təsadüfi sual */}
       <div className="mt-4 flex items-center justify-between gap-3 rounded-[14px] bg-[var(--tint)] p-3.5">
-        <p className="min-w-0 flex-1 text-[12.5px] leading-relaxed text-[var(--muted)]">
+        <p className="min-w-0 flex-1 text-[13.5px] leading-relaxed text-[var(--muted)]">
           {prompt ?? 'Nə yazacağını bilmirsən? Təsadüfi sual al:'}
         </p>
         <button
@@ -119,13 +119,13 @@ function EntryForm({
             ))}
           </div>
           <div className="flex items-center gap-3">
-            <span className="text-[11.5px] text-[var(--muted)]">{wordCount(text)} söz</span>
+            <span className="text-[12.5px] text-[var(--muted)]">{wordCount(text)} söz</span>
             <button
               type="button"
               disabled={!valid}
               onClick={() => onSubmit(title.trim(), text.trim(), mood)}
               className={cn(
-                'rounded-full px-5 py-2 text-[13px] font-semibold transition-opacity',
+                'rounded-full px-5 py-2 text-[14px] font-semibold transition-opacity',
                 valid
                   ? 'bg-[var(--deep)] text-[var(--deep-ink)] hover:opacity-90'
                   : 'cursor-not-allowed bg-[var(--raised)] text-[var(--muted)]'
@@ -191,7 +191,7 @@ export default function GundelikView() {
             <button
               type="button"
               onClick={() => setFormOpen(true)}
-              className="inline-flex items-center gap-2 rounded-full bg-[var(--deep)] px-4 py-2 text-[13px] font-semibold text-[var(--deep-ink)] transition-opacity hover:opacity-90"
+              className="inline-flex items-center gap-2 rounded-full bg-[var(--deep)] px-4 py-2 text-[14px] font-semibold text-[var(--deep-ink)] transition-opacity hover:opacity-90"
             >
               <PencilLine className="size-4" aria-hidden="true" />
               Yeni qeyd
@@ -204,15 +204,15 @@ export default function GundelikView() {
       <div className="grid grid-cols-3 gap-3">
         <div className="rounded-[16px] bg-[var(--tint)] p-4 text-center">
           <p className="text-2xl font-bold text-[var(--accent-text)]">{journal.length}</p>
-          <p className="mt-1 text-[10px] font-bold uppercase tracking-wide text-[var(--muted)]">Qeydlər</p>
+          <p className="mt-1 text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">Qeydlər</p>
         </div>
         <div className="rounded-[16px] bg-[var(--tint)] p-4 text-center">
           <p className="text-2xl font-bold text-[var(--accent-text)]">{streak}</p>
-          <p className="mt-1 text-[10px] font-bold uppercase tracking-wide text-[var(--muted)]">Gün seriya</p>
+          <p className="mt-1 text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">Gün seriya</p>
         </div>
         <div className="rounded-[16px] bg-[var(--tint)] p-4 text-center">
           <p className="text-2xl font-bold text-[var(--accent-text)]">{totalWords}</p>
-          <p className="mt-1 text-[10px] font-bold uppercase tracking-wide text-[var(--muted)]">Yazılmış söz</p>
+          <p className="mt-1 text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">Yazılmış söz</p>
         </div>
       </div>
 
@@ -241,8 +241,8 @@ export default function GundelikView() {
             <BookOpenText className="size-5 text-[var(--accent)]" aria-hidden="true" />
           </span>
           <span>
-            <span className="block text-[13.5px] font-semibold">Bu günün qeydi hələ yazılmayıb</span>
-            <span className="block text-[12px] text-[var(--muted)]">Bir cümlə ilə başla — 30 saniyə çəkməz</span>
+            <span className="block text-[14.5px] font-semibold">Bu günün qeydi hələ yazılmayıb</span>
+            <span className="block text-[13px] text-[var(--muted)]">Bir cümlə ilə başla — 30 saniyə çəkməz</span>
           </span>
         </button>
       )}
@@ -271,10 +271,10 @@ export default function GundelikView() {
                     {MOOD_FACES[Math.max(0, Math.min(4, j.mood - 1))]}
                   </span>
                   <div className="min-w-0">
-                    <p className="truncate text-[13.5px] font-semibold">
+                    <p className="truncate text-[14.5px] font-semibold">
                       {j.title || 'Qeydsiz'}
                     </p>
-                    <p className="text-[11.5px] text-[var(--muted)]">
+                    <p className="text-[12.5px] text-[var(--muted)]">
                       {j.date.split('-')[2]} {MONTHS[Number(j.date.split('-')[1]) - 1]}
                       {j.date === today && <span className="ml-1 text-[var(--accent-text)]">· bu gün</span>}
                       <span className="ml-1.5">· {wordCount(j.text)} söz</span>
@@ -303,14 +303,14 @@ export default function GundelikView() {
                           setConfirmId(null)
                           toast({ title: 'Qeyd silindi' })
                         }}
-                        className="rounded-full border border-[var(--alert)] px-2.5 py-1 text-[11px] font-semibold text-[var(--alert)]"
+                        className="rounded-full border border-[var(--alert)] px-2.5 py-1 text-[12px] font-semibold text-[var(--alert)]"
                       >
                         Sil
                       </button>
                       <button
                         type="button"
                         onClick={() => setConfirmId(null)}
-                        className="rounded-full border border-[var(--line-strong)] px-2.5 py-1 text-[11px] font-semibold"
+                        className="rounded-full border border-[var(--line-strong)] px-2.5 py-1 text-[12px] font-semibold"
                       >
                         Xeyr
                       </button>
@@ -327,14 +327,14 @@ export default function GundelikView() {
                   )}
                 </div>
               </div>
-              <p className="mt-2.5 whitespace-pre-wrap text-[13px] leading-relaxed text-[var(--ink)]">
+              <p className="mt-2.5 whitespace-pre-wrap text-[14px] leading-relaxed text-[var(--ink)]">
                 {j.text}
               </p>
             </li>
           ))}
         </ul>
       ) : (
-        <div className="mt-4 rounded-[16px] bg-[var(--tint)] p-6 text-center text-[13px] text-[var(--muted)]">
+        <div className="mt-4 rounded-[16px] bg-[var(--tint)] p-6 text-center text-[14px] text-[var(--muted)]">
           {q ? 'Axtarışa uyğun qeyd yoxdur.' : 'Jurnal hələ boşdur — ilk qeydi yaz.'}
         </div>
       )}

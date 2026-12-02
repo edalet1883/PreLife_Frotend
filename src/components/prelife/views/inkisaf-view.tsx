@@ -84,7 +84,7 @@ function LogForm({
   return (
     <form className="mt-4 space-y-3" onSubmit={handleSubmit}>
       <div>
-        <Label htmlFor="inkisaf-weight" className="text-[10.5px] font-bold uppercase tracking-wide text-[var(--muted)]">
+        <Label htmlFor="inkisaf-weight" className="text-[11.5px] font-bold uppercase tracking-wide text-[var(--muted)]">
           Çəki
         </Label>
         <div className="relative mt-1.5">
@@ -99,14 +99,14 @@ function LogForm({
             onChange={(e) => setWeight(e.target.value)}
             className="pr-11"
           />
-          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11.5px] font-semibold text-[var(--muted)]">
+          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[12.5px] font-semibold text-[var(--muted)]">
             kq
           </span>
         </div>
       </div>
 
       <div>
-        <Label htmlFor="inkisaf-cardio" className="text-[10.5px] font-bold uppercase tracking-wide text-[var(--muted)]">
+        <Label htmlFor="inkisaf-cardio" className="text-[11.5px] font-bold uppercase tracking-wide text-[var(--muted)]">
           Əlavə kardio
         </Label>
         <div className="relative mt-1.5">
@@ -121,14 +121,14 @@ function LogForm({
             onChange={(e) => setCardio(e.target.value)}
             className="pr-11"
           />
-          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11.5px] font-semibold text-[var(--muted)]">
+          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[12.5px] font-semibold text-[var(--muted)]">
             dəq
           </span>
         </div>
       </div>
 
       <div>
-        <Label htmlFor="inkisaf-sleep" className="text-[10.5px] font-bold uppercase tracking-wide text-[var(--muted)]">
+        <Label htmlFor="inkisaf-sleep" className="text-[11.5px] font-bold uppercase tracking-wide text-[var(--muted)]">
           Yuxu
         </Label>
         <div className="relative mt-1.5">
@@ -143,7 +143,7 @@ function LogForm({
             onChange={(e) => setSleep(e.target.value)}
             className="pr-14"
           />
-          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11.5px] font-semibold text-[var(--muted)]">
+          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[12.5px] font-semibold text-[var(--muted)]">
             saat
           </span>
         </div>
@@ -267,14 +267,14 @@ export default function InkisafView() {
             <i aria-hidden="true" />
             Gündəlik qeyd
           </p>
-          <h2 className="mt-1.5 text-[15px] font-semibold">Gündəlik qeyd</h2>
-          <p className="mt-2 text-[13px] leading-relaxed text-[var(--muted)]">
+          <h2 className="mt-1.5 text-[16px] font-semibold">Gündəlik qeyd</h2>
+          <p className="mt-2 text-[14px] leading-relaxed text-[var(--muted)]">
             Çəkini, plandan əlavə etdiyin kardionu və yuxu saatlarını yaz — statistika özü yığılır.
           </p>
 
           {/* Tarix seçici */}
           <div className="mt-4">
-            <Label htmlFor="inkisaf-date" className="text-[10.5px] font-bold uppercase tracking-wide text-[var(--muted)]">
+            <Label htmlFor="inkisaf-date" className="text-[11.5px] font-bold uppercase tracking-wide text-[var(--muted)]">
               Tarix
             </Label>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -288,7 +288,7 @@ export default function InkisafView() {
                     aria-pressed={d === effectiveDate}
                     onClick={() => setDate(d)}
                     className={cn(
-                      'rounded-[10px] border px-2.5 py-1.5 text-[12px] font-semibold transition-colors',
+                      'rounded-[10px] border px-2.5 py-1.5 text-[13px] font-semibold transition-colors',
                       d === effectiveDate
                         ? 'border-[var(--accent)] bg-[var(--accent)]/14 text-[var(--accent-text)]'
                         : 'border-[var(--line)] text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--ink)]'
@@ -318,7 +318,7 @@ export default function InkisafView() {
                 <i aria-hidden="true" />
                 Statistika
               </p>
-              <h2 className="mt-1.5 text-[15px] font-semibold">Qeydlərinə əsasən — {rangeLabel}</h2>
+              <h2 className="mt-1.5 text-[16px] font-semibold">Qeydlərinə əsasən — {rangeLabel}</h2>
             </div>
             <div className="flex gap-2" role="group" aria-label="Statistika dövrü">
               <button
@@ -352,8 +352,8 @@ export default function InkisafView() {
           ) : logs.length === 0 ? (
             /* Boş hal */
             <div className="pl-card mt-4 flex flex-col items-center justify-center px-6 py-16 text-center">
-              <p className="mt-3 text-[14px] font-semibold">Hələ qeyd yoxdur — ilk qeydini əlavə et.</p>
-              <p className="mt-1.5 max-w-[300px] text-[13px] leading-relaxed text-[var(--muted)]">
+              <p className="mt-3 text-[15px] font-semibold">Hələ qeyd yoxdur — ilk qeydini əlavə et.</p>
+              <p className="mt-1.5 max-w-[300px] text-[14px] leading-relaxed text-[var(--muted)]">
                 Soldakı formaya çəkini, plandan əlavə kardionu və yuxu saatlarını yaz.
               </p>
             </div>
@@ -362,9 +362,9 @@ export default function InkisafView() {
               {/* Stat kartları */}
               <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <div className="pl-card p-4">
-                  <p className="text-[10px] font-bold uppercase tracking-wide text-[var(--muted)]">Çəki dəyişimi</p>
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">Çəki dəyişimi</p>
                   <p className={cn('mt-1 text-2xl font-bold', diffColor)}>{diffText}</p>
-                  <p className="mt-0.5 text-[11.5px] text-[var(--muted)]">
+                  <p className="mt-0.5 text-[12.5px] text-[var(--muted)]">
                     {firstW != null && lastW != null
                       ? `${firstW.toFixed(1)} → ${lastW.toFixed(1)}`
                       : firstW != null
@@ -373,28 +373,28 @@ export default function InkisafView() {
                   </p>
                 </div>
                 <div className="pl-card p-4">
-                  <p className="text-[10px] font-bold uppercase tracking-wide text-[var(--muted)]">Orta yuxu</p>
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">Orta yuxu</p>
                   <p className="mt-1 text-2xl font-bold text-[var(--accent-text)]">
                     {avgSleep != null ? `${avgSleep.toFixed(1)} saat` : '—'}
                   </p>
-                  <p className="mt-0.5 text-[11.5px] text-[var(--muted)]">hədəf 8 saat</p>
+                  <p className="mt-0.5 text-[12.5px] text-[var(--muted)]">hədəf 8 saat</p>
                 </div>
                 <div className="pl-card p-4">
-                  <p className="text-[10px] font-bold uppercase tracking-wide text-[var(--muted)]">Əlavə kardio</p>
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">Əlavə kardio</p>
                   <p className="mt-1 text-2xl font-bold text-[var(--accent-text)]">{totalCardio} dəq</p>
-                  <p className="mt-0.5 text-[11.5px] text-[var(--muted)]">{rangeLabel} cəmi</p>
+                  <p className="mt-0.5 text-[12.5px] text-[var(--muted)]">{rangeLabel} cəmi</p>
                 </div>
                 <div className="pl-card p-4">
-                  <p className="text-[10px] font-bold uppercase tracking-wide text-[var(--muted)]">Qeyd edilən gün</p>
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">Qeyd edilən gün</p>
                   <p className="mt-1 text-2xl font-bold text-[var(--accent-text)]">{inRange.length}/{days.length}</p>
-                  <p className="mt-0.5 text-[11.5px] text-[var(--muted)]">{rangeLabel}</p>
+                  <p className="mt-0.5 text-[12.5px] text-[var(--muted)]">{rangeLabel}</p>
                 </div>
               </div>
 
               {/* Qrafiklər */}
               <div className="mt-4 space-y-4">
                 <div className="rounded-[16px] border border-[var(--line)] bg-[var(--raised)] p-4">
-                  <p className="text-[10px] font-bold uppercase tracking-wide text-[var(--muted)]">Çəki dinamikası</p>
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">Çəki dinamikası</p>
                   <div className="mt-2">
                     <ResponsiveContainer width="100%" height={200}>
                       <LineChart data={chartData} margin={{ top: 8, right: 8, bottom: 0, left: -8 }}>
@@ -431,7 +431,7 @@ export default function InkisafView() {
                 </div>
 
                 <div className="rounded-[16px] border border-[var(--line)] bg-[var(--raised)] p-4">
-                  <p className="text-[10px] font-bold uppercase tracking-wide text-[var(--muted)]">Yuxu (saat)</p>
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">Yuxu (saat)</p>
                   <div className="mt-2">
                     <ResponsiveContainer width="100%" height={200}>
                       <LineChart data={chartData} margin={{ top: 8, right: 8, bottom: 0, left: -8 }}>
@@ -469,7 +469,7 @@ export default function InkisafView() {
                 </div>
 
                 <div className="rounded-[16px] border border-[var(--line)] bg-[var(--raised)] p-4">
-                  <p className="text-[10px] font-bold uppercase tracking-wide text-[var(--muted)]">
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">
                     Plandan əlavə kardio (dəq)
                   </p>
                   <div className="mt-2">
@@ -500,7 +500,7 @@ export default function InkisafView() {
               </div>
 
               {/* Xülasə */}
-              <p className="mt-4 text-[12.5px] leading-relaxed text-[var(--muted)]">
+              <p className="mt-4 text-[13.5px] leading-relaxed text-[var(--muted)]">
                 Son {rangeWord} xülasəsi: {weightClause}. {sleepClause}. {cardioClause}.
               </p>
             </>

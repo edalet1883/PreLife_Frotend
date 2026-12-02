@@ -78,7 +78,7 @@ export default function ShopView({ config }: { config: ShopConfigId }) {
             <ShoppingCart className="size-4" aria-hidden="true" />
             Səbət
             {cartCount > 0 && (
-              <span className="absolute -right-1.5 -top-1.5 h-5 min-w-5 rounded-full bg-[var(--accent)] px-1 text-center text-[10.5px] font-bold leading-5 text-[var(--accent-ink)]">
+              <span className="absolute -right-1.5 -top-1.5 h-5 min-w-5 rounded-full bg-[var(--accent)] px-1 text-center text-[11.5px] font-bold leading-5 text-[var(--accent-ink)]">
                 {cartCount}
               </span>
             )}
@@ -94,7 +94,7 @@ export default function ShopView({ config }: { config: ShopConfigId }) {
             value={sort}
             onChange={(e) => setSort(e.target.value as SortKey)}
             aria-label="Sıralama"
-            className="h-9 cursor-pointer appearance-none rounded-full border border-[var(--line-strong)] bg-[var(--raised)] py-2 pl-9 pr-8 text-[13px] font-semibold text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)] focus-visible:border-[var(--accent)]"
+            className="h-9 cursor-pointer appearance-none rounded-full border border-[var(--line-strong)] bg-[var(--raised)] py-2 pl-9 pr-8 text-[14px] font-semibold text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)] focus-visible:border-[var(--accent)]"
           >
             {SORT_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>
@@ -120,7 +120,7 @@ export default function ShopView({ config }: { config: ShopConfigId }) {
         </div>
       </div>
 
-      <p className="mb-4 text-[12.5px] text-[var(--muted)]">{filtered.length} məhsul tapıldı</p>
+      <p className="mb-4 text-[13.5px] text-[var(--muted)]">{filtered.length} məhsul tapıldı</p>
 
       {/* Məhsul gridi */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -135,19 +135,19 @@ export default function ShopView({ config }: { config: ShopConfigId }) {
               />
               {p.badge && (
                 <span
-                  className={`absolute left-2.5 top-2.5 rounded-full px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-wide ${badgeClass(p.badge)}`}
+                  className={`absolute left-2.5 top-2.5 rounded-full px-2.5 py-1 text-[11.5px] font-bold uppercase tracking-wide ${badgeClass(p.badge)}`}
                 >
                   {p.badge}
                 </span>
               )}
-              <span className="absolute bottom-2.5 left-2.5 rounded-full bg-[var(--surface)]/85 px-2.5 py-1 text-[11px] font-semibold text-[var(--ink)] backdrop-blur">
+              <span className="absolute bottom-2.5 left-2.5 rounded-full bg-[var(--surface)]/85 px-2.5 py-1 text-[12px] font-semibold text-[var(--ink)] backdrop-blur">
                 {p.cat}
               </span>
             </div>
 
             <div className="p-4">
-              <p className="text-[10.5px] font-bold uppercase tracking-wider text-[var(--accent-text)]">{p.brand}</p>
-              <h3 className="mt-1 text-[14px] font-semibold leading-snug text-[var(--ink)]">{p.name}</h3>
+              <p className="text-[11.5px] font-bold uppercase tracking-wider text-[var(--accent-text)]">{p.brand}</p>
+              <h3 className="mt-1 text-[15px] font-semibold leading-snug text-[var(--ink)]">{p.name}</h3>
 
               <div className="mt-2 flex items-center gap-1.5">
                 <span className="flex items-center gap-0.5" aria-hidden="true">
@@ -155,20 +155,20 @@ export default function ShopView({ config }: { config: ShopConfigId }) {
                     <Star key={i} className="h-3.5 w-3.5 fill-[var(--accent)] text-[var(--accent)]" />
                   ))}
                 </span>
-                <span className="text-[11.5px] text-[var(--muted)]">({p.ratings})</span>
+                <span className="text-[12.5px] text-[var(--muted)]">({p.ratings})</span>
               </div>
 
               <div className="mt-2.5 flex items-baseline gap-2">
-                <span className="text-[17px] font-bold text-[var(--accent-text)]">{p.price} ₼</span>
+                <span className="text-[18px] font-bold text-[var(--accent-text)]">{p.price} ₼</span>
                 {p.oldPrice && (
-                  <span className="text-[12.5px] text-[var(--muted)] line-through">{p.oldPrice} ₼</span>
+                  <span className="text-[13.5px] text-[var(--muted)] line-through">{p.oldPrice} ₼</span>
                 )}
               </div>
 
               <button
                 type="button"
                 onClick={() => handleAddToCart(p)}
-                className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-[14px] border border-[var(--line)] bg-[var(--tint)] py-2.5 text-[13px] font-semibold text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent)]/10"
+                className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-[14px] border border-[var(--line)] bg-[var(--tint)] py-2.5 text-[14px] font-semibold text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent)]/10"
               >
                 <ShoppingCart className="size-4" aria-hidden="true" />
                 Səbətə at
@@ -179,7 +179,7 @@ export default function ShopView({ config }: { config: ShopConfigId }) {
       </div>
 
       {filtered.length === 0 && (
-        <p className="py-10 text-center text-[13px] text-[var(--muted)]">
+        <p className="py-10 text-center text-[14px] text-[var(--muted)]">
           Bu kateqoriyada məhsul tapılmadı.
         </p>
       )}

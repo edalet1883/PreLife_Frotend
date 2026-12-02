@@ -26,7 +26,7 @@ export default function SecilmisKitablarView() {
         <h2 className="mt-2 text-xl font-semibold tracking-tight text-[var(--ink)] sm:text-2xl">
           Ayına dəyər başlıqlar — xülasələri ilə
         </h2>
-        <p className="mt-2 max-w-2xl text-[13.5px] leading-relaxed text-[var(--muted)]">
+        <p className="mt-2 max-w-2xl text-[14.5px] leading-relaxed text-[var(--muted)]">
           Hər ay seçilmiş kitablar və on beş dəqiqəlik xülasələr — bir premium oxu təcrübəsində.
           Qeydiyyat və birinci ay pulsuzdur.
         </p>
@@ -38,7 +38,7 @@ export default function SecilmisKitablarView() {
               description: 'Premium oxu təcrübəsi tezliklə hazır olacaq',
             })
           }
-          className="mt-4 rounded-full bg-[var(--deep)] px-5 py-2.5 text-[13px] font-semibold text-[var(--deep-ink)] transition-opacity hover:opacity-90"
+          className="mt-4 rounded-full bg-[var(--deep)] px-5 py-2.5 text-[14px] font-semibold text-[var(--deep-ink)] transition-opacity hover:opacity-90"
         >
           Seçilmiş kitabları oxu
         </button>
@@ -57,7 +57,7 @@ export default function SecilmisKitablarView() {
               />
               {b.badge && (
                 <span
-                  className={`absolute left-2.5 top-2.5 rounded-full px-2.5 py-1 text-[10.5px] font-bold uppercase ${
+                  className={`absolute left-2.5 top-2.5 rounded-full px-2.5 py-1 text-[11.5px] font-bold uppercase ${
                     b.badge === 'Hit'
                       ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
                       : 'bg-[#5B6947] text-white'
@@ -76,9 +76,9 @@ export default function SecilmisKitablarView() {
                 </span>
               )}
             </div>
-            <h3 className="mt-2.5 text-[14px] font-semibold text-[var(--ink)]">{b.name}</h3>
-            <p className="mt-0.5 text-[12px] text-[var(--muted)]">{b.author}</p>
-            <p className="mt-1.5 flex items-center gap-1.5 text-[12px] font-semibold text-[var(--accent-text)]">
+            <h3 className="mt-2.5 text-[15px] font-semibold text-[var(--ink)]">{b.name}</h3>
+            <p className="mt-0.5 text-[13px] text-[var(--muted)]">{b.author}</p>
+            <p className="mt-1.5 flex items-center gap-1.5 text-[13px] font-semibold text-[var(--accent-text)]">
               <BookOpen className="size-3.5 shrink-0" aria-hidden="true" />
               15 dəq xülasə
             </p>

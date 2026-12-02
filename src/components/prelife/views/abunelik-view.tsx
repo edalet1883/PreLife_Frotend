@@ -60,8 +60,8 @@ export default function AbunelikView() {
           <Crown className="h-5 w-5 text-[var(--accent-text)]" />
         </div>
         <div className="min-w-0">
-          <h2 className="text-[16px] font-semibold text-[var(--ink)]">Öz planım</h2>
-          <p className="mt-1 text-[13px] leading-relaxed text-[var(--muted)]">
+          <h2 className="text-[17px] font-semibold text-[var(--ink)]">Öz planım</h2>
+          <p className="mt-1 text-[14px] leading-relaxed text-[var(--muted)]">
             Hazırda aktiv abunəliyin yoxdur — paket və modulları seç, cəmi avtomatik hesablansın.
           </p>
         </div>
@@ -87,14 +87,14 @@ export default function AbunelikView() {
               <span className="flex items-start justify-between gap-3">
                 <span className="min-w-0">
                   {p.popular && (
-                    <span className="mb-2 inline-flex rounded-full bg-[var(--accent)] px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-wide text-[var(--accent-ink)]">
+                    <span className="mb-2 inline-flex rounded-full bg-[var(--accent)] px-2.5 py-1 text-[11.5px] font-bold uppercase tracking-wide text-[var(--accent-ink)]">
                       Populyar
                     </span>
                   )}
-                  <span className="block text-[16px] font-semibold text-[var(--ink)]">
+                  <span className="block text-[17px] font-semibold text-[var(--ink)]">
                     {p.name}
                   </span>
-                  <span className="mt-1 block text-[12.5px] leading-relaxed text-[var(--muted)]">
+                  <span className="mt-1 block text-[13.5px] leading-relaxed text-[var(--muted)]">
                     {p.desc}
                   </span>
                 </span>
@@ -112,8 +112,8 @@ export default function AbunelikView() {
                 <span
                   className={
                     active
-                      ? 'text-[12.5px] font-semibold text-[var(--accent-text)]'
-                      : 'text-[12.5px] text-[var(--muted)]'
+                      ? 'text-[13.5px] font-semibold text-[var(--accent-text)]'
+                      : 'text-[13.5px] text-[var(--muted)]'
                   }
                 >
                   {p.note}
@@ -149,15 +149,15 @@ export default function AbunelikView() {
                 <Icon className="h-5 w-5" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[14px] font-semibold text-[var(--ink)]">{m.name}</span>
-                <span className="mt-0.5 block text-[12px] leading-relaxed text-[var(--muted)]">
+                <span className="block text-[15px] font-semibold text-[var(--ink)]">{m.name}</span>
+                <span className="mt-0.5 block text-[13px] leading-relaxed text-[var(--muted)]">
                   {m.desc}
                 </span>
               </span>
               <span className="flex shrink-0 flex-col items-end gap-2">
-                <span className="text-[15px] font-bold text-[var(--ink)]">
+                <span className="text-[16px] font-bold text-[var(--ink)]">
                   {m.price} ₼
-                  <span className="ml-1 text-[11px] font-normal text-[var(--muted)]">/ay</span>
+                  <span className="ml-1 text-[12px] font-normal text-[var(--muted)]">/ay</span>
                 </span>
                 <span
                   aria-hidden="true"
@@ -182,14 +182,14 @@ export default function AbunelikView() {
       {/* Yekun bar */}
       <div className="pl-card mt-8 flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-[var(--muted)]">
+          <p className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-[var(--muted)]">
             Aylıq cəmi
           </p>
           <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2">
             <span className="text-4xl font-bold tracking-tight text-[var(--accent-text)]">
               {total} ₼
             </span>
-            <span className="text-[12.5px] text-[var(--muted)]">/ay · {selectedPkg.name} paketi</span>
+            <span className="text-[13.5px] text-[var(--muted)]">/ay · {selectedPkg.name} paketi</span>
           </p>
         </div>
         <button

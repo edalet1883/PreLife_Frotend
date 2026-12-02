@@ -8,16 +8,10 @@ import { DIETITIANS } from '@/lib/data'
 
 type Sex = 'kişi' | 'qadın'
 
-/** US Navy bədən yağı formulu */
-function calcFat(sex: Sex, waist: number, neck: number, hip: number, height: number): number {
-  if (sex === 'kişi') {
-    return (
-      495 / (1.0324 - 0.19077 * Math.log10(waist - neck) + 0.15456 * Math.log10(height)) - 450
-    )
-  }
-  return (
-    495 / (1.29579 - 0.35004 * Math.log10(waist + hip - neck) + 0.221 * Math.log10(height)) - 450
-  )
+/** Deurenberg bədən yağı formulu — BMI, yaş və cins əsaslı (boyun ölçüsü tələb etmir) */
+function calcFat(sex: Sex, bmi: number, age: number): number {
+  const s = sex === 'kişi' ? 1 : 0
+  return 1.2 * bmi + 0.23 * age - 10.8 * s - 5.4
 }
 
 function fatCategory(sex: Sex, fat: number): string {
@@ -40,6 +34,21 @@ function bmiCategory(bmi: number): string {
   return 'Piylənmə'
 }
 
+/** Bel / boy nisbəti — ürək-metabolik risk göstəricisi */
+function whtrCategory(v: number): string {
+  if (v < 0.4) return 'Çox aşağı'
+  if (v < 0.53) return 'Sağlam'
+  if (v < 0.58) return 'Artan risk'
+  return 'Yüksək risk'
+}
+
+/** Bel / çanaq nisbəti (qadınlar) — < 0.80 sağlam diapazon */
+function whrCategory(v: number): string {
+  if (v < 0.8) return 'Sağlam'
+  if (v < 0.85) return 'Orta'
+  return 'Yüksək risk'
+}
+
 const FAT_TABLE_M: [string, string][] = [
   ['6–13%', 'İdmançı'],
   ['14–17%', 'Fəal'],
@@ -58,10 +67,6 @@ const MEASURE_GUIDE: { part: string; how: string }[] = [
   {
     part: 'Bel çevrəsi',
     how: 'Göbəyin bir az üstündə, bellin ən dar yerindən — nəfəs verib, lenti bədənə yumşaq toxunduraraq.',
-  },
-  {
-    part: 'Boyun çevrəsi',
-    how: 'Adəm almasının bir az altından — çənə yuxarı, lent boş, barmaq bir boşluq keçməlidir.',
   },
   {
     part: 'Çanaq çevrəsi',
@@ -86,7 +91,7 @@ function Field({
 }) {
   return (
     <label className="flex flex-col gap-1.5">
-      <span className="text-[12px] font-semibold text-[var(--muted)]">{label}</span>
+      <span className="text-[13px] font-semibold text-[var(--muted)]">{label}</span>
       <input
         type="number"
         inputMode="decimal"
@@ -94,7 +99,7 @@ function Field({
         onChange={(e) => onChange(e.target.value)}
         className="rounded-[12px] border border-[var(--line)] bg-[var(--bg)] px-3 py-2.5 text-sm outline-none transition-colors focus:border-[var(--accent)]"
       />
-      {note && <span className="text-[11px] text-[var(--muted)]">{note}</span>}
+      {note && <span className="text-[12px] text-[var(--muted)]">{note}</span>}
     </label>
   )
 }
@@ -107,7 +112,6 @@ export default function DietoloqlarView() {
   const [height, setHeight] = useState('175')
   const [weight, setWeight] = useState('76')
   const [waist, setWaist] = useState('85')
-  const [neck, setNeck] = useState('38')
   const [hip, setHip] = useState('95')
   const [shoulder, setShoulder] = useState('')
 
@@ -115,39 +119,30 @@ export default function DietoloqlarView() {
   const nHeight = Number(height)
   const nWeight = Number(weight)
   const nWaist = Number(waist)
-  const nNeck = Number(neck)
   const nHip = Number(hip)
   const nShoulder = Number(shoulder)
 
-  // Validasiya — yuxarı hədd yoxdur: bel 300 sm-ə qədər ölçülə bilər
+  // Əsas validasiya — Deurenberg üçün yaş, boy, çəki kifayətdir
   const inputsValid =
-    nAge > 10 &&
-    nAge < 100 &&
-    nHeight > 120 &&
-    nHeight < 230 &&
-    nWeight > 25 &&
-    nWeight < 300 &&
-    nWaist > 40 &&
-    nWaist < 300 &&
-    nNeck > 20 &&
-    nNeck < 100 &&
-    nHip > 40 &&
-    nHip < 300 &&
-    (sex === 'kişi' ? nWaist > nNeck : nWaist + nHip > nNeck)
+    nAge > 10 && nAge < 100 && nHeight > 120 && nHeight < 230 && nWeight > 25 && nWeight < 300
+  // Bel çevrəsində yuxarı hədd yoxdur — 100, 150, 200 sm hamısı ölçülür
+  const waistValid = nWaist > 20 && nWaist < 300
+  const hipValid = nHip > 20 && nHip < 300
+
+  const bmi = nWeight / Math.pow(nHeight / 100, 2)
 
   let fat = 0
   if (inputsValid) {
-    const raw = calcFat(sex, nWaist, nNeck, nHip, nHeight)
-    // Geniş diapazon — böyük ölçülərdə də nəticə göstərilir
-    if (Number.isFinite(raw) && raw > 0 && raw < 80) fat = raw
+    const raw = calcFat(sex, bmi, nAge)
+    // Geniş diapazon — real hədlər daxilində nəticə göstərilir
+    if (Number.isFinite(raw) && raw > 2 && raw < 70) fat = raw
   }
   const resultValid = inputsValid && fat > 0
 
   const lean = nWeight * (1 - fat / 100)
-  const bmi = nWeight / Math.pow(nHeight / 100, 2)
 
   /** V-forma nisbəti — çiyin / bel (ideal ~1.6, "qızıl nisbət") */
-  const vRatio = nShoulder > 25 && nWaist > 40 ? nShoulder / nWaist : null
+  const vRatio = nShoulder > 25 && waistValid ? nShoulder / nWaist : null
   const vLabel =
     vRatio == null
       ? null
@@ -157,6 +152,12 @@ export default function DietoloqlarView() {
           ? 'Yaxşı balans'
           : 'Genişlənməyə meyilli'
 
+  /** Bel / boy nisbəti — qarın yağı riski */
+  const whtr = waistValid && nHeight > 120 ? nWaist / nHeight : null
+
+  /** Bel / çanaq nisbəti — yalnız qadınlar */
+  const whr = sex === 'qadın' && waistValid && hipValid ? nWaist / nHip : null
+
   const stats: { value: string; label: string; sub?: string }[] = [
     { value: `${fat.toFixed(1)}%`, label: 'Bədən yağı', sub: fatCategory(sex, fat) },
     { value: `${((nWeight * fat) / 100).toFixed(1)} kq`, label: 'Yağ kütləsi', sub: 'təxmini' },
@@ -165,8 +166,14 @@ export default function DietoloqlarView() {
     { value: bmi.toFixed(1), label: 'BMI', sub: bmiCategory(bmi) },
     { value: `~${Math.round(nWeight * 1.8)} q / gün`, label: 'Zülal hədəfin' },
   ]
+  if (whtr != null) {
+    stats.push({ value: whtr.toFixed(2), label: 'Bel / boy nisbəti', sub: whtrCategory(whtr) })
+  }
   if (vRatio != null) {
     stats.push({ value: vRatio.toFixed(2), label: 'V-forma nisbəti', sub: vLabel ?? undefined })
+  }
+  if (whr != null) {
+    stats.push({ value: whr.toFixed(2), label: 'Bel / çanaq nisbəti', sub: whrCategory(whr) })
   }
 
   return (
@@ -180,9 +187,10 @@ export default function DietoloqlarView() {
       {/* Bölmə 1 — Bədən təhlili */}
       <SectionHead eyebrow="Bədən təhlili" title="Bədən təhlili — yağ və kas nisbəti" />
 
-      <p className="max-w-2xl text-[13.5px] leading-relaxed text-[var(--muted)]">
-        Arıqlama ya da kütlə üçün: yağ oranı, kas kütləsi və zülal norması hesablanır (US Navy
-        sxemi). Bel çevrəsində yuxarı hədd yoxdur — 100, 150, 200 sm hamısı ölçülür.
+      <p className="max-w-2xl text-[14.5px] leading-relaxed text-[var(--muted)]">
+        Arıqlama ya da kütlə üçün: yağ oranı, kas kütləsi və zülal norması hesablanır (yaş, boy
+        və çəki əsaslı Deurenberg sxemi). Bel çevrəsində yuxarı hədd yoxdur — 100, 150, 200 sm hamısı
+        ölçülür.
       </p>
 
       {/* Form kartı */}
@@ -216,12 +224,6 @@ export default function DietoloqlarView() {
             note="Göbəyin üstü, ən dar yer — hədd yoxdur"
           />
           <Field
-            label="Boyun çevrəsi (sm)"
-            value={neck}
-            onChange={setNeck}
-            note="Adəm almasının altı"
-          />
-          <Field
             label="Çiyin çevrəsi (sm — V-forma)"
             value={shoulder}
             onChange={setShoulder}
@@ -240,7 +242,7 @@ export default function DietoloqlarView() {
 
       <TipNote>
         <Ruler className="mr-1 inline size-3.5" aria-hidden="true" />
-        Bel və boyun çevrəsini lentə ilə istirahət halında ölç — nəticə dərhal aşağıda yenilənir.
+        Bel və çiyin çevrəsini lentə ilə istirahət halında ölç — nəticə dərhal aşağıda yenilənir.
       </TipNote>
 
       {/* Nəticə stat kartları */}
@@ -249,17 +251,17 @@ export default function DietoloqlarView() {
           {stats.map((s) => (
             <div key={s.label} className="rounded-[16px] bg-[var(--tint)] p-4 text-center">
               <p className="text-2xl font-bold text-[var(--accent-text)]">{s.value}</p>
-              <p className="mt-1 text-[10px] font-bold uppercase tracking-wide text-[var(--muted)]">
+              <p className="mt-1 text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">
                 {s.label}
               </p>
-              {s.sub && <p className="mt-0.5 text-[11px] text-[var(--muted)]">{s.sub}</p>}
+              {s.sub && <p className="mt-0.5 text-[12px] text-[var(--muted)]">{s.sub}</p>}
             </div>
           ))}
         </div>
       ) : (
-        <div className="mt-4 rounded-[16px] bg-[var(--tint)] p-5 text-center text-[13px] text-[var(--muted)]">
+        <div className="mt-4 rounded-[16px] bg-[var(--tint)] p-5 text-center text-[14px] text-[var(--muted)]">
           {inputsValid
-            ? 'Bu ölçülərlə formula nəticə vermir — bel boyundan böyük olmalıdır (kişilərdə).'
+            ? 'Bu rəqəmlərlə hesablama alınmır — yaş, boy və çəkini yoxla.'
             : 'Məlumatları daxil et — nəticə dərhal hesablanacaq'}
         </div>
       )}
@@ -278,8 +280,8 @@ export default function DietoloqlarView() {
               <Ruler className="size-4" />
             </span>
             <div className="min-w-0">
-              <p className="text-[13.5px] font-semibold">{g.part}</p>
-              <p className="mt-0.5 text-[12.5px] leading-relaxed text-[var(--muted)]">{g.how}</p>
+              <p className="text-[14.5px] font-semibold">{g.part}</p>
+              <p className="mt-0.5 text-[13.5px] leading-relaxed text-[var(--muted)]">{g.how}</p>
             </div>
           </div>
         ))}
@@ -289,14 +291,14 @@ export default function DietoloqlarView() {
       <SectionHead eyebrow="İstinad" title="Yağ və zülal cədvəlləri" />
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <p className="text-[12px] font-bold uppercase tracking-wide text-[var(--muted)]">
+          <p className="text-[13px] font-bold uppercase tracking-wide text-[var(--muted)]">
             Yağ nisbəti cədvəli — kişilər
           </p>
           <div className="mt-2 flex flex-col gap-1.5">
             {FAT_TABLE_M.map(([range, cat]) => (
               <div
                 key={range}
-                className="flex justify-between rounded-[12px] bg-[var(--tint)] px-4 py-2.5 text-[13px]"
+                className="flex justify-between rounded-[12px] bg-[var(--tint)] px-4 py-2.5 text-[14px]"
               >
                 <span className="font-semibold">{range}</span>
                 <span className="text-[var(--muted)]">{cat}</span>
@@ -305,14 +307,14 @@ export default function DietoloqlarView() {
           </div>
         </div>
         <div>
-          <p className="text-[12px] font-bold uppercase tracking-wide text-[var(--muted)]">
+          <p className="text-[13px] font-bold uppercase tracking-wide text-[var(--muted)]">
             Zülal norması — məqsədə görə
           </p>
           <div className="mt-2 flex flex-col gap-1.5">
             {PROTEIN_TABLE.map(([range, desc]) => (
               <div
                 key={range}
-                className="flex flex-wrap justify-between gap-x-3 rounded-[12px] bg-[var(--tint)] px-4 py-2.5 text-[13px]"
+                className="flex flex-wrap justify-between gap-x-3 rounded-[12px] bg-[var(--tint)] px-4 py-2.5 text-[14px]"
               >
                 <span className="font-semibold">{range}</span>
                 <span className="text-[var(--muted)]">{desc}</span>
@@ -333,7 +335,7 @@ export default function DietoloqlarView() {
         title="Dietoloqlar — hesabını birlikdə şərh edən mütəxəssislər"
       />
 
-      <p className="max-w-2xl text-[13.5px] leading-relaxed text-[var(--muted)]">
+      <p className="max-w-2xl text-[14.5px] leading-relaxed text-[var(--muted)]">
         Arıqlama ya da kütlə planı hazırlamaq, yağ-kas nisbətini düzgün oxumaq çətin gəlirsə —
         dietoloqla məsləhət ayır: rəqəmləri, cədvəlləri və həftəlik menyunu birlikdə qurar.
       </p>
@@ -346,19 +348,19 @@ export default function DietoloqlarView() {
                 {d.name.charAt(0)}
               </span>
               <div>
-                <p className="text-[14.5px] font-semibold">{d.name}</p>
-                <p className="text-[12.5px] text-[var(--muted)]">{d.role}</p>
+                <p className="text-[15.5px] font-semibold">{d.name}</p>
+                <p className="text-[13.5px] text-[var(--muted)]">{d.role}</p>
               </div>
             </div>
             <span className="tag mt-3 self-start">{d.exp}</span>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-              <p className="text-[15px] font-bold text-[var(--accent-text)]">{d.price} ₼</p>
+              <p className="text-[16px] font-bold text-[var(--accent-text)]">{d.price} ₼</p>
               <button
                 type="button"
                 onClick={() =>
                   toast({ title: d.name, description: 'Randevu sistemi tezliklə aktiv olacaq' })
                 }
-                className="rounded-full border border-[var(--line-strong)] px-4 py-2 text-[13px] font-semibold transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+                className="rounded-full border border-[var(--line-strong)] px-4 py-2 text-[14px] font-semibold transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
               >
                 Məsləhət ayır
               </button>

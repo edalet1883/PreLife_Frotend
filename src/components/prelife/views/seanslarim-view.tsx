@@ -100,12 +100,12 @@ function SessionCard({
           )}
         >
           <span className="text-lg font-bold leading-none">{Number(s.date.split('-')[2])}</span>
-          <span className="mt-0.5 text-[10.5px] font-semibold uppercase">{MONTHS[Number(s.date.split('-')[1]) - 1]}</span>
+          <span className="mt-0.5 text-[11.5px] font-semibold uppercase">{MONTHS[Number(s.date.split('-')[1]) - 1]}</span>
         </div>
         <div className="min-w-0">
-          <p className="truncate text-[14.5px] font-semibold text-[var(--ink)]">{s.psixolog}</p>
-          <p className="truncate text-[12.5px] text-[var(--muted)]">{s.role}</p>
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-[var(--muted)]">
+          <p className="truncate text-[15.5px] font-semibold text-[var(--ink)]">{s.psixolog}</p>
+          <p className="truncate text-[13.5px] text-[var(--muted)]">{s.role}</p>
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[var(--muted)]">
             <span className="flex items-center gap-1">
               <Clock className="size-3.5" aria-hidden="true" />
               {s.time}
@@ -121,7 +121,7 @@ function SessionCard({
       {/* Sağ tərəf: status + hərəkətlər */}
       <div className="mt-4 flex items-center justify-between gap-3 sm:mt-0 sm:flex-col sm:items-end">
         <div className="flex items-center gap-2">
-          <span className="text-[15px] font-bold text-[var(--accent-text)]">{s.price} ₼</span>
+          <span className="text-[16px] font-bold text-[var(--accent-text)]">{s.price} ₼</span>
           {s.status === 'cancelled' ? (
             <span className="tag">Ləğv edilib</span>
           ) : past ? (
@@ -139,14 +139,14 @@ function SessionCard({
                 <button
                   type="button"
                   onClick={onCancel}
-                  className="rounded-full border border-[var(--alert)] px-3.5 py-1.5 text-[12px] font-semibold text-[var(--alert)] transition-colors hover:bg-[var(--alert)]/10"
+                  className="rounded-full border border-[var(--alert)] px-3.5 py-1.5 text-[13px] font-semibold text-[var(--alert)] transition-colors hover:bg-[var(--alert)]/10"
                 >
                   Bəli, ləğv et
                 </button>
                 <button
                   type="button"
                   onClick={onAskCancel}
-                  className="rounded-full border border-[var(--line-strong)] px-3.5 py-1.5 text-[12px] font-semibold"
+                  className="rounded-full border border-[var(--line-strong)] px-3.5 py-1.5 text-[13px] font-semibold"
                 >
                   Xeyr
                 </button>
@@ -170,7 +170,7 @@ function SessionCard({
                 <button
                   type="button"
                   onClick={onStart}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[var(--deep)] px-3.5 py-1.5 text-[12px] font-semibold text-[var(--deep-ink)] transition-opacity hover:opacity-90"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[var(--deep)] px-3.5 py-1.5 text-[13px] font-semibold text-[var(--deep-ink)] transition-opacity hover:opacity-90"
                 >
                   <Video className="size-3.5" aria-hidden="true" />
                   Seansı başla
@@ -193,7 +193,7 @@ function SessionCard({
       {noteOpen && s.status === 'upcoming' && (
         <div className="mt-3 w-full border-t border-[var(--line)] pt-3 sm:mt-4">
           <label className="flex flex-col gap-1.5">
-            <span className="flex items-center gap-1.5 text-[12px] font-semibold text-[var(--muted)]">
+            <span className="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--muted)]">
               <NotebookPen className="size-3.5" aria-hidden="true" />
               Bu seansda nə danışmaq istəyirsən?
             </span>
@@ -204,10 +204,10 @@ function SessionCard({
               maxLength={500}
               placeholder="Qısa qeyd: vacib anlar, suallar, nə dəyişmək istəyirsən..."
               aria-label="Seans qeydi"
-              className="w-full resize-none rounded-[12px] border border-[var(--line)] bg-[var(--bg)] px-3 py-2.5 text-[13px] leading-relaxed outline-none transition-colors placeholder:text-[var(--muted)] focus:border-[var(--accent)]"
+              className="w-full resize-none rounded-[12px] border border-[var(--line)] bg-[var(--bg)] px-3 py-2.5 text-[14px] leading-relaxed outline-none transition-colors placeholder:text-[var(--muted)] focus:border-[var(--accent)]"
             />
           </label>
-          <p className="mt-1 text-right text-[11px] text-[var(--muted)]">
+          <p className="mt-1 text-right text-[12px] text-[var(--muted)]">
             {(s.note ?? '').length} / 500 · avtomatik yadda saxlanılır
           </p>
         </div>
@@ -264,7 +264,7 @@ export default function SeanslarimView() {
           <button
             type="button"
             onClick={() => setView('psixoloqlar')}
-            className="inline-flex items-center gap-2 rounded-full bg-[var(--deep)] px-4 py-2 text-[13px] font-semibold text-[var(--deep-ink)] transition-opacity hover:opacity-90"
+            className="inline-flex items-center gap-2 rounded-full bg-[var(--deep)] px-4 py-2 text-[14px] font-semibold text-[var(--deep-ink)] transition-opacity hover:opacity-90"
           >
             <Plus className="size-4" aria-hidden="true" />
             Yeni seans
@@ -276,19 +276,19 @@ export default function SeanslarimView() {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-[16px] bg-[var(--tint)] p-4 text-center">
           <p className="text-2xl font-bold text-[var(--accent-text)]">{upcoming.length}</p>
-          <p className="mt-1 text-[10px] font-bold uppercase tracking-wide text-[var(--muted)]">Gələcək</p>
+          <p className="mt-1 text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">Gələcək</p>
         </div>
         <div className="rounded-[16px] bg-[var(--tint)] p-4 text-center">
           <p className="text-2xl font-bold text-[var(--accent-text)]">{done}</p>
-          <p className="mt-1 text-[10px] font-bold uppercase tracking-wide text-[var(--muted)]">Keçib</p>
+          <p className="mt-1 text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">Keçib</p>
         </div>
         <div className="rounded-[16px] bg-[var(--tint)] p-4 text-center">
           <p className="text-2xl font-bold text-[var(--accent-text)]">{sessions.length}</p>
-          <p className="mt-1 text-[10px] font-bold uppercase tracking-wide text-[var(--muted)]">Ümumi</p>
+          <p className="mt-1 text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">Ümumi</p>
         </div>
         <div className="rounded-[16px] bg-[var(--tint)] p-4 text-center">
           <p className="text-2xl font-bold text-[var(--accent-text)]">{spent} ₼</p>
-          <p className="mt-1 text-[10px] font-bold uppercase tracking-wide text-[var(--muted)]">Cəmi xərc</p>
+          <p className="mt-1 text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">Cəmi xərc</p>
         </div>
       </div>
 
@@ -296,19 +296,19 @@ export default function SeanslarimView() {
       {next && (
         <section className="pl-card mt-6 overflow-hidden p-0" aria-label="Növbəti seans">
           <div className="flex flex-wrap items-center justify-between gap-2 bg-[var(--deep)] px-5 py-3 text-[var(--deep-ink)]">
-            <p className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-wide">
+            <p className="flex items-center gap-2 text-[13px] font-bold uppercase tracking-wide">
               <CalendarCheck className="size-4" aria-hidden="true" />
               Növbəti seans
             </p>
-            <p className="rounded-full bg-white/15 px-3 py-1 text-[12.5px] font-bold">
+            <p className="rounded-full bg-white/15 px-3 py-1 text-[13.5px] font-bold">
               {timeUntil(next.date, next.time)} qalıb
             </p>
           </div>
           <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
             <div className="min-w-0 flex-1">
-              <p className="text-[17px] font-semibold text-[var(--ink)]">{next.psixolog}</p>
-              <p className="mt-0.5 text-[13px] text-[var(--muted)]">{next.role}</p>
-              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] text-[var(--muted)]">
+              <p className="text-[18px] font-semibold text-[var(--ink)]">{next.psixolog}</p>
+              <p className="mt-0.5 text-[14px] text-[var(--muted)]">{next.role}</p>
+              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[14px] text-[var(--muted)]">
                 <span className="flex items-center gap-1.5">
                   <CalendarCheck className="size-4 text-[var(--accent)]" aria-hidden="true" />
                   {prettyDate(next.date)}
@@ -323,7 +323,7 @@ export default function SeanslarimView() {
                 </span>
               </div>
               {next.note && (
-                <p className="mt-3 rounded-[12px] bg-[var(--tint)] p-3 text-[12.5px] leading-relaxed text-[var(--muted)]">
+                <p className="mt-3 rounded-[12px] bg-[var(--tint)] p-3 text-[13.5px] leading-relaxed text-[var(--muted)]">
                   <span className="font-semibold text-[var(--ink)]">Qeydin: </span>
                   {next.note}
                 </p>
@@ -338,12 +338,12 @@ export default function SeanslarimView() {
                     description: `${next.psixolog} · seans ${next.time}-da başlayır (demo)`,
                   })
                 }
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-[var(--deep)] px-5 py-2.5 text-[13px] font-semibold text-[var(--deep-ink)] transition-opacity hover:opacity-90"
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-[var(--deep)] px-5 py-2.5 text-[14px] font-semibold text-[var(--deep-ink)] transition-opacity hover:opacity-90"
               >
                 <Video className="size-4" aria-hidden="true" />
                 Seansı başla
               </button>
-              <span className="text-center text-[15px] font-bold text-[var(--accent-text)] sm:text-right">
+              <span className="text-center text-[16px] font-bold text-[var(--accent-text)] sm:text-right">
                 {next.price} ₼
               </span>
             </div>
@@ -357,14 +357,14 @@ export default function SeanslarimView() {
         {PREP_STEPS.map((st, i) => (
           <div key={st.title} className="pl-card flex items-start gap-3.5 p-4">
             <span
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--tint)] text-[13px] font-bold text-[var(--accent-text)]"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--tint)] text-[14px] font-bold text-[var(--accent-text)]"
               aria-hidden="true"
             >
               {i + 1}
             </span>
             <div className="min-w-0">
-              <p className="text-[13.5px] font-semibold">{st.title}</p>
-              <p className="mt-0.5 text-[12.5px] leading-relaxed text-[var(--muted)]">{st.desc}</p>
+              <p className="text-[14.5px] font-semibold">{st.title}</p>
+              <p className="mt-0.5 text-[13.5px] leading-relaxed text-[var(--muted)]">{st.desc}</p>
             </div>
           </div>
         ))}
@@ -384,7 +384,7 @@ export default function SeanslarimView() {
         {list.length > 0 ? (
           list.map((s) => (
             <div key={s.id}>
-              <p className="mb-1.5 text-[12px] font-semibold text-[var(--muted)]">{prettyDate(s.date)}</p>
+              <p className="mb-1.5 text-[13px] font-semibold text-[var(--muted)]">{prettyDate(s.date)}</p>
               <SessionCard
                 s={s}
                 past={tab === 'past'}
@@ -408,7 +408,7 @@ export default function SeanslarimView() {
         ) : (
           <div className="flex flex-col items-center gap-4 rounded-[16px] bg-[var(--tint)] p-8 text-center">
             <CalendarX2 className="size-8 text-[var(--muted)]" aria-hidden="true" />
-            <p className="max-w-sm text-[13px] text-[var(--muted)]">
+            <p className="max-w-sm text-[14px] text-[var(--muted)]">
               {tab === 'upcoming'
                 ? 'Gələcək seansın yoxdur — psixoloq seç və ilk görüşü ayır.'
                 : tab === 'past'
@@ -419,7 +419,7 @@ export default function SeanslarimView() {
               <button
                 type="button"
                 onClick={() => setView('psixoloqlar')}
-                className="rounded-full bg-[var(--deep)] px-5 py-2 text-[13px] font-semibold text-[var(--deep-ink)] transition-opacity hover:opacity-90"
+                className="rounded-full bg-[var(--deep)] px-5 py-2 text-[14px] font-semibold text-[var(--deep-ink)] transition-opacity hover:opacity-90"
               >
                 Psixoloq seç
               </button>

@@ -48,7 +48,7 @@ function ScaleRow({
 }) {
   return (
     <div className="flex flex-col gap-2">
-      <p className="flex items-center gap-1.5 text-[12px] font-semibold text-[var(--muted)]">
+      <p className="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--muted)]">
         {icon}
         {label}
       </p>
@@ -61,7 +61,7 @@ function ScaleRow({
             aria-label={`${label}: ${n} / 5`}
             aria-pressed={value === n}
             className={cn(
-              'flex h-10 flex-1 items-center justify-center rounded-[12px] border text-[14px] font-semibold transition-all',
+              'flex h-10 flex-1 items-center justify-center rounded-[12px] border text-[15px] font-semibold transition-all',
               value === n
                 ? 'border-[var(--accent)] bg-[var(--accent)]/12 text-[var(--accent-text)]'
                 : 'border-[var(--line)] text-[var(--muted)] hover:border-[var(--line-strong)]'
@@ -99,7 +99,7 @@ function EmotionPicker() {
           <i aria-hidden="true" />
           İndi nə hiss edirsən?
         </p>
-        <p className="text-[11.5px] text-[var(--muted)]">Bir çip seç — dərhal mikro-tövsiyə al</p>
+        <p className="text-[12.5px] text-[var(--muted)]">Bir çip seç — dərhal mikro-tövsiyə al</p>
       </div>
 
       <div className="mt-4 flex flex-wrap gap-2">
@@ -110,7 +110,7 @@ function EmotionPicker() {
             onClick={() => setPicked(e === picked ? null : e)}
             aria-pressed={picked === e}
             className={cn(
-              'flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-[13px] font-semibold transition-all',
+              'flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-[14px] font-semibold transition-all',
               picked === e
                 ? 'border-[var(--accent)] bg-[var(--accent)]/12 text-[var(--accent-text)]'
                 : 'border-[var(--line-strong)] text-[var(--ink)] hover:-translate-y-0.5 hover:border-[var(--accent)]'
@@ -127,11 +127,11 @@ function EmotionPicker() {
           <div className="flex items-start gap-3">
             <span className="text-3xl" aria-hidden="true">{picked.emoji}</span>
             <div className="min-w-0">
-              <p className="text-[14px] font-semibold">
+              <p className="text-[15px] font-semibold">
                 {picked.label} —{' '}
                 <span className="font-normal text-[var(--muted)]">{picked.meaning}</span>
               </p>
-              <p className="mt-1.5 text-[13px] leading-relaxed text-[var(--ink)]">
+              <p className="mt-1.5 text-[14px] leading-relaxed text-[var(--ink)]">
                 <Sparkles className="mr-1 inline size-3.5 text-[var(--accent)]" aria-hidden="true" />
                 {picked.tip}
               </p>
@@ -139,7 +139,7 @@ function EmotionPicker() {
                 <button
                   type="button"
                   onClick={() => setView(picked.view as ViewId)}
-                  className="mt-3 rounded-full bg-[var(--deep)] px-4 py-2 text-[12.5px] font-semibold text-[var(--deep-ink)] transition-opacity hover:opacity-90"
+                  className="mt-3 rounded-full bg-[var(--deep)] px-4 py-2 text-[13.5px] font-semibold text-[var(--deep-ink)] transition-opacity hover:opacity-90"
                 >
                   {VIEW_LABEL[picked.view] ?? 'Keç'}
                 </button>
@@ -186,13 +186,13 @@ function PsyCardsGame() {
             <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--accent)]/12 text-2xl" aria-hidden="true">
               🎉
             </span>
-            <p className="max-w-xs text-[13.5px] leading-relaxed text-[var(--muted)]">
+            <p className="max-w-xs text-[14.5px] leading-relaxed text-[var(--muted)]">
               Dəstə bitdi — 12 kiçik praktikadan keçdin. Yenidən qarışdırıb davam edə bilərsən.
             </p>
             <button
               type="button"
               onClick={reshuffle}
-              className="inline-flex items-center gap-2 rounded-full bg-[var(--deep)] px-5 py-2 text-[12.5px] font-semibold text-[var(--deep-ink)] transition-opacity hover:opacity-90"
+              className="inline-flex items-center gap-2 rounded-full bg-[var(--deep)] px-5 py-2 text-[13.5px] font-semibold text-[var(--deep-ink)] transition-opacity hover:opacity-90"
             >
               <RefreshCcw className="size-3.5" aria-hidden="true" />
               Yenidən qarışdır
@@ -207,8 +207,8 @@ function PsyCardsGame() {
               <span className="text-3xl" aria-hidden="true">{current.emoji}</span>
               <span className="tag border-[var(--accent)] text-[var(--accent-text)]">{current.cat}</span>
             </div>
-            <h3 className="mt-3 text-[15.5px] font-semibold text-[var(--ink)]">{current.title}</h3>
-            <p className="mt-2 text-[13.5px] leading-relaxed text-[var(--ink)]">{current.text}</p>
+            <h3 className="mt-3 text-[16.5px] font-semibold text-[var(--ink)]">{current.title}</h3>
+            <p className="mt-2 text-[14.5px] leading-relaxed text-[var(--ink)]">{current.text}</p>
           </article>
         ) : null}
       </div>
@@ -234,7 +234,7 @@ function PsyCardsGame() {
             onClick={() => setDrawn((d) => Math.min(d + 1, deck.length))}
             disabled={finished}
             className={cn(
-              'inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-[13px] font-semibold transition-opacity',
+              'inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-[14px] font-semibold transition-opacity',
               finished
                 ? 'cursor-not-allowed bg-[var(--raised)] text-[var(--muted)]'
                 : 'bg-[var(--deep)] text-[var(--deep-ink)] hover:opacity-90'
@@ -246,7 +246,7 @@ function PsyCardsGame() {
           <button
             type="button"
             onClick={reshuffle}
-            className="inline-flex items-center gap-2 rounded-full border border-[var(--line-strong)] px-5 py-2.5 text-[13px] font-semibold transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+            className="inline-flex items-center gap-2 rounded-full border border-[var(--line-strong)] px-5 py-2.5 text-[14px] font-semibold transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
           >
             <RefreshCcw className="size-4" aria-hidden="true" />
             Qarışdır
@@ -336,15 +336,15 @@ export default function EhvalimView() {
       <div className="grid grid-cols-3 gap-3">
         <div className="rounded-[16px] bg-[var(--tint)] p-4 text-center">
           <p className="text-2xl font-bold text-[var(--accent-text)]">{streak}</p>
-          <p className="mt-1 text-[10px] font-bold uppercase tracking-wide text-[var(--muted)]">Gün seriya</p>
+          <p className="mt-1 text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">Gün seriya</p>
         </div>
         <div className="rounded-[16px] bg-[var(--tint)] p-4 text-center">
           <p className="text-2xl font-bold text-[var(--accent-text)]">{avg7 ? avg7.toFixed(1) : '—'}</p>
-          <p className="mt-1 text-[10px] font-bold uppercase tracking-wide text-[var(--muted)]">7 günlük orta</p>
+          <p className="mt-1 text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">7 günlük orta</p>
         </div>
         <div className="rounded-[16px] bg-[var(--tint)] p-4 text-center">
           <p className="text-2xl font-bold text-[var(--accent-text)]">{Object.values(moodLog).filter((e) => e.mood > 0).length}</p>
-          <p className="mt-1 text-[10px] font-bold uppercase tracking-wide text-[var(--muted)]">Ümumi qeyd</p>
+          <p className="mt-1 text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">Ümumi qeyd</p>
         </div>
       </div>
 
@@ -365,7 +365,7 @@ export default function EhvalimView() {
               <button
                 type="button"
                 onClick={() => setEditDate(today)}
-                className="rounded-full border border-[var(--line-strong)] px-3 py-1 text-[11px] font-semibold transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+                className="rounded-full border border-[var(--line-strong)] px-3 py-1 text-[12px] font-semibold transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
               >
                 Bu günə qayıt
               </button>
@@ -395,7 +395,7 @@ export default function EhvalimView() {
 
             {/* Qeyd */}
             <label className="flex flex-col gap-1.5">
-              <span className="flex items-center gap-1.5 text-[12px] font-semibold text-[var(--muted)]">
+              <span className="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--muted)]">
                 <NotebookPen className="size-3.5" aria-hidden="true" />
                 Günün qeydi
               </span>
@@ -411,7 +411,7 @@ export default function EhvalimView() {
             <button
               type="button"
               onClick={saveNote}
-              className="w-full rounded-full bg-[var(--deep)] py-2.5 text-[13px] font-semibold text-[var(--deep-ink)] transition-opacity hover:opacity-90"
+              className="w-full rounded-full bg-[var(--deep)] py-2.5 text-[14px] font-semibold text-[var(--deep-ink)] transition-opacity hover:opacity-90"
             >
               Yadda saxla
             </button>
@@ -490,7 +490,7 @@ export default function EhvalimView() {
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
-                <div className="mt-2 flex flex-wrap items-center gap-4 text-[11.5px] text-[var(--muted)]">
+                <div className="mt-2 flex flex-wrap items-center gap-4 text-[12.5px] text-[var(--muted)]">
                   <span className="flex items-center gap-1.5">
                     <i className="inline-block h-0.5 w-4 rounded-full bg-[var(--accent)]" aria-hidden="true" />
                     Əhval
@@ -506,7 +506,7 @@ export default function EhvalimView() {
                 </div>
               </>
             ) : (
-              <div className="mt-4 rounded-[14px] bg-[var(--tint)] p-5 text-center text-[13px] text-[var(--muted)]">
+              <div className="mt-4 rounded-[14px] bg-[var(--tint)] p-5 text-center text-[14px] text-[var(--muted)]">
                 Qrafik görüntü üçün bir neçə gün əhvalını doldur — sol tərəfdən başla.
               </div>
             )}
@@ -531,11 +531,11 @@ export default function EhvalimView() {
                         {MOOD_FACES[Math.max(0, Math.min(4, e.mood - 1))]}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block text-[13px] font-semibold">
+                        <span className="block text-[14px] font-semibold">
                           {date.split('-')[2]} {MONTHS[Number(date.split('-')[1]) - 1]}
-                          {date === today && <span className="ml-1.5 text-[11px] text-[var(--accent-text)]">· bu gün</span>}
+                          {date === today && <span className="ml-1.5 text-[12px] text-[var(--accent-text)]">· bu gün</span>}
                         </span>
-                        <span className="block truncate text-[12px] text-[var(--muted)]">
+                        <span className="block truncate text-[13px] text-[var(--muted)]">
                           {e.note || `Əhval ${e.mood}/5${e.energy ? ` · enerji ${e.energy}/5` : ''}`}
                         </span>
                       </span>
@@ -545,7 +545,7 @@ export default function EhvalimView() {
                 ))}
               </ul>
             ) : (
-              <p className="mt-3 rounded-[14px] bg-[var(--tint)] p-4 text-center text-[13px] text-[var(--muted)]">
+              <p className="mt-3 rounded-[14px] bg-[var(--tint)] p-4 text-center text-[14px] text-[var(--muted)]">
                 Tarixçə boşdur — ilk qeydi bu gün ed.
               </p>
             )}

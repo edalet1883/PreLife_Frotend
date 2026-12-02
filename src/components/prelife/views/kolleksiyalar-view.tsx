@@ -26,7 +26,7 @@ export default function KolleksiyalarView() {
             onClick={() =>
               toast({ title: 'Rəfim', description: 'Şəxsi rəf sistemi tezliklə hazır olacaq' })
             }
-            className="inline-flex items-center gap-2 rounded-full border border-[var(--line-strong)] px-4 py-2 text-[13px] font-semibold text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+            className="inline-flex items-center gap-2 rounded-full border border-[var(--line-strong)] px-4 py-2 text-[14px] font-semibold text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
           >
             <Bookmark className="size-4" aria-hidden="true" />
             Rəfim (0)
@@ -79,7 +79,7 @@ export default function KolleksiyalarView() {
                 />
                 {b.badge && (
                   <span
-                    className={`absolute left-2 top-2 rounded-full px-2.5 py-1 text-[10.5px] font-bold uppercase ${
+                    className={`absolute left-2 top-2 rounded-full px-2.5 py-1 text-[11.5px] font-bold uppercase ${
                       b.badge === 'Hit'
                         ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
                         : 'bg-[#5B6947] text-white'
@@ -98,10 +98,10 @@ export default function KolleksiyalarView() {
                   </span>
                 )}
               </div>
-              <h3 className="mt-2 text-[13.5px] font-semibold leading-snug text-[var(--ink)]">
+              <h3 className="mt-2 text-[14.5px] font-semibold leading-snug text-[var(--ink)]">
                 {b.name}
               </h3>
-              <p className="mt-0.5 text-[11.5px] text-[var(--muted)]">{b.author}</p>
+              <p className="mt-0.5 text-[12.5px] text-[var(--muted)]">{b.author}</p>
             </button>
           )
         })}

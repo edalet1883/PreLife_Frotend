@@ -37,42 +37,43 @@ export default function MarketlerView() {
         ))}
       </div>
 
-      {/* Market grid */}
+      {/* Market grid — şəkil sağda, məlumat solda */}
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         {list.map((m) => (
-          <article key={m.name} className="pl-card overflow-hidden sm:flex">
-            <div className="h-40 shrink-0 sm:h-auto sm:w-44">
+          <article key={m.name} className="pl-card overflow-hidden sm:flex sm:flex-row-reverse">
+            <div className="h-40 shrink-0 sm:h-auto sm:w-52">
               <img src={m.image} alt={m.name} loading="lazy" className="h-full w-full object-cover" />
             </div>
-            <div className="flex-1 p-4">
-              <p className="text-[13px] font-bold text-[var(--accent-text)]">{m.level}</p>
-              <p className="mt-1 text-[15px] font-semibold">{m.name}</p>
-              <p className="mt-0.5 flex items-center gap-1 text-[12.5px] text-[var(--muted)]">
-                <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <div className="min-w-0 flex-1 p-4 sm:p-5">
+              <p className="text-[14px] font-bold text-[var(--accent-text)]">{m.level}</p>
+              <p className="mt-1 text-[17px] font-semibold">{m.name}</p>
+              <p className="mt-1.5 text-[14px] leading-relaxed text-[var(--muted)]">{m.desc}</p>
+              <p className="mt-1.5 flex items-center gap-1 text-[14.5px] text-[var(--muted)]">
+                <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
                 {m.region}
               </p>
-              <p className="mt-1 flex items-center gap-1 text-[12.5px]">
+              <p className="mt-1 flex items-center gap-1 text-[14.5px]">
                 <Star
-                  className="h-3.5 w-3.5 shrink-0 fill-[var(--accent)] text-[var(--accent)]"
+                  className="h-4 w-4 shrink-0 fill-[var(--accent)] text-[var(--accent)]"
                   aria-hidden="true"
                 />
                 <span className="font-semibold">{m.rating}</span>
-                <span className="text-[var(--muted)]">({m.reviews})</span>
+                <span className="text-[var(--muted)]">({m.reviews} rəy)</span>
               </p>
-              <div className="mt-2 flex flex-wrap gap-1.5">
+              <div className="mt-2.5 flex flex-wrap gap-1.5">
                 {m.tags.map((t) => (
                   <span key={t} className="tag">
                     {t}
                   </span>
                 ))}
               </div>
-              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px] text-[var(--muted)]">
+              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[14.5px] text-[var(--muted)]">
                 <span className="flex items-center gap-1">
-                  <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
                   {m.hours}
                 </span>
                 <span className="flex items-center gap-1">
-                  <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <Phone className="h-4 w-4 shrink-0" aria-hidden="true" />
                   {m.phone}
                 </span>
                 <a

@@ -121,7 +121,7 @@ export function BreathPlayer() {
     <div className="grid gap-5 lg:grid-cols-[minmax(260px,320px)_1fr]">
       {/* Texnika siyahısı */}
       <aside className="rounded-[var(--r-lg)] border border-[var(--line)] bg-[var(--tint)] p-4" aria-label="Tənəffüs texnikaları">
-        <p className="text-[12px] font-bold uppercase tracking-wide text-[var(--muted)]">
+        <p className="text-[13px] font-bold uppercase tracking-wide text-[var(--muted)]">
           Texnika seç
         </p>
 
@@ -142,10 +142,10 @@ export function BreathPlayer() {
               >
                 <span className="flex items-center justify-between gap-3">
                   <span className="min-w-0">
-                    <span className="block truncate text-[14px] font-semibold text-[var(--ink)]">
+                    <span className="block truncate text-[15px] font-semibold text-[var(--ink)]">
                       {t.name}
                     </span>
-                    <span className="block text-[12px] text-[var(--muted)]">{t.forWhat}</span>
+                    <span className="block text-[13px] text-[var(--muted)]">{t.forWhat}</span>
                   </span>
                   <span className="tag">{t.duration}s</span>
                 </span>
@@ -154,7 +154,7 @@ export function BreathPlayer() {
           })}
         </div>
 
-        <p className="mt-4 border-t border-[var(--line)] pt-3.5 text-[12.5px] text-[var(--muted)]">
+        <p className="mt-4 border-t border-[var(--line)] pt-3.5 text-[13.5px] text-[var(--muted)]">
           Tamamlanan nəfəs sessiyaları:{' '}
           <span className="font-bold text-[var(--ink)]">{breathSessions}</span>
         </p>
@@ -166,7 +166,7 @@ export function BreathPlayer() {
         aria-label="Nəfəs məşqi pleyeri"
       >
         <h3 className="text-lg font-semibold text-[var(--ink)]">{tech.name}</h3>
-        <p className="mt-1 text-[12px] font-semibold uppercase tracking-[0.12em] text-[var(--muted)]">
+        <p className="mt-1 text-[13px] font-semibold uppercase tracking-[0.12em] text-[var(--muted)]">
           {subtitle}
         </p>
 
@@ -176,7 +176,7 @@ export function BreathPlayer() {
             <div
               className={`flex h-24 w-24 flex-col items-center justify-center rounded-full bg-[var(--accent)]/25 transition-transform duration-1000 ease-in-out ${SCALE_CLASS[phase.scale]}`}
             >
-              <span className="text-[11.5px] font-semibold text-[var(--muted)]">{phase.label}</span>
+              <span className="text-[12.5px] font-semibold text-[var(--muted)]">{phase.label}</span>
               <span className="text-2xl font-bold text-[var(--ink)]">{remaining}</span>
             </div>
           </div>
@@ -189,7 +189,7 @@ export function BreathPlayer() {
 
         {/* Dövr sayğacı + ümumi irəliləyiş */}
         <div className="w-full max-w-[320px]">
-          <div className="flex items-center justify-between text-[12.5px] font-semibold">
+          <div className="flex items-center justify-between text-[13.5px] font-semibold">
             <span className="text-[var(--muted)]">
               Dövr {cyclesDone}/{CYCLE_TARGET}
             </span>

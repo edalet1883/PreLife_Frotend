@@ -48,18 +48,18 @@ export default function ReseptlerView() {
                 loading="lazy"
                 className="aspect-[4/3] w-full object-cover"
               />
-              <span className="absolute bottom-2.5 left-2.5 rounded-full bg-[var(--surface)]/90 px-3 py-1 text-[12px] font-bold text-[var(--accent-text)] backdrop-blur">
+              <span className="absolute bottom-2.5 left-2.5 rounded-full bg-[var(--surface)]/90 px-3 py-1 text-[13px] font-bold text-[var(--accent-text)] backdrop-blur">
                 {r.kcal} kkal
               </span>
               {r.badge && (
-                <span className="absolute left-2.5 top-2.5 rounded-full bg-[var(--accent)] px-2.5 py-1 text-[10.5px] font-bold text-[var(--accent-ink)]">
+                <span className="absolute left-2.5 top-2.5 rounded-full bg-[var(--accent)] px-2.5 py-1 text-[11.5px] font-bold text-[var(--accent-ink)]">
                   {r.badge}
                 </span>
               )}
             </div>
             <div className="p-4">
-              <p className="text-[14.5px] font-semibold">{r.name}</p>
-              <p className="mt-0.5 text-[12px] text-[var(--muted)]">
+              <p className="text-[15.5px] font-semibold">{r.name}</p>
+              <p className="mt-0.5 text-[13px] text-[var(--muted)]">
                 {r.cat} · {r.level}
               </p>
               <div className="mt-2.5 flex items-center gap-2">
@@ -72,7 +72,7 @@ export default function ReseptlerView() {
                     />
                   ))}
                 </span>
-                <span className="ml-auto flex items-center gap-1 text-[12px] text-[var(--muted)]">
+                <span className="ml-auto flex items-center gap-1 text-[13px] text-[var(--muted)]">
                   <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                   {r.time} dəq
                 </span>
@@ -80,7 +80,7 @@ export default function ReseptlerView() {
               <button
                 type="button"
                 onClick={() => toast({ title: 'Resept səhifəsi tezliklə' })}
-                className="mt-3 flex items-center gap-1 text-[12.5px] font-semibold text-[var(--accent-text)] transition-opacity hover:underline"
+                className="mt-3 flex items-center gap-1 text-[13.5px] font-semibold text-[var(--accent-text)] transition-opacity hover:underline"
               >
                 Resepti aç
                 <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />

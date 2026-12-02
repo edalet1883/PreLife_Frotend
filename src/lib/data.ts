@@ -571,6 +571,7 @@ export interface PartnerMarket {
   level: string
   name: string
   region: string
+  desc: string
   rating: number
   reviews: number
   tags: string[]
@@ -584,6 +585,7 @@ export const MARKETS: PartnerMarket[] = [
     level: '$',
     name: 'Bazar Tərəvəz — Xətai',
     region: 'Xətai',
+    desc: 'Gündəlik səhərdən gətirilən ferma tərəvəzi, göyərti və mövsümi meyvələr — qiymət topdan satışa yaxındır.',
     rating: 4.8,
     reviews: 231,
     tags: ['Ferma məhsulları', 'Sərfəli qiymət', 'Topdan satış'],
@@ -595,6 +597,7 @@ export const MARKETS: PartnerMarket[] = [
     level: '$$',
     name: 'Fresh Market Organic',
     region: 'Nərimanov',
+    desc: 'Sertifikatlı organik məhsullar, geniş protein bölməsi (toyuq, hind, balıq, kəsmik) və səhərə çatdırılma.',
     rating: 4.7,
     reviews: 189,
     tags: ['Organik sertifikat', 'Protein bölməsi', 'Çatdırılma'],
@@ -606,6 +609,7 @@ export const MARKETS: PartnerMarket[] = [
     level: '$$$',
     name: 'Vitamin Point',
     region: 'Səbail',
+    desc: 'İdman qidası, vitaminlər və minerallar — kassada qidalanma məsləhəti və orijinallıq yoxlaması.',
     rating: 4.6,
     reviews: 143,
     tags: ['İdman qidası', 'Vitaminlər', 'Məsləhət'],
@@ -617,6 +621,7 @@ export const MARKETS: PartnerMarket[] = [
     level: '$$$',
     name: 'BioStore Yasamal',
     region: 'Yasamal',
+    desc: 'Qlükensiz, vegan və ekoloji təmiz məhsulların ixtisaslaşmış bölməsi — allergiyası olanlar üçün əlverişli.',
     rating: 4.5,
     reviews: 98,
     tags: ['Qlüten-free', 'Vegan bölmə', 'Ekoloji təmiz'],
@@ -1230,6 +1235,7 @@ export const READING_CIRCLES: ReadingCircle[] = [
 export interface ReadingVenue {
   name: string
   region: string
+  desc: string
   rating: number
   reviews: number
   tags: string[]
@@ -1242,6 +1248,7 @@ export const READING_VENUES: ReadingVenue[] = [
   {
     name: 'Lampka Book Café',
     region: 'Yasamal',
+    desc: 'Sakit küçə başında kitab kafesi — isti işıq, desertlər, axşam saatlarında audio kitab dinləmə üçün qulaqlıq zəvəri.',
     rating: 4.9,
     reviews: 134,
     tags: ['Axşam rejimi', 'Audio kitablar', 'Desertlər'],
@@ -1252,6 +1259,7 @@ export const READING_VENUES: ReadingVenue[] = [
   {
     name: 'Kitab Kafe Nurlan',
     region: 'İçəri Şəhər',
+    desc: 'Qədivar divarları arasında mini kitabxana — 2000+ kitab, səssiz zona və gündə 2 saat pulsuz Wi-Fi.',
     rating: 4.8,
     reviews: 156,
     tags: ['Səssiz zona', 'Kitabxana', 'Wi-Fi'],
@@ -1262,6 +1270,7 @@ export const READING_VENUES: ReadingVenue[] = [
   {
     name: 'Səssiz Zal — Mərkəzi Kitabxana',
     region: 'Səbail',
+    desc: 'Tam səssiz oxu zalı — fərdi iş masaları, Günəş işığı və daxil olmaq pulsuzdur; səhər saatları ən sakit vaxtdır.',
     rating: 4.7,
     reviews: 203,
     tags: ['Tam səssiz', 'İş masaları', 'Pulsuz giriş'],
@@ -1272,6 +1281,7 @@ export const READING_VENUES: ReadingVenue[] = [
   {
     name: 'Oxu Otağı Coffee Point',
     region: 'Nəsimi',
+    desc: 'Böyük pəncərələrdən təbii işıq düşən oxu otağı — həftəlik oxu dairələri və special qəhvə seçimi.',
     rating: 4.6,
     reviews: 98,
     tags: ['Oxu dairələri', 'Wi-Fi', 'Təbii işıq'],

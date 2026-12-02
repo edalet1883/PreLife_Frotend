@@ -154,7 +154,7 @@ export function ExerciseVideo({ src, name, label }: { src: string; name: string;
 
       {/* Qrup etiketi */}
       {label && (
-        <span className="pointer-events-none absolute bottom-2.5 left-2.5 z-10 rounded-full bg-[var(--surface)]/85 px-2.5 py-1 text-[11px] font-semibold text-[var(--ink)] backdrop-blur">
+        <span className="pointer-events-none absolute bottom-2.5 left-2.5 z-10 rounded-full bg-[var(--surface)]/85 px-2.5 py-1 text-[12px] font-semibold text-[var(--ink)] backdrop-blur">
           {label}
         </span>
       )}

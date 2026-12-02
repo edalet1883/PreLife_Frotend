@@ -26,7 +26,7 @@ export default function QidaPlanlariView() {
             <button
               type="button"
               onClick={() => toast({ title: 'Kalkulyator tezliklə' })}
-              className="flex items-center gap-1.5 rounded-full border border-[var(--line-strong)] px-4 py-2 text-[13px] font-semibold transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+              className="flex items-center gap-1.5 rounded-full border border-[var(--line-strong)] px-4 py-2 text-[14px] font-semibold transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
             >
               <Calculator className="h-4 w-4" aria-hidden="true" />
               Kaloriya hesabla
@@ -34,7 +34,7 @@ export default function QidaPlanlariView() {
             <button
               type="button"
               onClick={() => toast({ title: 'Birinci həftə pulsuz — qeydiyyat tezliklə' })}
-              className="flex items-center gap-1.5 rounded-full bg-[var(--deep)] px-4 py-2 text-[13px] font-semibold text-[var(--deep-ink)] transition-opacity hover:opacity-90"
+              className="flex items-center gap-1.5 rounded-full bg-[var(--deep)] px-4 py-2 text-[14px] font-semibold text-[var(--deep-ink)] transition-opacity hover:opacity-90"
             >
               <Gift className="h-4 w-4" aria-hidden="true" />
               İlk qida planı bizdən
@@ -48,7 +48,7 @@ export default function QidaPlanlariView() {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="max-w-xl">
             <h2 className="text-lg font-semibold tracking-tight">Plan seç, menyunu alın</h2>
-            <p className="mt-1.5 text-[13.5px] leading-relaxed text-[var(--muted)]">
+            <p className="mt-1.5 text-[14.5px] leading-relaxed text-[var(--muted)]">
               Nutrisioloq tərtibli qida planları — kaloriya, zülal və makro nisbətləri hesablanmış.
               Qeydiyyat və birinci həftə pulsuzdur — kart tələb olunmur.
             </p>
@@ -56,7 +56,7 @@ export default function QidaPlanlariView() {
           <button
             type="button"
             onClick={() => toast({ title: 'Şəxsi proqram sifarişi tezliklə aktiv olacaq' })}
-            className="rounded-full bg-[var(--deep)] px-5 py-2.5 text-[13px] font-semibold text-[var(--deep-ink)] transition-opacity hover:opacity-90"
+            className="rounded-full bg-[var(--deep)] px-5 py-2.5 text-[14px] font-semibold text-[var(--deep-ink)] transition-opacity hover:opacity-90"
           >
             Şəxsi proqramını al
           </button>
@@ -83,11 +83,11 @@ export default function QidaPlanlariView() {
         {/* Xüsusi: Balanslı Başlanğıc (pulsuz həftə) */}
         {showFree && (
           <div className="pl-card flex flex-col p-5">
-            <span className="self-start rounded-full bg-[#5B6947] px-2.5 py-1 text-[10.5px] font-bold text-white">
+            <span className="self-start rounded-full bg-[#5B6947] px-2.5 py-1 text-[11.5px] font-bold text-white">
               Pulsuz həftə
             </span>
-            <p className="mt-3 text-[15px] font-semibold">{ACTIVE_MEAL_PLAN.name}</p>
-            <p className="mt-0.5 text-[12.5px] text-[var(--muted)]">Sağlamlıq · 7 gün</p>
+            <p className="mt-3 text-[16px] font-semibold">{ACTIVE_MEAL_PLAN.name}</p>
+            <p className="mt-0.5 text-[13.5px] text-[var(--muted)]">Sağlamlıq · 7 gün</p>
             <p className="mt-2.5 text-lg font-bold text-[var(--accent-text)]">
               {ACTIVE_MEAL_PLAN.kcalTarget} kkal
             </p>
@@ -96,13 +96,13 @@ export default function QidaPlanlariView() {
               <span className="tag">K · 230q</span>
               <span className="tag">Y · 65q</span>
             </div>
-            <p className="mt-3 text-[13px] font-semibold">Pulsuz həftə</p>
+            <p className="mt-3 text-[14px] font-semibold">Pulsuz həftə</p>
             <button
               type="button"
               onClick={() =>
                 toast({ title: 'Balanslı Başlanğıc menyusu: 4 yemək · 1840 kkal' })
               }
-              className="mt-4 self-start rounded-full border border-[var(--line-strong)] px-4 py-2 text-[13px] font-semibold transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+              className="mt-4 self-start rounded-full border border-[var(--line-strong)] px-4 py-2 text-[14px] font-semibold transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
             >
               Menyuya bax
             </button>
@@ -113,7 +113,7 @@ export default function QidaPlanlariView() {
           <div key={p.name} className="pl-card flex flex-col p-5">
             {p.badge && (
               <span
-                className={`self-start rounded-full px-2.5 py-1 text-[10.5px] font-bold ${
+                className={`self-start rounded-full px-2.5 py-1 text-[11.5px] font-bold ${
                   p.badge === 'Hit'
                     ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
                     : 'bg-[#5B6947] text-white'
@@ -122,8 +122,8 @@ export default function QidaPlanlariView() {
                 {p.badge}
               </span>
             )}
-            <p className={`text-[15px] font-semibold ${p.badge ? 'mt-3' : ''}`}>{p.name}</p>
-            <p className="mt-0.5 text-[12.5px] text-[var(--muted)]">
+            <p className={`text-[16px] font-semibold ${p.badge ? 'mt-3' : ''}`}>{p.name}</p>
+            <p className="mt-0.5 text-[13.5px] text-[var(--muted)]">
               {p.kind} · {p.days}
             </p>
             <p className="mt-2.5 text-lg font-bold text-[var(--accent-text)]">{p.kcal} kkal</p>
@@ -134,11 +134,11 @@ export default function QidaPlanlariView() {
                 </span>
               ))}
             </div>
-            <p className="mt-3 text-[13px] font-semibold">{p.price}</p>
+            <p className="mt-3 text-[14px] font-semibold">{p.price}</p>
             <button
               type="button"
               onClick={() => toast({ title: `${p.name} menyusu tezliklə` })}
-              className="mt-4 self-start rounded-full border border-[var(--line-strong)] px-4 py-2 text-[13px] font-semibold transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+              className="mt-4 self-start rounded-full border border-[var(--line-strong)] px-4 py-2 text-[14px] font-semibold transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
             >
               Menyuya bax
             </button>

@@ -68,16 +68,16 @@ export default function TdbVideolariView() {
                   <Play className="size-5 translate-x-0.5 fill-[var(--accent-text)] text-[var(--accent-text)]" />
                 </span>
               </span>
-              <span className="absolute bottom-2 right-2 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-white">
+              <span className="absolute bottom-2 right-2 rounded-full bg-black/55 px-2 py-0.5 text-[12px] font-semibold text-white">
                 {v.dur}
               </span>
             </span>
             <span className="flex flex-1 flex-col p-4">
               <span className="flex items-center justify-between gap-2">
-                <span className="truncate text-[14px] font-semibold text-[var(--ink)]">{v.title}</span>
+                <span className="truncate text-[15px] font-semibold text-[var(--ink)]">{v.title}</span>
                 <span className="tag shrink-0">{v.cat}</span>
               </span>
-              <span className="mt-1.5 text-[12.5px] leading-relaxed text-[var(--muted)]">{v.desc}</span>
+              <span className="mt-1.5 text-[13.5px] leading-relaxed text-[var(--muted)]">{v.desc}</span>
             </span>
           </button>
         ))}
@@ -108,7 +108,7 @@ export default function TdbVideolariView() {
               className="aspect-video w-full rounded-[14px] bg-black"
             />
           )}
-          <p className="flex items-center gap-2 text-[12px] text-[var(--muted)]">
+          <p className="flex items-center gap-2 text-[13px] text-[var(--muted)]">
             <MonitorPlay className="size-4 shrink-0" aria-hidden="true" />
             Təbii səslə, 1:30 dövrlə təkrarlanır — bağlayanda yüklənmə dayanır.
           </p>

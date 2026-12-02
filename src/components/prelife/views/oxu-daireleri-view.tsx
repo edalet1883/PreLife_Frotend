@@ -25,7 +25,7 @@ export default function OxDaireleriView() {
         <h2 className="mt-2 text-xl font-semibold tracking-tight text-[var(--ink)] sm:text-2xl">
           Oxu dairələri — həftəlik görüşlərlə
         </h2>
-        <p className="mt-2 max-w-2xl text-[13.5px] leading-relaxed text-[var(--muted)]">
+        <p className="mt-2 max-w-2xl text-[14.5px] leading-relaxed text-[var(--muted)]">
           Eyni kitabı oxuyan insanlarla bir masanın ətrafında — moderatorun rəhbərliyi ilə həftəlik
           müzakirələr, ortaq oxu tempi və səhifə arxası söhbətlər.
         </p>
@@ -38,7 +38,7 @@ export default function OxDaireleriView() {
           return (
             <article key={c.name} className="pl-card flex flex-col p-5">
               <div className="flex flex-wrap items-start justify-between gap-2">
-                <h3 className="text-[15px] font-semibold text-[var(--ink)]">{c.name}</h3>
+                <h3 className="text-[16px] font-semibold text-[var(--ink)]">{c.name}</h3>
                 {/* Qeyd: .tag unlayered css utiliti-ləri üstələdiyi üçün rənglər inline verilib */}
                 <span
                   className="tag inline-flex items-center gap-1.5"
@@ -52,9 +52,9 @@ export default function OxDaireleriView() {
                 </span>
               </div>
 
-              <p className="mt-2 text-[13px] leading-relaxed text-[var(--muted)]">{c.desc}</p>
+              <p className="mt-2 text-[14px] leading-relaxed text-[var(--muted)]">{c.desc}</p>
 
-              <div className="mt-4 flex flex-col gap-2 text-[12.5px] text-[var(--ink)]">
+              <div className="mt-4 flex flex-col gap-2 text-[13.5px] text-[var(--ink)]">
                 <p className="flex items-center gap-2">
                   <Clock className="size-4 shrink-0 text-[var(--muted)]" aria-hidden="true" />
                   {c.schedule}
@@ -68,10 +68,10 @@ export default function OxDaireleriView() {
               {/* Üzvlük barı */}
               <div className="mt-4">
                 <div className="flex items-center justify-between">
-                  <p className="text-[12px] font-semibold text-[var(--muted)]">
+                  <p className="text-[13px] font-semibold text-[var(--muted)]">
                     {c.members} / {c.capacity} üzv
                   </p>
-                  <p className="text-[12px] font-semibold text-[var(--accent-text)]">
+                  <p className="text-[13px] font-semibold text-[var(--accent-text)]">
                     {c.capacity - c.members} yer qalıb
                   </p>
                 </div>
@@ -93,7 +93,7 @@ export default function OxDaireleriView() {
               <button
                 type="button"
                 onClick={() => toast({ title: c.name, description: 'Dairəyə qoşulmaq tezliklə' })}
-                className="mt-5 inline-flex w-full items-center justify-center self-start rounded-full bg-[var(--deep)] px-5 py-2 text-[13px] font-semibold text-[var(--deep-ink)] transition-opacity hover:opacity-90 sm:w-auto"
+                className="mt-5 inline-flex w-full items-center justify-center self-start rounded-full bg-[var(--deep)] px-5 py-2 text-[14px] font-semibold text-[var(--deep-ink)] transition-opacity hover:opacity-90 sm:w-auto"
               >
                 Qoşul
               </button>

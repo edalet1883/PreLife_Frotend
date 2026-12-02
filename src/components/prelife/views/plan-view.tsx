@@ -124,15 +124,15 @@ export default function PlanView() {
           <h2 className="pl-display mt-2" style={{ fontSize: '1.6rem' }}>
             {day.label}
           </h2>
-          <p className="text-[13px] text-[var(--muted)]">{day.sub}</p>
+          <p className="text-[14px] text-[var(--muted)]">{day.sub}</p>
 
           {/* İrəliləyiş */}
           <div className="mt-4">
             <div className="flex items-baseline justify-between gap-2">
-              <p className="text-[13px] font-semibold">
+              <p className="text-[14px] font-semibold">
                 {doneCount}/{totalSets} set tamamlandı
               </p>
-              <p className="text-[13px] font-bold text-[var(--accent-text)]">{percent}%</p>
+              <p className="text-[14px] font-bold text-[var(--accent-text)]">{percent}%</p>
             </div>
             <div
               className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--tint)]"
@@ -154,8 +154,8 @@ export default function PlanView() {
             {day.groups.map((g) => (
               <div key={g.group}>
                 <div className="flex items-baseline justify-between gap-2">
-                  <p className="text-[13.5px] font-semibold">{g.group}</p>
-                  <p className="text-[11.5px] text-[var(--muted)]">
+                  <p className="text-[14.5px] font-semibold">{g.group}</p>
+                  <p className="text-[12.5px] text-[var(--muted)]">
                     {g.items.length} hərəkət × {firstNumber(g.items[0].sr)} set
                   </p>
                 </div>
@@ -165,7 +165,7 @@ export default function PlanView() {
                     const complete = ei !== undefined && exComplete[ei]
                     return (
                       <li key={it.name} className="flex items-center justify-between gap-2">
-                        <span className="flex min-w-0 items-center gap-2 text-[13px]">
+                        <span className="flex min-w-0 items-center gap-2 text-[14px]">
                           <CircleCheck
                             aria-hidden="true"
                             className={cn(
@@ -175,7 +175,7 @@ export default function PlanView() {
                           />
                           <span className="truncate">{it.name}</span>
                         </span>
-                        <span className="shrink-0 text-[12px] font-semibold text-[var(--muted)]">{it.sr}</span>
+                        <span className="shrink-0 text-[13px] font-semibold text-[var(--muted)]">{it.sr}</span>
                       </li>
                     )
                   })}
@@ -188,15 +188,15 @@ export default function PlanView() {
           <div className="mt-4 grid grid-cols-3 gap-2">
             <div className="rounded-[14px] bg-[var(--tint)] p-3 text-center">
               <p className="text-2xl font-bold text-[var(--accent-text)]">{day.exercises.length}</p>
-              <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--muted)]">Hərəkət</p>
+              <p className="mt-0.5 text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">Hərəkət</p>
             </div>
             <div className="rounded-[14px] bg-[var(--tint)] p-3 text-center">
               <p className="text-2xl font-bold text-[var(--accent-text)]">{totalSets}</p>
-              <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--muted)]">Set</p>
+              <p className="mt-0.5 text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">Set</p>
             </div>
             <div className="rounded-[14px] bg-[var(--tint)] p-3 text-center">
               <p className="text-2xl font-bold text-[var(--accent-text)]">{totalReps > 0 ? totalReps : '—'}</p>
-              <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--muted)]">Təkrar</p>
+              <p className="mt-0.5 text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">Təkrar</p>
             </div>
           </div>
 
@@ -207,7 +207,7 @@ export default function PlanView() {
         <section className="min-w-0">
           <div className="flex items-start gap-2.5 rounded-[var(--r-md)] bg-[var(--accent)]/10 px-4 py-3">
             <Flame className="mt-0.5 size-4 shrink-0 text-[var(--accent)]" aria-hidden="true" />
-            <p className="text-[13px] font-medium leading-relaxed text-[var(--accent-text)]">{day.info}</p>
+            <p className="text-[14px] font-medium leading-relaxed text-[var(--accent-text)]">{day.info}</p>
           </div>
 
           <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-3">
@@ -219,7 +219,7 @@ export default function PlanView() {
                   <div className="relative">
                     <ExerciseVideo src={ex.video} name={ex.name} label={ex.group} />
                     {allDone && (
-                      <span className="absolute right-2.5 top-2.5 z-20 inline-flex items-center gap-1 rounded-full bg-[var(--accent)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent-ink)]">
+                      <span className="absolute right-2.5 top-2.5 z-20 inline-flex items-center gap-1 rounded-full bg-[var(--accent)] px-2.5 py-1 text-[12px] font-semibold text-[var(--accent-ink)]">
                         <Check className="size-3" aria-hidden="true" />
                         Tamamlandı
                       </span>
@@ -228,13 +228,13 @@ export default function PlanView() {
 
                   <div className="p-4">
                     <div className="flex items-start justify-between gap-3">
-                      <h3 className="text-[15px] font-semibold leading-snug">{ex.name}</h3>
+                      <h3 className="text-[16px] font-semibold leading-snug">{ex.name}</h3>
                       <div className="shrink-0 text-right">
-                        <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--muted)]">Çəki</p>
+                        <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]">Çəki</p>
                         <p className="text-sm font-semibold">{ex.weight}</p>
                       </div>
                     </div>
-                    <p className="mt-1 flex items-center gap-1.5 text-[11.5px] text-[var(--muted)]">
+                    <p className="mt-1 flex items-center gap-1.5 text-[12.5px] text-[var(--muted)]">
                       <Timer className="size-3" aria-hidden="true" />
                       Dinclik: {ex.rest} san
                     </p>
@@ -255,7 +255,7 @@ export default function PlanView() {
                               aria-label={`Set ${si + 1} açıq`}
                               onClick={() => toggleSet(dayIdx, ei, si)}
                               className={cn(
-                                'flex h-7 w-7 items-center justify-center rounded-full border text-[12px] font-bold transition-colors',
+                                'flex h-7 w-7 items-center justify-center rounded-full border text-[13px] font-bold transition-colors',
                                 on
                                   ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]'
                                   : 'border-[var(--line-strong)] hover:border-[var(--accent)]'
@@ -268,7 +268,7 @@ export default function PlanView() {
                       </div>
                     </div>
 
-                    <p className="mt-3 flex items-start gap-2 border-t border-[var(--line)] pt-3 text-[12.5px] leading-relaxed text-[var(--muted)]">
+                    <p className="mt-3 flex items-start gap-2 border-t border-[var(--line)] pt-3 text-[13.5px] leading-relaxed text-[var(--muted)]">
                       <Lightbulb className="mt-0.5 size-3.5 shrink-0 text-[var(--accent)]" aria-hidden="true" />
                       <span>{ex.tip}</span>
                     </p>
