@@ -68,7 +68,7 @@ export default function Page() {
         <MobileTopBar />
         <main
           className={cn(
-            'mx-auto w-full flex-1 px-4 py-6 transition-[max-width] duration-300 ease-[var(--ease)] sm:px-6 lg:py-8',
+            'mx-auto flex w-full flex-1 flex-col px-4 py-6 transition-[max-width] duration-300 ease-[var(--ease)] sm:px-6 lg:py-8',
             // Menyu açıq → məlumat bütün eni tutur;
             // menyu yığılı → mərkəzdə, kənarlarda ambiyent şəkillər
             sidebarOpen ? 'max-w-[2400px]' : 'max-w-[1200px]'

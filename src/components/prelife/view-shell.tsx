@@ -45,7 +45,10 @@ export function SectionHead({ eyebrow, title }: { eyebrow: string; title: string
 /** Əsas məzmunun altındakı footer */
 export function MainFooter() {
   return (
-    <footer className="mt-14 border-t border-[var(--line)] pt-8 pb-10">
+    <>
+      {/* Spacer — uzun səhifələrdə məzmunla footer arası minimum məsafə */}
+      <div className="h-14" aria-hidden="true" />
+      <footer className="mt-auto border-t border-[var(--line)] pt-8 pb-10">
       <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <Logo size="sm" />
@@ -59,7 +62,8 @@ export function MainFooter() {
         </nav>
       </div>
       <p className="mt-8 text-[12px] text-[var(--muted)]">© 2026 PreLife. Bütün hüquqlar qorunur.</p>
-    </footer>
+      </footer>
+    </>
   )
 }
 
