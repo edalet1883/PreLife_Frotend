@@ -13,3 +13,9 @@ services:
         value: 0.0.0.0
       - key: DATABASE_URL
         value: file:/opt/render/project/src/db/custom.db
+      # AI köməkçi üçün (gizli dəyərlər Render panelində əlavə olunur — sync: false):
+      # Environment → Add Environment Variable → ZAI_BASE_URL və ZAI_API_KEY
+      - key: ZAI_BASE_URL
+        sync: false
+      - key: ZAI_API_KEY
+        sync: false

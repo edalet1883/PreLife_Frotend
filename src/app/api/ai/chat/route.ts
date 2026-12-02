@@ -27,7 +27,10 @@ export async function POST(req: NextRequest) {
 
     // SDK yalnız server tərəfdə, lazy yüklənir — cold start-a mane olmur
     const { default: ZAI } = await import('z-ai-web-dev-sdk')
-    const zai = await ZAI.create()
+    // 1) Env dəyişənləri (Render/production) → 2) .z-ai-config faylı (sandbox)
+    const envUrl = process.env.ZAI_BASE_URL
+    const envKey = process.env.ZAI_API_KEY
+    const zai = envUrl && envKey ? new ZAI({ baseUrl: envUrl, apiKey: envKey }) : await ZAI.create()
 
     let reply: string | undefined
     try {
