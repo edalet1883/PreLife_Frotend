@@ -10,10 +10,12 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { Flame, Moon, NotebookPen, Sparkles, Zap } from 'lucide-react'
+import {
+  Flame, Moon, NotebookPen, RefreshCcw, Sparkles, Wand2, Zap,
+} from 'lucide-react'
 import { ViewHeader, TipNote } from '@/components/prelife/view-shell'
-import { dateKey, usePreLife } from '@/lib/store'
-import { useToast } from '@/hooks/use-toast'
+import { EMOTIONS, PSY_CARDS, type EmotionChip, type PsyCard } from '@/lib/data'
+import { dateKey, usePreLife, type ViewId } from '@/lib/store'
 import { cn } from '@/lib/utils'
 
 const WD_SHORT = ['B.e.', 'Ç.a.', 'Çər', 'C.a.', 'Cüm', 'Şən', 'Baz']
@@ -77,8 +79,185 @@ function ScaleRow({
   )
 }
 
+// ============ Mini-oyun 1: "İndi nə hiss edirsən?" ============
+
+function EmotionPicker() {
+  const setView = usePreLife((s) => s.setView)
+  const [picked, setPicked] = useState<EmotionChip | null>(null)
+
+  const VIEW_LABEL: Record<string, string> = {
+    'tdb-videolari': 'TDB səhnələrinə keç',
+    mesqler: 'Zehin məşqlərinə keç',
+    gundelik: 'Jurnala yazmağa keç',
+    ehvalim: 'Əhvalını qeyd et',
+  }
+
+  return (
+    <section className="pl-card p-5" aria-label="İndi nə hiss edirsən">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="pl-eyebrow">
+          <i aria-hidden="true" />
+          İndi nə hiss edirsən?
+        </p>
+        <p className="text-[11.5px] text-[var(--muted)]">Bir çip seç — dərhal mikro-tövsiyə al</p>
+      </div>
+
+      <div className="mt-4 flex flex-wrap gap-2">
+        {EMOTIONS.map((e) => (
+          <button
+            key={e.label}
+            type="button"
+            onClick={() => setPicked(e === picked ? null : e)}
+            aria-pressed={picked === e}
+            className={cn(
+              'flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-[13px] font-semibold transition-all',
+              picked === e
+                ? 'border-[var(--accent)] bg-[var(--accent)]/12 text-[var(--accent-text)]'
+                : 'border-[var(--line-strong)] text-[var(--ink)] hover:-translate-y-0.5 hover:border-[var(--accent)]'
+            )}
+          >
+            <span aria-hidden="true" className="text-base">{e.emoji}</span>
+            {e.label}
+          </button>
+        ))}
+      </div>
+
+      {picked && (
+        <div className="mt-4 rounded-[14px] border border-[var(--line)] bg-[var(--tint)] p-4">
+          <div className="flex items-start gap-3">
+            <span className="text-3xl" aria-hidden="true">{picked.emoji}</span>
+            <div className="min-w-0">
+              <p className="text-[14px] font-semibold">
+                {picked.label} —{' '}
+                <span className="font-normal text-[var(--muted)]">{picked.meaning}</span>
+              </p>
+              <p className="mt-1.5 text-[13px] leading-relaxed text-[var(--ink)]">
+                <Sparkles className="mr-1 inline size-3.5 text-[var(--accent)]" aria-hidden="true" />
+                {picked.tip}
+              </p>
+              {picked.view && (
+                <button
+                  type="button"
+                  onClick={() => setView(picked.view as ViewId)}
+                  className="mt-3 rounded-full bg-[var(--deep)] px-4 py-2 text-[12.5px] font-semibold text-[var(--deep-ink)] transition-opacity hover:opacity-90"
+                >
+                  {VIEW_LABEL[picked.view] ?? 'Keç'}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
+  )
+}
+
+// ============ Mini-oyun 2: "Daxili səs" kart oyunu ============
+
+function PsyCardsGame() {
+  /** Qarışdırılmış dəstə — bir dəfə yaradılır */
+  const [deck, setDeck] = useState<PsyCard[]>(() => [...PSY_CARDS].sort(() => Math.random() - 0.5))
+  /** Çəkilmiş kartlar sayı */
+  const [drawn, setDrawn] = useState(0)
+
+  const current = deck[drawn] ?? null
+  const finished = drawn >= deck.length
+  const progress = Math.round((drawn / deck.length) * 100)
+
+  const reshuffle = () => {
+    setDeck([...PSY_CARDS].sort(() => Math.random() - 0.5))
+    setDrawn(0)
+  }
+
+  return (
+    <section className="pl-card flex flex-col p-5" aria-label="Daxili səs kart oyunu">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="pl-eyebrow">
+          <i aria-hidden="true" />
+          Daxili səs — kart oyunu
+        </p>
+        <span className="tag">{drawn} / {deck.length} kart</span>
+      </div>
+
+      {/* Kart sahəsi */}
+      <div className="mt-4 flex min-h-[210px] items-center justify-center">
+        {finished ? (
+          <div className="flex flex-col items-center gap-3 text-center">
+            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--accent)]/12 text-2xl" aria-hidden="true">
+              🎉
+            </span>
+            <p className="max-w-xs text-[13.5px] leading-relaxed text-[var(--muted)]">
+              Dəstə bitdi — 12 kiçik praktikadan keçdin. Yenidən qarışdırıb davam edə bilərsən.
+            </p>
+            <button
+              type="button"
+              onClick={reshuffle}
+              className="inline-flex items-center gap-2 rounded-full bg-[var(--deep)] px-5 py-2 text-[12.5px] font-semibold text-[var(--deep-ink)] transition-opacity hover:opacity-90"
+            >
+              <RefreshCcw className="size-3.5" aria-hidden="true" />
+              Yenidən qarışdır
+            </button>
+          </div>
+        ) : current ? (
+          <article
+            key={current.title}
+            className="w-full max-w-md rounded-[16px] border border-[var(--line-strong)] bg-[var(--tint)] p-5"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-3xl" aria-hidden="true">{current.emoji}</span>
+              <span className="tag border-[var(--accent)] text-[var(--accent-text)]">{current.cat}</span>
+            </div>
+            <h3 className="mt-3 text-[15.5px] font-semibold text-[var(--ink)]">{current.title}</h3>
+            <p className="mt-2 text-[13.5px] leading-relaxed text-[var(--ink)]">{current.text}</p>
+          </article>
+        ) : null}
+      </div>
+
+      {/* İrəliləyiş + idarə */}
+      <div className="mt-4">
+        <div
+          className="h-1.5 overflow-hidden rounded-full bg-[var(--tint)]"
+          role="progressbar"
+          aria-label="Kart oyunu irəliləyişi"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={progress}
+        >
+          <div
+            className="h-full rounded-full bg-[var(--accent)] transition-[width] duration-300"
+            style={{ width: `${progress}%` }}
+          />
+        </div>
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+          <button
+            type="button"
+            onClick={() => setDrawn((d) => Math.min(d + 1, deck.length))}
+            disabled={finished}
+            className={cn(
+              'inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-[13px] font-semibold transition-opacity',
+              finished
+                ? 'cursor-not-allowed bg-[var(--raised)] text-[var(--muted)]'
+                : 'bg-[var(--deep)] text-[var(--deep-ink)] hover:opacity-90'
+            )}
+          >
+            <Wand2 className="size-4" aria-hidden="true" />
+            Növbəti kartı çək
+          </button>
+          <button
+            type="button"
+            onClick={reshuffle}
+            className="inline-flex items-center gap-2 rounded-full border border-[var(--line-strong)] px-5 py-2.5 text-[13px] font-semibold transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+          >
+            <RefreshCcw className="size-4" aria-hidden="true" />
+            Qarışdır
+          </button>
+        </div>
+      </div>
+    </section>
+  )
+}
+
 export default function EhvalimView() {
-  const { toast } = useToast()
   const moodLog = usePreLife((s) => s.moodLog)
   const setMoodDay = usePreLife((s) => s.setMoodDay)
 
@@ -143,7 +322,6 @@ export default function EhvalimView() {
 
   const saveNote = () => {
     setMoodDay(editDate, { note: editing.note })
-    toast({ title: 'Qeyd yadda saxlandı', description: isToday ? 'Bu günün qeydi' : editDate })
   }
 
   return (
@@ -151,7 +329,7 @@ export default function EhvalimView() {
       <ViewHeader
         eyebrow="PreLife Mind · Əhvalım"
         title="Əhvalım"
-        sub="Gündəlik əhval, enerji və yuxu — rəqəmlərdə görünür"
+        sub="Gündəlik əhval, enerji və yuxu — oyunlarla izlənilir"
       />
 
       {/* Statistika */}
@@ -168,6 +346,11 @@ export default function EhvalimView() {
           <p className="text-2xl font-bold text-[var(--accent-text)]">{Object.values(moodLog).filter((e) => e.mood > 0).length}</p>
           <p className="mt-1 text-[10px] font-bold uppercase tracking-wide text-[var(--muted)]">Ümumi qeyd</p>
         </div>
+      </div>
+
+      {/* Mini-oyun 1 — his çipləri */}
+      <div className="mt-6">
+        <EmotionPicker />
       </div>
 
       <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)]">
@@ -370,9 +553,14 @@ export default function EhvalimView() {
         </div>
       </div>
 
+      {/* Mini-oyun 2 — Daxili səs kartları */}
+      <div className="mt-6">
+        <PsyCardsGame />
+      </div>
+
       <TipNote>
-        Hər gün bir dəqiqə ayır — bir aydan sonra öz ritmini aydın görəcəksən. Bugünkü menyu
-        bölməsindəki əhval widgetı ilə bu səhifə sinxron işləyir.
+        Hər gün bir dəqiqə ayır — bir aydan sonra öz ritmini aydın görəcəksən. Yuxarıdakı iki
+        mini-oyun his adlandırmağı və daxili səsi eşitməyi öyrədir.
       </TipNote>
     </div>
   )

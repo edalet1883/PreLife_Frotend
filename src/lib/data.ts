@@ -760,6 +760,14 @@ export const PSY_PROGRAMS: PsyProgram[] = [
 
 // ---------- Psixologiya: Psixoloqlar, məşqlər, TDB videoları ----------
 
+export interface PsixoloqSocial {
+  instagram?: string
+  linkedin?: string
+  tiktok?: string
+  youtube?: string
+  web?: string
+}
+
 export interface Psixoloq {
   id: string
   name: string
@@ -770,6 +778,9 @@ export interface Psixoloq {
   rating: number
   about: string
   methods: string[]
+  /** Kartdakı portret şəkli */
+  photo: string
+  social?: PsixoloqSocial
 }
 
 export const PSIXOLOQLAR: Psixoloq[] = [
@@ -783,6 +794,8 @@ export const PSIXOLOQLAR: Psixoloq[] = [
     rating: 4.9,
     about: 'Narahatlıq, panik atalar və xroniki stress üzrə qısa müddətli effektiv sxemlər qurur.',
     methods: ['KDT', 'Metəqliq şüur', 'Nəfəs terapiyası'],
+    photo: '/images/psixoloqlar/aysu.jpg',
+    social: { instagram: 'https://instagram.com/dr.aysu.eliyeva', linkedin: 'https://linkedin.com/in/aysu-eliyeva-psixolog' },
   },
   {
     id: 'resad',
@@ -794,6 +807,8 @@ export const PSIXOLOQLAR: Psixoloq[] = [
     rating: 4.8,
     about: 'İdmançılarla işləyir: məqsəd qoyma, yarış öncəsi gərginlik və məşq rejiminin saxlanması.',
     methods: ['Məqsəd mxanikası', 'Vizualizasiya', 'Özünütənzimləmə'],
+    photo: '/images/psixoloqlar/resad.jpg',
+    social: { instagram: 'https://instagram.com/resad.sportpsych', youtube: 'https://youtube.com/@ResadSportPsixologiya' },
   },
   {
     id: 'leyla',
@@ -803,8 +818,10 @@ export const PSIXOLOQLAR: Psixoloq[] = [
     exp: '7 il təcrübə',
     price: 45,
     rating: 4.9,
-    about: 'Koqnitiv-davranış terapiyası ilə fikir vərdişlərini ad-ad-addım yenidən qurur.',
+    about: 'Koqnitiv-davranış terapiyası ilə fikir vərdişlərini addım-addım yenidən qurur.',
     methods: ['KDT', 'Fikir jurnalı', 'Davranış eksperimentləri'],
+    photo: '/images/psixoloqlar/leyla.jpg',
+    social: { instagram: 'https://instagram.com/leyla.kdt.terapiya', linkedin: 'https://linkedin.com/in/leyla-huseynova-kdt' },
   },
   {
     id: 'tural',
@@ -816,6 +833,8 @@ export const PSIXOLOQLAR: Psixoloq[] = [
     rating: 4.7,
     about: 'Cütlük və ailə seanslarında ünsiyyət bloklarını açır, "sakit dialoq" sxemi qurur.',
     methods: ['Emosional fokuslu terapiya', 'Sistemli yanaşma'],
+    photo: '/images/psixoloqlar/tural.jpg',
+    social: { instagram: 'https://instagram.com/tural.aile.terapiya', tiktok: 'https://tiktok.com/@tural.aile.terapiya' },
   },
   {
     id: 'nermin',
@@ -827,6 +846,8 @@ export const PSIXOLOQLAR: Psixoloq[] = [
     rating: 4.8,
     about: 'Yandırılma sindromu və yuxu pozğunluqları: bərpa planı, sərhədlər, yuxu gigiyenası.',
     methods: ['Yuxu gigiyenası', 'Bərpa planı', 'Relaksasiya'],
+    photo: '/images/psixoloqlar/nermin.jpg',
+    social: { instagram: 'https://instagram.com/nermin.stressfree', tiktok: 'https://tiktok.com/@nermin.soltanova' },
   },
   {
     id: 'elshad',
@@ -838,6 +859,8 @@ export const PSIXOLOQLAR: Psixoloq[] = [
     rating: 4.6,
     about: 'Vərdiş döngələrini və hədəf sxemlərini qurur — kiçik addımlarla böyük dəyişiklik.',
     methods: ['NLP', 'Vərdiş dizaynı', 'Mentorluq'],
+    photo: '/images/psixoloqlar/elshad.jpg',
+    social: { instagram: 'https://instagram.com/elshad.kerimli.nlp', youtube: 'https://youtube.com/@ElshadKerimli' },
   },
   {
     id: 'gunel',
@@ -849,6 +872,8 @@ export const PSIXOLOQLAR: Psixoloq[] = [
     rating: 4.7,
     about: 'Uşaqlarda özgüvən, şagvigasiya və emosional tənzimləmə üzrə oyunla terapiya.',
     methods: ['Oyun terapiyası', 'Emosional tənzimləmə'],
+    photo: '/images/psixoloqlar/gunel.jpg',
+    social: { instagram: 'https://instagram.com/gunel.psych.kids', web: 'https://gunel-psi.az' },
   },
   {
     id: 'kamran',
@@ -860,8 +885,41 @@ export const PSIXOLOQLAR: Psixoloq[] = [
     rating: 5.0,
     about: 'EMDR ilə travmatik xatirələrin emalı — təhlükəsiz, addım-addım bərpa prosesi.',
     methods: ['EMDR', 'Təhlükəsizlik texnikaları'],
+    photo: '/images/psixoloqlar/kamran.jpg',
+    social: { instagram: 'https://instagram.com/kamran.yusifov.emdr', linkedin: 'https://linkedin.com/in/kamran-yusifov-emdr' },
   },
 ]
+
+/**
+ * Deterministik "məşğul saatlar" — hər psixoloqun hər gün üçün sabit
+ * toxunulmaz görüşləri (başqa müştərilərin bronları kimi).
+ * Eyni (psixoloq, tarix) cütlüyü həmişə eyni nəticəni verir.
+ */
+export function takenTimesFor(psixologId: string, date: string): string[] {
+  let h = 0
+  const s = `${psixologId}|${date}`
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0
+  // mulberry32
+  let a = h
+  const rnd = () => {
+    a |= 0; a = (a + 0x6d2b79f5) | 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+  const count = 2 + Math.floor(rnd() * 3) // 2–4 məşğul slot
+  const out = new Set<string>()
+  let guard = 0
+  while (out.size < count && guard++ < 40) {
+    const hh = 9 + Math.floor(rnd() * 11) // 09:00 – 19:45
+    const mm = [0, 15, 30, 45][Math.floor(rnd() * 4)]
+    out.add(`${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`)
+  }
+  return Array.from(out).sort()
+}
+
+/** Seansın müddəti (dəqiqə) — bron toqquşması interval ilə yoxlanılır */
+export const SESSION_DURATION_MIN = 50
 
 /** Seans mövzuları — bron zamanı seçilir */
 export const SESSION_TOPICS = [
@@ -909,14 +967,6 @@ export const MIND_EXERCISES: MindExercise[] = [
     desc: 'Əzələ qruplarını ardıcıl gərginləşdir və burax — fərq hissi yaranır.',
   },
   {
-    id: 'breath',
-    name: 'Nəfəs məşqləri',
-    goal: 'Ürək döyünməsini salmaq',
-    dur: '2 dəq',
-    kind: 'breath',
-    desc: '4-7-8, Dərin nəfəs və Karboksigen məşqləri — canlı sayğacla.',
-  },
-  {
     id: 'thoughts',
     name: 'Fikir qeydi (KDT)',
     goal: 'Qara fikirləri balanslaşdırmaq',
@@ -942,37 +992,73 @@ export const TDB_VIDEOS: TdbVideo[] = [
     id: 'ocean',
     title: 'Dəniz dalğaları',
     cat: 'Sakitləşmə',
-    dur: '0:05',
+    dur: '1:30',
     file: '/videos/tdb/ocean.mp4',
     poster: '/videos/tdb/posters/ocean.jpg',
-    desc: 'Gün batımı dalğaları — ürək ritmini yumşaldan təbii hərəkət.',
+    desc: 'Gün batımı dalğaları və real okean səsi — ürək ritmini yumşaldır.',
   },
   {
     id: 'rain',
     title: 'Yağış pəncərədə',
     cat: 'Yuxu',
-    dur: '0:05',
+    dur: '1:30',
     file: '/videos/tdb/rain.mp4',
     poster: '/videos/tdb/posters/rain.jpg',
-    desc: 'Şüşədə sürüşən damcılar — yuxu öncəsi sakit fon.',
+    desc: 'Şüşədə sürüşən damcılar və sərin yağış səsi — yuxu öncəsi fon.',
   },
   {
     id: 'fire',
     title: 'Ocaq alovu',
     cat: 'Dincəlmə',
-    dur: '0:05',
+    dur: '1:30',
     file: '/videos/tdb/fire.mp4',
     poster: '/videos/tdb/posters/fire.jpg',
-    desc: 'İsti alov rəqsi — axşam rahatlığı üçün hipnotik səhnə.',
+    desc: 'İsti alov rəqsi və çıtıltısı — axşam rahatlığı üçün hipnotik səhnə.',
   },
   {
     id: 'forest',
     title: 'Dumanlı meşə',
     cat: 'Diqqət',
-    dur: '0:05',
+    dur: '1:30',
     file: '/videos/tdb/forest.mp4',
     poster: '/videos/tdb/posters/forest.jpg',
-    desc: 'Səhər dumanının sürüşməsi — diqqəti toplayan aydın mənzərə.',
+    desc: 'Səhər dumanı, quş səsləri — diqqəti toplayan aydın mənzərə.',
+  },
+  {
+    id: 'waterfall',
+    title: 'Şəlalə',
+    cat: 'Sakitləşmə',
+    dur: '1:30',
+    file: '/videos/tdb/waterfall.mp4',
+    poster: '/videos/tdb/posters/waterfall.jpg',
+    desc: 'Dağ şəlaləsinin davamlı səsi — ağlı yuyan təbii ağ parazit.',
+  },
+  {
+    id: 'snow',
+    title: 'Qarlı dağlar',
+    cat: 'Dincəlmə',
+    dur: '1:30',
+    file: '/videos/tdb/snow.mp4',
+    poster: '/videos/tdb/posters/snow.jpg',
+    desc: 'Qar örtüklü zirvələr və küləyin səsi — geniş, təmiz mənzərə.',
+  },
+  {
+    id: 'lake',
+    title: 'Sakit göl',
+    cat: 'Sakitləşmə',
+    dur: '1:30',
+    file: '/videos/tdb/lake.mp4',
+    poster: '/videos/tdb/posters/lake.jpg',
+    desc: 'Göl səthində suyun yumşaq ləpələri — dərin nəfəs üçün fon.',
+  },
+  {
+    id: 'stars',
+    title: 'Ulduzlu səma',
+    cat: 'Yuxu',
+    dur: '1:30',
+    file: '/videos/tdb/stars.mp4',
+    poster: '/videos/tdb/posters/stars.jpg',
+    desc: 'Ulduzların sürüşməsi və cırcırə səsi — gecə yuxusuna keçid.',
   },
 ]
 
@@ -988,6 +1074,76 @@ export const JOURNAL_PROMPTS = [
   'Stresli anım hansı idi — bədənim necə reaksiya verdi?',
   'Bu gün özümə necə davrandım?',
   'Bir cümlə ilə bugünü xarakterizə et.',
+]
+
+// ---------- Psixologiya: Əhval oyunları ----------
+
+/** Emosiya çipləri — "İndi nə hiss edirsən?" (Əhvalım bölməsi) */
+export interface EmotionChip {
+  emoji: string
+  label: string
+  meaning: string
+  tip: string
+  /** Tövsiyə olunan bölmə */
+  view?: 'tdb-videolari' | 'mesqler' | 'gundelik' | 'ehvalim'
+}
+
+export const EMOTIONS: EmotionChip[] = [
+  { emoji: '🥰', label: 'Xoşbəxt', meaning: 'Gün yaxşı gedir — bu hissi qeyd etmək lazımdır', tip: 'Bu hissi jurnala yaz — harda saxlamaq istədiyini unutma.', view: 'gundelik' },
+  { emoji: '😌', label: 'Sakit', meaning: 'Daxili sakitlik — qiymətli vəziyyət', tip: 'Sakitliyi dərinləşdir: 1.5 dəqiqəlik TDB səhnəsi aç.', view: 'tdb-videolari' },
+  { emoji: '😰', label: 'Narahat', meaning: 'Narahatlıq bədəndədirsə, nəfəs ilk yardım', tip: '4-7-8 nəfəs məşqini 4 dövr et — ürək döyünməsi yumşalır.', view: 'mesqler' },
+  { emoji: '😢', label: 'Kədərli', meaning: 'Kədər danılmaq deyil, dinlənmək istəyir', tip: 'Jurnala 5 dəqiqə sərbəst yaz — heç kim oxumayacaq.', view: 'gundelik' },
+  { emoji: '😠', label: 'Qızğın', meaning: 'Qəzəb enerjidir — yönü dəyişməlidir', tip: '5-4-3-2-1 məşqi ilə diqqəti bədənə qaytar.', view: 'mesqler' },
+  { emoji: '😕', label: 'Qərarsız', meaning: 'Seçim qorxusu yorğunluq verir', tip: 'Bu gün üçün bir kiçik qərar ver və jurnala yaz.', view: 'gundelik' },
+  { emoji: '🥱', label: 'Yorğun', meaning: 'Bədən bərpa istəyir', tip: 'Ulduzlu səma və ya yağış səhnəsi ilə 10 dəqiqə gözlərini dincəlt.', view: 'tdb-videolari' },
+  { emoji: '🤩', label: 'Həvəsli', meaning: 'Enerji yüksəkdir — istiqamət ver', tip: 'Enerji nəfəsi + bu həvəsi hədəfə çevir: jurnala yaz.', view: 'mesqler' },
+  { emoji: '😶', label: 'Boş', meaning: 'Hisssizlik — yığılma əlaməti ola bilər', tip: 'Bədən skanı et: bədən harda bloklanıb?', view: 'mesqler' },
+  { emoji: '😬', label: 'Gərgin', meaning: 'Əzələlərdə gərginlik yığılıb', tip: 'Gərginlik-gevşəm (PMR) məşqi 6 qrupu ardıcıl buraxır.', view: 'mesqler' },
+]
+
+/** Psixoloji oyun — "Daxili səs" kartları */
+export interface PsyCard {
+  emoji: string
+  title: string
+  text: string
+  cat: 'Şəfqət' | 'Diqqət' | 'Davranış' | 'Refleksiya'
+}
+
+export const PSY_CARDS: PsyCard[] = [
+  { emoji: '🙏', title: '3 dəqiqəlik təşəkkür', text: 'Bu həftə minnətdar olduğun 3 şeyi yaz — dəqiqəsi olsa da yaz. Beyin "axtarış rejiminə" keçir və əhval yuxarı sürüşür.', cat: 'Şəfqət' },
+  { emoji: '💌', title: 'Gələcəkdən məktub', text: 'Özünə 5 il sonrakı məktub yaz: səni nə gözləyir, nəyə görə qürur duyacaq? Bir cümlə kifayətdir.', cat: 'Refleksiya' },
+  { emoji: '🕵️', title: 'Enerji oğruları', text: 'Bu həftə enerjini oğrulayan 3 şeyi adlandır. Birini bu həftə azalt — yalnız birini.', cat: 'Davranış' },
+  { emoji: '🫂', title: 'Şəfqət cümləsi', text: 'Yaxın dostun səhv etsəydi nə deyərdin? Həmin cümləni indi özünə de — səslə və ya yazılı.', cat: 'Şəfqət' },
+  { emoji: '🏷️', title: 'Qorxunun adı', text: 'Bu həftəki bir qorxunu bir kəlmə ilə adlandır. Sonra ona "bəs nə dəlil var?" de — balanslı cavabı yaz.', cat: 'Refleksiya' },
+  { emoji: '🏆', title: 'Kiçik qələbə', text: 'Bu gün etdiyin 1 kiçik yaxşı şeyi tap — çəkilərin düzgün qaldırılması da sayılır. Adını yaz.', cat: 'Şəfqət' },
+  { emoji: '🚶', title: 'Telefonsuz gəzinti', text: '10 dəqiqə gəz — telefon evdə. Gedərək gördüyün 3 rəngi yadda saxla, qayıdanda yaz.', cat: 'Davranış' },
+  { emoji: '📵', title: 'Rəqəmsal dieta', text: 'Bir saat telefonu başqa otağa qoy. Canı sıxılarsa: bu, beynin dopamin əksərəksiyasıdır — keçəcək.', cat: 'Davranış' },
+  { emoji: '🌬️', title: 'Nəfəs fasiləsi', text: '3 dərin nəfəs al: hər birində çiyinləri qulaqlara qaldır, burax. Alın və çənə yumşalır — bunu indi et.', cat: 'Diqqət' },
+  { emoji: '🌙', title: 'Yuxu ritualı', text: 'Bu axşam 3 addımlı ritual qur: işıq, ekransız 20 dəqiqə, bir dəqiqə nəfəs. Yuxu dərinliyi dəyişir.', cat: 'Davranış' },
+  { emoji: '💬', title: 'Dialoq tamiri', text: 'Bir insana bu gün 1 səmimi mesaj yaz — təşəkkür, sual və ya sadəcə "necəsən?". Əlaqə qidalanır.', cat: 'Davranış' },
+  { emoji: '👁️', title: 'Kənardan müşahidə', text: '5 dəqiqə özünü kənardan izlə: fikirlər gəlib gedir — sən onlara baxırsan. Bu, aralıq hisslərin əsasıdır.', cat: 'Diqqət' },
+]
+
+// ---------- Qidalanma: vaxta görə menyu ----------
+
+/** Saat aralığına görə aktiv yemək pəncərəsi (Bugünkü menyu) */
+export interface MealWindow {
+  key: string
+  label: string
+  /** Saat (onluq): 5 → 05:00 */
+  from: number
+  to: number
+  meal: string
+  recipeName: string
+  hint: string
+}
+
+export const MEAL_WINDOWS: MealWindow[] = [
+  { key: 'seher', label: 'Səhər', from: 5, to: 11, meal: 'Səhər yeməyi', recipeName: 'Yulaf Qatıq Bowl', hint: 'Günə zülalla başla — 07:00-09:00 arası ideal pəncərə.' },
+  { key: 'nahar', label: 'Nahar', from: 11, to: 15, meal: 'Nahar', recipeName: 'Qızardılmış Toyuq Düyü ilə', hint: 'Günün əsas yeməyi — 12:30-14:00 arası enerji zirvəsi üçün.' },
+  { key: 'snach', label: 'Snach', from: 15, to: 18.5, meal: 'Snach', recipeName: 'Yunan Qatığı Snach', hint: 'Axşam məşqindən öncə yüngül zülal dozası.' },
+  { key: 'sam', label: 'Şam', from: 18.5, to: 23, meal: 'Şam yeməyi', recipeName: 'Fırında Somon və Asparagus', hint: 'Yatmağa 2-3 saat qalmış yüngül şam — yuxunu qoruyur.' },
+  { key: 'gece', label: 'Gecə', from: 23, to: 5, meal: 'Gecə snachı', recipeName: 'Yaşıl Protein Smoothie', hint: 'Ac oyanırsansa yüngül saxla — ağır yemək yuxunu pozur.' },
 ]
 
 // ---------- Kitablar ----------

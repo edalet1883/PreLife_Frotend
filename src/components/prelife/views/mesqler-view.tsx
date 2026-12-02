@@ -12,7 +12,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { ViewHeader, TipNote } from '@/components/prelife/view-shell'
+import { ViewHeader, SectionHead, TipNote } from '@/components/prelife/view-shell'
+import { BreathPlayer } from '@/components/prelife/breath-player'
 import { MIND_EXERCISES, type MindExercise } from '@/lib/data'
 import { usePreLife } from '@/lib/store'
 import { useToast } from '@/hooks/use-toast'
@@ -398,7 +399,7 @@ function ThoughtsRunner({ onFinish }: { onFinish: () => void }) {
   )
 }
 
-// ============ Ana görünüş ============
+// ============ Ana görünüş — Nəfəs (üst) + Zehin məşqləri (alt) ============
 
 const EX_ICON: Record<MindExercise['kind'], React.ReactNode> = {
   grounding: <Eye className="size-5" />,
@@ -413,7 +414,6 @@ export default function MesqlerView() {
   const exStats = usePreLife((s) => s.exStats)
   const incExercise = usePreLife((s) => s.incExercise)
   const breathSessions = usePreLife((s) => s.breathSessions)
-  const setView = usePreLife((s) => s.setView)
 
   const [active, setActive] = useState<MindExercise | null>(null)
   const [done, setDone] = useState<string | null>(null)
@@ -424,10 +424,6 @@ export default function MesqlerView() {
   )
 
   const openEx = (ex: MindExercise) => {
-    if (ex.kind === 'breath') {
-      setView('nefes')
-      return
-    }
     setActive(ex)
     setDone(null)
   }
@@ -444,7 +440,7 @@ export default function MesqlerView() {
       <ViewHeader
         eyebrow="PreLife Mind · Məşqlər"
         title="Məşqlər"
-        sub="Gərginlik, panik hiss və qara fikirlər üçün interaktiv texnikalar"
+        sub="Nəfəs və zehin məşqləri — bir yerdə: yuxarıda tənəffüs, aşağıda texnikalar"
       />
 
       {/* Statistika */}
@@ -463,10 +459,15 @@ export default function MesqlerView() {
         </div>
       </div>
 
-      {/* Məşq kartları */}
-      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {MIND_EXERCISES.map((ex) => {
-          const count = ex.kind === 'breath' ? breathSessions : exStats[ex.id] || 0
+      {/* ---- Bölmə 1: Nəfəs məşqləri ---- */}
+      <SectionHead eyebrow="Tənəffüs" title="Nəfəs məşqləri — canlı sayğacla" />
+      <BreathPlayer />
+
+      {/* ---- Bölmə 2: Zehin məşqləri ---- */}
+      <SectionHead eyebrow="Fikir və bədən" title="Zehin məşqləri — interaktiv texnikalar" />
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {MIND_EXERCISES.filter((ex) => ex.kind !== 'breath').map((ex) => {
+          const count = exStats[ex.id] || 0
           return (
             <article key={ex.id} className="pl-card flex flex-col p-5">
               <div className="flex items-start justify-between gap-3">
@@ -507,7 +508,7 @@ export default function MesqlerView() {
 
       <TipNote>
         Panik anında 5-4-3-2-1 məşqi ən tez təsir edir; axşam isə bədən skanı + PMR yuxunu
-        yumşaldır. Nəfəs məşqləri ayrıca səhifədə canlı sayğacla işləyir.
+        yumşaldır. Nəfəs məşqləri yuxarıdakı pleyerdə canlı sayğacla işləyir.
       </TipNote>
 
       {/* Məşq dialoqu */}

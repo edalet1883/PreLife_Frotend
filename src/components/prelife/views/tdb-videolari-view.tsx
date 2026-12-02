@@ -84,8 +84,8 @@ export default function TdbVideolariView() {
       </div>
 
       <TipNote>
-        Videolar dövr edir (loop) — ekranda qoyub gözünü bağla: mənzərə öz işini görür. Səssiz
-        səhnələrdir, musiqi əlavə etmək istəmirsənsə elə də saxla.
+        Bütün səhnələr təbii səslə gedir — səs düyməsini açıb saxla. Videolar 1.5 dəqiqəlik
+        dövrlə təkrarlanır: ekranda qoyub gözünü bağla, mənzərə öz işini görür.
       </TipNote>
 
       {/* Pleyer dialoqu — video yalnız burada yüklənir */}
@@ -104,13 +104,13 @@ export default function TdbVideolariView() {
               autoPlay
               loop
               playsInline
-              preload="none"
+              preload="metadata"
               className="aspect-video w-full rounded-[14px] bg-black"
             />
           )}
           <p className="flex items-center gap-2 text-[12px] text-[var(--muted)]">
             <MonitorPlay className="size-4 shrink-0" aria-hidden="true" />
-            Video dövr edir — istədiyin qədər saxla, bağlayanda yüklənmə dayanır.
+            Təbii səslə, 1:30 dövrlə təkrarlanır — bağlayanda yüklənmə dayanır.
           </p>
         </DialogContent>
       </Dialog>

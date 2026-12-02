@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { Ruler } from 'lucide-react'
 import { ViewHeader, SectionHead, TipNote } from '@/components/prelife/view-shell'
 import { useToast } from '@/hooks/use-toast'
 import { DIETITIANS } from '@/lib/data'
@@ -52,6 +53,26 @@ const PROTEIN_TABLE: [string, string][] = [
   ['1.8–2.2 q/kq', 'Bol proteinli — güc, kütlə, arıqlama'],
 ]
 
+/** Ölçü təlimatı — bədən hissələrinin düzgün adları */
+const MEASURE_GUIDE: { part: string; how: string }[] = [
+  {
+    part: 'Bel çevrəsi',
+    how: 'Göbəyin bir az üstündə, bellin ən dar yerindən — nəfəs verib, lenti bədənə yumşaq toxunduraraq.',
+  },
+  {
+    part: 'Boyun çevrəsi',
+    how: 'Adəm almasının bir az altından — çənə yuxarı, lent boş, barmaq bir boşluq keçməlidir.',
+  },
+  {
+    part: 'Çanaq çevrəsi',
+    how: 'Kalça sümüklərinin ən enli yerindən — ayaqlar birlikdə, bədən ağırlığı iki ayaqda (yalnız qadınlar).',
+  },
+  {
+    part: 'Çiyin çevrəsi',
+    how: 'İki deltoid əzələsinin ən enli nöqtəsindən — qollar yanlarda sərbəst, döş büstü düz.',
+  },
+]
+
 function Field({
   label,
   value,
@@ -88,6 +109,7 @@ export default function DietoloqlarView() {
   const [waist, setWaist] = useState('85')
   const [neck, setNeck] = useState('38')
   const [hip, setHip] = useState('95')
+  const [shoulder, setShoulder] = useState('')
 
   const nAge = Number(age)
   const nHeight = Number(height)
@@ -95,8 +117,9 @@ export default function DietoloqlarView() {
   const nWaist = Number(waist)
   const nNeck = Number(neck)
   const nHip = Number(hip)
+  const nShoulder = Number(shoulder)
 
-  // Validasiya: bütün dəyərlər düzgün olmalıdır
+  // Validasiya — yuxarı hədd yoxdur: bel 300 sm-ə qədər ölçülə bilər
   const inputsValid =
     nAge > 10 &&
     nAge < 100 &&
@@ -105,22 +128,34 @@ export default function DietoloqlarView() {
     nWeight > 25 &&
     nWeight < 300 &&
     nWaist > 40 &&
-    nWaist < 250 &&
+    nWaist < 300 &&
     nNeck > 20 &&
     nNeck < 100 &&
     nHip > 40 &&
-    nHip < 250 &&
+    nHip < 300 &&
     (sex === 'kişi' ? nWaist > nNeck : nWaist + nHip > nNeck)
 
   let fat = 0
   if (inputsValid) {
     const raw = calcFat(sex, nWaist, nNeck, nHip, nHeight)
-    if (Number.isFinite(raw) && raw > 0 && raw < 70) fat = raw
+    // Geniş diapazon — böyük ölçülərdə də nəticə göstərilir
+    if (Number.isFinite(raw) && raw > 0 && raw < 80) fat = raw
   }
   const resultValid = inputsValid && fat > 0
 
   const lean = nWeight * (1 - fat / 100)
   const bmi = nWeight / Math.pow(nHeight / 100, 2)
+
+  /** V-forma nisbəti — çiyin / bel (ideal ~1.6, "qızıl nisbət") */
+  const vRatio = nShoulder > 25 && nWaist > 40 ? nShoulder / nWaist : null
+  const vLabel =
+    vRatio == null
+      ? null
+      : vRatio >= 1.55
+        ? 'Ideal V-forma'
+        : vRatio >= 1.4
+          ? 'Yaxşı balans'
+          : 'Genişlənməyə meyilli'
 
   const stats: { value: string; label: string; sub?: string }[] = [
     { value: `${fat.toFixed(1)}%`, label: 'Bədən yağı', sub: fatCategory(sex, fat) },
@@ -130,6 +165,9 @@ export default function DietoloqlarView() {
     { value: bmi.toFixed(1), label: 'BMI', sub: bmiCategory(bmi) },
     { value: `~${Math.round(nWeight * 1.8)} q / gün`, label: 'Zülal hədəfin' },
   ]
+  if (vRatio != null) {
+    stats.push({ value: vRatio.toFixed(2), label: 'V-forma nisbəti', sub: vLabel ?? undefined })
+  }
 
   return (
     <div>
@@ -144,7 +182,7 @@ export default function DietoloqlarView() {
 
       <p className="max-w-2xl text-[13.5px] leading-relaxed text-[var(--muted)]">
         Arıqlama ya da kütlə üçün: yağ oranı, kas kütləsi və zülal norması hesablanır (US Navy
-        sxemi).
+        sxemi). Bel çevrəsində yuxarı hədd yoxdur — 100, 150, 200 sm hamısı ölçülür.
       </p>
 
       {/* Form kartı */}
@@ -164,22 +202,46 @@ export default function DietoloqlarView() {
         </div>
         <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
           <Field label="Yaş (il)" value={age} onChange={setAge} />
-          <Field label="Boy (sm)" value={height} onChange={setHeight} />
+          <Field
+            label="Boy (sm)"
+            value={height}
+            onChange={setHeight}
+            note="Ayaqqabısız, divara söykənərək"
+          />
           <Field label="Çəki (kq)" value={weight} onChange={setWeight} />
-          <Field label="Bel (sm)" value={waist} onChange={setWaist} />
-          <Field label="Boyun (sm)" value={neck} onChange={setNeck} />
+          <Field
+            label="Bel çevrəsi (sm)"
+            value={waist}
+            onChange={setWaist}
+            note="Göbəyin üstü, ən dar yer — hədd yoxdur"
+          />
+          <Field
+            label="Boyun çevrəsi (sm)"
+            value={neck}
+            onChange={setNeck}
+            note="Adəm almasının altı"
+          />
+          <Field
+            label="Çiyin çevrəsi (sm — V-forma)"
+            value={shoulder}
+            onChange={setShoulder}
+            note="Deltoidlərin eni, istəyə görə"
+          />
           {sex === 'qadın' && (
             <Field
-              label="Çanaq (sm)"
+              label="Çanaq çevrəsi (sm)"
               value={hip}
               onChange={setHip}
-              note="Çanaq yalnız qadınlar üçün"
+              note="Kalçanın ən enli yeri — yalnız qadınlar"
             />
           )}
         </div>
       </div>
 
-      <TipNote>Bel və boyunu lentə ilə istirahət halında ölç — nəticə dərhal aşağıda yenilənir.</TipNote>
+      <TipNote>
+        <Ruler className="mr-1 inline size-3.5" aria-hidden="true" />
+        Bel və boyun çevrəsini lentə ilə istirahət halında ölç — nəticə dərhal aşağıda yenilənir.
+      </TipNote>
 
       {/* Nəticə stat kartları */}
       {resultValid ? (
@@ -196,14 +258,36 @@ export default function DietoloqlarView() {
         </div>
       ) : (
         <div className="mt-4 rounded-[16px] bg-[var(--tint)] p-5 text-center text-[13px] text-[var(--muted)]">
-          Məlumatları daxil et — nəticə dərhal hesablanacaq
+          {inputsValid
+            ? 'Bu ölçülərlə formula nəticə vermir — bel boyundan böyük olmalıdır (kişilərdə).'
+            : 'Məlumatları daxil et — nəticə dərhal hesablanacaq'}
         </div>
       )}
 
       <TipNote>İdman edənlər üçün 1.8 q/kq norması — Bol proteinli planlarına uyğundur.</TipNote>
 
+      {/* Ölçü təlimatı */}
+      <SectionHead eyebrow="Lentə ilə düzgün ölçü" title="Bədən hissələri — haradan ölçülür" />
+      <div className="grid gap-3 sm:grid-cols-2">
+        {MEASURE_GUIDE.map((g) => (
+          <div key={g.part} className="pl-card flex items-start gap-3.5 p-4">
+            <span
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--tint)] text-[var(--accent-text)]"
+              aria-hidden="true"
+            >
+              <Ruler className="size-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[13.5px] font-semibold">{g.part}</p>
+              <p className="mt-0.5 text-[12.5px] leading-relaxed text-[var(--muted)]">{g.how}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+
       {/* Cədvəllər */}
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+      <SectionHead eyebrow="İstinad" title="Yağ və zülal cədvəlləri" />
+      <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <p className="text-[12px] font-bold uppercase tracking-wide text-[var(--muted)]">
             Yağ nisbəti cədvəli — kişilər

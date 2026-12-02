@@ -18,7 +18,6 @@ export type ViewId =
   | 'seanslarim'
   | 'ehvalim'
   | 'gundelik'
-  | 'nefes'
   | 'mesqler'
   | 'tdb-videolari'
   | 'proqramlar'
@@ -72,6 +71,8 @@ export interface SessionEntry {
   topic: string
   price: number
   status: 'upcoming' | 'cancelled' | 'done'
+  /** Seans öncəsi şəxsi qeyd (nə danışmaq istəyirsən) */
+  note?: string
 }
 
 interface PreLifeState {
@@ -109,6 +110,7 @@ interface PreLifeState {
   sessions: SessionEntry[]
   addSession: (s: SessionEntry) => void
   cancelSession: (id: string) => void
+  updateSession: (id: string, patch: Partial<SessionEntry>) => void
   // Zehin məşqləri: { məşq-id: tamamlanma sayı }
   exStats: Record<string, number>
   incExercise: (id: string) => void
@@ -241,6 +243,10 @@ export const usePreLife = create<PreLifeState>((set, get) => ({
   },
   cancelSession: (id) => {
     set({ sessions: get().sessions.map((s) => (s.id === id ? { ...s, status: 'cancelled' } : s)) })
+    saveLS(get())
+  },
+  updateSession: (id, patch) => {
+    set({ sessions: get().sessions.map((s) => (s.id === id ? { ...s, ...patch } : s)) })
     saveLS(get())
   },
   exStats: {},

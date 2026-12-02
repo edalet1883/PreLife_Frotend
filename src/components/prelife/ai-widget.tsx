@@ -49,14 +49,18 @@ export function AiWidget() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ messages: next.slice(1) }),
       })
-      const data = await res.json()
+      const data = (await res.json().catch(() => ({}))) as { reply?: string; error?: string }
       const reply: string = data.reply ?? ''
+      const error: string = data.error ?? ''
       setMessages((prev) => [
         ...prev,
-        { role: 'assistant', content: reply || 'Cavab alınmadı — bir azdan yenidən cəhd et.' },
+        {
+          role: 'assistant',
+          content: reply || error || 'Cavab alınmadı — bir azdan yenidən cəhd et.',
+        },
       ])
     } catch {
-      setMessages((prev) => [...prev, { role: 'assistant', content: 'Cavab alınmadı — bir azdan yenidən cəhd et.' }])
+      setMessages((prev) => [...prev, { role: 'assistant', content: 'Şəbəkə xətası — bağlantını yoxla və yenidən cəhd et.' }])
     } finally {
       setLoading(false)
     }

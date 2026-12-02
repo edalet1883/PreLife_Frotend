@@ -31,7 +31,7 @@ function streakOf(journal: JournalEntry[]): number {
   return s
 }
 
-/** Yeni/redaktə forması */
+/** Yeni/redaktə forması — böyük yazı sahəsi, ekrana sərhədsiz dolur */
 function EntryForm({
   initial,
   onCancel,
@@ -49,7 +49,7 @@ function EntryForm({
   const valid = text.trim().length >= 3
 
   return (
-    <section className="pl-card p-5" aria-label={initial ? 'Qeydi redaktə et' : 'Yeni jurnal qeydi'}>
+    <section className="pl-card flex flex-col p-5" aria-label={initial ? 'Qeydi redaktə et' : 'Yeni jurnal qeydi'}>
       <div className="flex items-center justify-between gap-2">
         <p className="pl-eyebrow">
           <i aria-hidden="true" />
@@ -80,7 +80,7 @@ function EntryForm({
         </button>
       </div>
 
-      <div className="mt-4 flex flex-col gap-3">
+      <div className="mt-4 flex flex-1 flex-col gap-3">
         <input
           type="text"
           value={title}
@@ -90,13 +90,13 @@ function EntryForm({
           maxLength={80}
           className="rounded-[12px] border border-[var(--line)] bg-[var(--bg)] px-3.5 py-2.5 text-sm outline-none transition-colors placeholder:text-[var(--muted)] focus:border-[var(--accent)]"
         />
+        {/* Böyük yazı sahəsi — uzunlamasına dolur, məzmunla birlikdə böyür */}
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
-          rows={5}
-          placeholder="Bu gün nə oldu, nə hiss etdin?"
+          placeholder="Bu gün nə oldu, nə hiss etdin? Azad yaz — redaktor yoxdur, heç kim oxumur..."
           aria-label="Qeydin mətni"
-          className="resize-none rounded-[12px] border border-[var(--line)] bg-[var(--bg)] px-3.5 py-2.5 text-sm leading-relaxed outline-none transition-colors placeholder:text-[var(--muted)] focus:border-[var(--accent)]"
+          className="min-h-[340px] flex-1 resize-y rounded-[12px] border border-[var(--line)] bg-[var(--bg)] px-3.5 py-3 text-sm leading-relaxed outline-none transition-colors placeholder:text-[var(--muted)] focus:border-[var(--accent)] sm:min-h-[420px]"
         />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-1.5">
@@ -216,15 +216,9 @@ export default function GundelikView() {
         </div>
       </div>
 
-      <div
-        className={cn(
-          'grid grid-cols-1 items-start gap-5',
-          /* Forma açıqdansa iki sütun, qapalıda tam en */
-          formOpen || editing ? 'lg:grid-cols-[minmax(320px,420px)_minmax(0,1fr)]' : ''
-        )}
-      >
-        {/* SOL — forma */}
-        {(formOpen || editing) && (
+      {/* Böyük yazı sahəsi — yuxarıda, tam en və hündürlüklə */}
+      {(formOpen || editing) && (
+        <div className="mt-6 flex min-h-[560px] flex-col">
           <EntryForm
             key={editing?.id ?? 'new'}
             initial={editing}
@@ -234,117 +228,116 @@ export default function GundelikView() {
             }}
             onSubmit={submit}
           />
-        )}
+        </div>
+      )}
 
-        {/* SAĞ — axtarış + qeydlər */}
-        <div className="flex min-w-0 flex-col gap-4">
-          <label className="flex items-center gap-2.5 rounded-[14px] border border-[var(--line)] bg-[var(--bg)] px-3.5 py-2.5 transition-colors focus-within:border-[var(--accent)]">
-            <Search className="size-4 shrink-0 text-[var(--muted)]" aria-hidden="true" />
-            <input
-              type="search"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Qeydlər arasında axtar..."
-              aria-label="Jurnalda axtarış"
-              className="w-full min-w-0 bg-transparent text-sm outline-none placeholder:text-[var(--muted)]"
-            />
-          </label>
+      {todayCount === 0 && !formOpen && !editing && (
+        <button
+          type="button"
+          onClick={() => setFormOpen(true)}
+          className="mt-6 flex items-center gap-3 rounded-[16px] border border-dashed border-[var(--line-strong)] p-4 text-left transition-colors hover:border-[var(--accent)]"
+        >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--tint)]">
+            <BookOpenText className="size-5 text-[var(--accent)]" aria-hidden="true" />
+          </span>
+          <span>
+            <span className="block text-[13.5px] font-semibold">Bu günün qeydi hələ yazılmayıb</span>
+            <span className="block text-[12px] text-[var(--muted)]">Bir cümlə ilə başla — 30 saniyə çəkməz</span>
+          </span>
+        </button>
+      )}
 
-          {todayCount === 0 && !formOpen && !editing && (
-            <button
-              type="button"
-              onClick={() => setFormOpen(true)}
-              className="flex items-center gap-3 rounded-[16px] border border-dashed border-[var(--line-strong)] p-4 text-left transition-colors hover:border-[var(--accent)]"
-            >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--tint)]">
-                <BookOpenText className="size-5 text-[var(--accent)]" aria-hidden="true" />
-              </span>
-              <span>
-                <span className="block text-[13.5px] font-semibold">Bu günün qeydi hələ yazılmayıb</span>
-                <span className="block text-[12px] text-[var(--muted)]">Bir cümlə ilə başla — 30 saniyə çəkməz</span>
-              </span>
-            </button>
-          )}
+      {/* Axtarış — yazı sahəsinin aşağısında */}
+      <label className="mt-5 flex items-center gap-2.5 rounded-[14px] border border-[var(--line)] bg-[var(--bg)] px-3.5 py-2.5 transition-colors focus-within:border-[var(--accent)]">
+        <Search className="size-4 shrink-0 text-[var(--muted)]" aria-hidden="true" />
+        <input
+          type="search"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Qeydlər arasında axtar..."
+          aria-label="Jurnalda axtarış"
+          className="w-full min-w-0 bg-transparent text-sm outline-none placeholder:text-[var(--muted)]"
+        />
+      </label>
 
-          {list.length > 0 ? (
-            <ul className="pl-scroll flex max-h-[560px] flex-col gap-3 overflow-y-auto pr-1">
-              {list.map((j) => (
-                <li key={j.id} className="pl-card p-4.5">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <span className="text-xl" aria-hidden="true">
-                        {MOOD_FACES[Math.max(0, Math.min(4, j.mood - 1))]}
-                      </span>
-                      <div className="min-w-0">
-                        <p className="truncate text-[13.5px] font-semibold">
-                          {j.title || 'Qeydsiz'}
-                        </p>
-                        <p className="text-[11.5px] text-[var(--muted)]">
-                          {j.date.split('-')[2]} {MONTHS[Number(j.date.split('-')[1]) - 1]}
-                          {j.date === today && <span className="ml-1 text-[var(--accent-text)]">· bu gün</span>}
-                          <span className="ml-1.5">· {wordCount(j.text)} söz</span>
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-1">
+      {/* Qeyd siyahısı */}
+      {list.length > 0 ? (
+        <ul className="pl-scroll mt-4 flex max-h-[560px] flex-col gap-3 overflow-y-auto pr-1">
+          {list.map((j) => (
+            <li key={j.id} className="pl-card p-4.5">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span className="text-xl" aria-hidden="true">
+                    {MOOD_FACES[Math.max(0, Math.min(4, j.mood - 1))]}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-[13.5px] font-semibold">
+                      {j.title || 'Qeydsiz'}
+                    </p>
+                    <p className="text-[11.5px] text-[var(--muted)]">
+                      {j.date.split('-')[2]} {MONTHS[Number(j.date.split('-')[1]) - 1]}
+                      {j.date === today && <span className="ml-1 text-[var(--accent-text)]">· bu gün</span>}
+                      <span className="ml-1.5">· {wordCount(j.text)} söz</span>
+                    </p>
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditing(j)
+                      setFormOpen(false)
+                      window.scrollTo({ top: 0, behavior: 'smooth' })
+                    }}
+                    aria-label="Qeydi redaktə et"
+                    className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--muted)] transition-colors hover:bg-[var(--tint)] hover:text-[var(--ink)]"
+                  >
+                    <PencilLine className="size-4" aria-hidden="true" />
+                  </button>
+                  {confirmId === j.id ? (
+                    <>
                       <button
                         type="button"
                         onClick={() => {
-                          setEditing(j)
-                          setFormOpen(false)
-                          window.scrollTo({ top: 0, behavior: 'smooth' })
+                          deleteJournal(j.id)
+                          setConfirmId(null)
+                          toast({ title: 'Qeyd silindi' })
                         }}
-                        aria-label="Qeydi redaktə et"
-                        className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--muted)] transition-colors hover:bg-[var(--tint)] hover:text-[var(--ink)]"
+                        className="rounded-full border border-[var(--alert)] px-2.5 py-1 text-[11px] font-semibold text-[var(--alert)]"
                       >
-                        <PencilLine className="size-4" aria-hidden="true" />
+                        Sil
                       </button>
-                      {confirmId === j.id ? (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              deleteJournal(j.id)
-                              setConfirmId(null)
-                              toast({ title: 'Qeyd silindi' })
-                            }}
-                            className="rounded-full border border-[var(--alert)] px-2.5 py-1 text-[11px] font-semibold text-[var(--alert)]"
-                          >
-                            Sil
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmId(null)}
-                            className="rounded-full border border-[var(--line-strong)] px-2.5 py-1 text-[11px] font-semibold"
-                          >
-                            Xeyr
-                          </button>
-                        </>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => setConfirmId(j.id)}
-                          aria-label="Qeydi sil"
-                          className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--muted)] transition-colors hover:bg-[var(--tint)] hover:text-[var(--alert)]"
-                        >
-                          <Trash2 className="size-4" aria-hidden="true" />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                  <p className="mt-2.5 whitespace-pre-wrap text-[13px] leading-relaxed text-[var(--ink)]">
-                    {j.text}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <div className="rounded-[16px] bg-[var(--tint)] p-6 text-center text-[13px] text-[var(--muted)]">
-              {q ? 'Axtarışa uyğun qeyd yoxdur.' : 'Jurnal hələ boşdur — ilk qeydi yaz.'}
-            </div>
-          )}
+                      <button
+                        type="button"
+                        onClick={() => setConfirmId(null)}
+                        className="rounded-full border border-[var(--line-strong)] px-2.5 py-1 text-[11px] font-semibold"
+                      >
+                        Xeyr
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmId(j.id)}
+                      aria-label="Qeydi sil"
+                      className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--muted)] transition-colors hover:bg-[var(--tint)] hover:text-[var(--alert)]"
+                    >
+                      <Trash2 className="size-4" aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+              </div>
+              <p className="mt-2.5 whitespace-pre-wrap text-[13px] leading-relaxed text-[var(--ink)]">
+                {j.text}
+              </p>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="mt-4 rounded-[16px] bg-[var(--tint)] p-6 text-center text-[13px] text-[var(--muted)]">
+          {q ? 'Axtarışa uyğun qeyd yoxdur.' : 'Jurnal hələ boşdur — ilk qeydi yaz.'}
         </div>
-      </div>
+      )}
 
       <TipNote>
         Qeydlər yalnız sənin brauzerində saxlanılır — gündəlik bir cümlə belə, ayın sonunda öz
