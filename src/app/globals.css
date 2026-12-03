@@ -77,6 +77,179 @@
   --shadow-3: 0 4px 10px rgba(0, 0, 0, 0.4), 0 28px 56px -20px rgba(0, 0, 0, 0.5);
 }
 
+/* ===== Bölmə mövzuları (PDF dizayn spesifikasiyası) =====
+   Hər bölmənin öz vurğu rəngi var; html-ə .theme-* klassı yazılır.
+   Dəyərlər Startup (Capstone) PDF palitralarından götürülüb. */
+
+/* İdman — GYM, spor, hocılar, Aİ: Bone · Merlot · Graphite */
+.theme-idman {
+  --accent: #4b1e23;
+  --accent-ink: #f4ede9;
+  --accent-text: #7a323b;
+  --deep: #121212;
+  --deep-ink: #e6e0d6;
+}
+.dark.theme-idman {
+  --accent: #c98f96;
+  --accent-ink: #2a1013;
+  --accent-text: #dba6ac;
+  --deep: #1a1817;
+  --deep-ink: #e6e0d6;
+}
+
+/* Qidalanma — Diet: Deep Olive · Golden Sand · Champagne Glow · Silk White */
+.theme-qidalanma {
+  --accent: #6b663d;
+  --accent-ink: #f5f2e8;
+  --accent-text: #57522f;
+  --deep: #45412a;
+  --deep-ink: #e5d6c2;
+}
+.dark.theme-qidalanma {
+  --accent: #c0b489;
+  --accent-ink: #1e1b0c;
+  --accent-text: #d2cba1;
+  --deep: #2c2a1b;
+  --deep-ink: #e5d6c2;
+}
+
+/* Psixologiya — Psikoloqlar: Sapphire · Navy · Warm Taupe · Champagne · Ivory */
+.theme-psixologiya {
+  --accent: #3a6ea5;
+  --accent-ink: #f8f5f0;
+  --accent-text: #2f5680;
+  --deep: #1b2a6b;
+  --deep-ink: #eae3dc;
+}
+.dark.theme-psixologiya {
+  --accent: #82aacd;
+  --accent-ink: #0f1b36;
+  --accent-text: #9fc0e0;
+  --deep: #17204e;
+  --deep-ink: #eae3dc;
+}
+
+/* Meditasyon / Nəfəs — Dry Sage · Taupe · Ivory */
+.theme-meditasyon {
+  --accent: #77815f;
+  --accent-ink: #f4f3ea;
+  --accent-text: #5c654b;
+  --deep: #4e5642;
+  --deep-ink: #e9ebdd;
+}
+.dark.theme-meditasyon {
+  --accent: #a8b18c;
+  --accent-ink: #1c2013;
+  --accent-text: #bdc5a3;
+  --deep: #39402f;
+  --deep-ink: #e9ebdd;
+}
+
+/* Video bölməsi (bütün bölmələrdə eyni) — Midnight Violet · Dry Sage */
+.theme-video {
+  --accent: #5c4274;
+  --accent-ink: #f3efe9;
+  --accent-text: #4a3361;
+  --deep: #3d2451;
+  --deep-ink: #e4dce9;
+}
+.dark.theme-video {
+  --accent: #a08bb8;
+  --accent-ink: #221530;
+  --accent-text: #b7a5cb;
+  --deep: #2e1b40;
+  --deep-ink: #e4dce9;
+}
+
+/* Kitablar — Walnut · Camel · Espresso · Sand · Warm Ivory */
+.theme-kitablar {
+  --accent: #75643e;
+  --accent-ink: #f1e9dc;
+  --accent-text: #5f5030;
+  --deep: #3d2b1a;
+  --deep-ink: #e8d3b0;
+}
+.dark.theme-kitablar {
+  --accent: #c9a876;
+  --accent-ink: #221507;
+  --accent-text: #dcc096;
+  --deep: #291b0d;
+  --deep-ink: #e8d3b0;
+}
+
+/* Abunəlik — Terracotta · Natural Straw · Deep Umber · Creamy White */
+.theme-abunelik {
+  --accent: #964836;
+  --accent-ink: #ede9df;
+  --accent-text: #7a3829;
+  --deep: #4b3621;
+  --deep-ink: #c9af80;
+}
+.dark.theme-abunelik {
+  --accent: #c98f76;
+  --accent-ink: #27120b;
+  --accent-text: #dba992;
+  --deep: #332414;
+  --deep-ink: #c9af80;
+}
+
+/* Sidemenu bölmə ikonlarının öz rəngləri (aktiv olmayan hal) */
+.pl-tone-idman {
+  color: #7a323b;
+  background-color: rgba(75, 30, 35, 0.13);
+}
+.pl-tone-idman[data-on='true'] {
+  background-color: rgba(75, 30, 35, 0.22);
+}
+.dark .pl-tone-idman {
+  color: #e0aeb4;
+  background-color: rgba(224, 174, 180, 0.13);
+}
+.pl-tone-qidalanma {
+  color: #57522f;
+  background-color: rgba(107, 102, 61, 0.13);
+}
+.pl-tone-qidalanma[data-on='true'] {
+  background-color: rgba(107, 102, 61, 0.22);
+}
+.dark .pl-tone-qidalanma {
+  color: #cfcba3;
+  background-color: rgba(207, 203, 163, 0.13);
+}
+.pl-tone-psixologiya {
+  color: #2f5680;
+  background-color: rgba(58, 110, 165, 0.13);
+}
+.pl-tone-psixologiya[data-on='true'] {
+  background-color: rgba(58, 110, 165, 0.22);
+}
+.dark .pl-tone-psixologiya {
+  color: #9fc0e0;
+  background-color: rgba(159, 192, 224, 0.13);
+}
+.pl-tone-kitablar {
+  color: #5f5030;
+  background-color: rgba(117, 100, 62, 0.13);
+}
+.pl-tone-kitablar[data-on='true'] {
+  background-color: rgba(117, 100, 62, 0.22);
+}
+.dark .pl-tone-kitablar {
+  color: #dcc096;
+  background-color: rgba(220, 192, 150, 0.13);
+}
+.pl-tone-abunelik {
+  color: #7a3829;
+  background-color: rgba(150, 72, 54, 0.13);
+}
+.pl-tone-abunelik[data-on='true'] {
+  background-color: rgba(150, 72, 54, 0.22);
+}
+.dark .pl-tone-abunelik {
+  color: #dba992;
+  background-color: rgba(219, 169, 146, 0.13);
+}
+
 @layer base {
   * {
     border-color: var(--line);

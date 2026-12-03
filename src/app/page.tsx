@@ -3,7 +3,8 @@
 import { useEffect } from 'react'
 import dynamic from 'next/dynamic'
 import { usePreLife, hydrateStore } from '@/lib/store'
-import { Sidebar, MobileTopBar, SidebarExpandRow } from '@/components/prelife/sidebar'
+import { applySectionTheme } from '@/lib/section-theme'
+import { Sidebar, MobileTopBar, SidebarExpandRow, groupOfView } from '@/components/prelife/sidebar'
 import { SideAmbience } from '@/components/prelife/side-ambience'
 import { AiWidget } from '@/components/prelife/ai-widget'
 import { MainFooter } from '@/components/prelife/view-shell'
@@ -58,6 +59,11 @@ export default function Page() {
   useEffect(() => {
     hydrateStore()
   }, [])
+
+  // Aktiv görünüşə uyğun bölmə mövzusu (vurğu rəngləri)
+  useEffect(() => {
+    applySectionTheme(view, groupOfView(view))
+  }, [view])
 
   return (
     <div className="flex min-h-screen">

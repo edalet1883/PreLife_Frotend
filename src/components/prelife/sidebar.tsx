@@ -242,12 +242,14 @@ function NavContent({ onNavigate, variant = 'desktop' }: { onNavigate?: () => vo
                       isActive && !isOpen ? 'bg-[var(--accent)]/12' : 'hover:bg-[var(--tint)]'
                     )}
                   >
-                    {/* İkon — ölçüsü dəyişmir */}
+                    {/* İkon — hər bölmənin ÖZ rəngində (PDF palitrası),
+                        ölçüsü dəyişmir, aktiv olanda fon güclənir */}
                     <span
                       className={cn(
-                        'flex h-8 w-8 shrink-0 items-center justify-center rounded-full',
-                        isActive ? 'bg-[var(--accent)]/18 text-[var(--accent-text)]' : 'bg-[var(--tint)] text-[var(--muted)]'
+                        'flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors',
+                        `pl-tone-${g.id}`
                       )}
+                      data-on={isActive ? 'true' : undefined}
                       aria-hidden="true"
                     >
                       {g.icon}
