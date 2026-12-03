@@ -73,7 +73,10 @@ function Panel({ img, dark }: { img: string; dark: boolean }) {
   const delayB = '-4.5s'
 
   return (
-    <div className="absolute inset-y-0 right-0 overflow-hidden" style={{ width: 'calc((100vw - 1200px) / 2)' }}>
+    <div
+      className="absolute inset-y-0 right-0 overflow-hidden"
+      style={{ width: 'calc(100vw - min(2400px, calc(100vw - 300px)))' }}
+    >
       <div className="relative h-full w-full">
         {/* Şəkil (crossfade + ken-burns) — açıq rejimdə bir az yumşaldılır
             ki, açıq fonla rəng harmoniyası qursun */}
@@ -179,14 +182,14 @@ function Panel({ img, dark }: { img: string; dark: boolean }) {
 }
 
 /**
- * Kənar ambiyent — menyu yığılıykən mərkəzdəki məlumatların
- * SAĞ tərəfində bölməyə məxsus dekorativ şəkil görünür (sol tərəf boş qalır).
+ * Kənar ambiyent — menyu yığılıykən məzmun SOLA sürüşür (ölçüsü dəyişmir),
+ * sağda qalan zolaqda (minimum 300px — boş sidebar yerində) bölməyə məxsus
+ * dekorativ şəkil görünür. Sol tərəf boş qalır.
  * Tünd rejimdə gecə (kəhrəba işıqlar), açıq rejimdə gündüz
  * (günəşli, aydın) variantları göstərilir. Şəkil mərkəzə
  * yaxınlaşdıqca blur-la yumşalıb fonla qarışır, üstündə
  * tərpənən işıq-duman layları canlı atmosfer yaradır.
- * Menyu açıqda gizlənir (məlumat bütün eni tutur), 1536px-dən
- * kiçik ekranlarda yoxdur (yer yoxdur).
+ * Menyu açıqda gizlənir, lg-dən kiçik ekranlarda yoxdur (yer yoxdur).
  */
 export function SideAmbience() {
   const view = usePreLife((s) => s.view)
@@ -199,7 +202,7 @@ export function SideAmbience() {
     <div
       aria-hidden="true"
       className={cn(
-        'pointer-events-none fixed inset-y-0 left-0 right-0 z-0 hidden transition-opacity duration-500 2xl:block',
+        'pointer-events-none fixed inset-y-0 left-0 right-0 z-0 hidden transition-opacity duration-500 lg:block',
         sidebarOpen ? 'opacity-0' : 'opacity-100'
       )}
     >

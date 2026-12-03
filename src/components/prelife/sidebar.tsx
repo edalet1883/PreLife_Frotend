@@ -340,20 +340,24 @@ export function Sidebar() {
   )
 }
 
-/** Sidemenu yığılıykən görünən açma düyməsi (Notion üslubu) */
-export function SidebarExpandButton() {
-  const open = usePreLife((s) => s.sidebarOpen)
+/**
+ * Menyu yığılıykən məzmunun yuxarı-solunda görünən açma düyməsi (axında —
+ * Notion üslubu). Məzmun sola sürüşdüyü üçün düymə də onunla birlikdə
+ * hərəkət edir, başlıqların üstünə düşmür.
+ */
+export function SidebarExpandRow() {
   const setOpen = usePreLife((s) => s.setSidebarOpen)
-  if (open) return null
   return (
-    <button
-      onClick={() => setOpen(true)}
-      className="fixed left-3 top-3 z-40 hidden h-10 w-10 items-center justify-center rounded-full border border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] shadow-[var(--shadow-1)] transition-colors hover:text-[var(--ink)] lg:flex"
-      aria-label="Menyunu aç"
-      title="Menyunu aç"
-    >
-      <PanelLeftOpen className="h-[18px] w-[18px]" aria-hidden="true" />
-    </button>
+    <div className="mb-3 hidden items-center lg:flex">
+      <button
+        onClick={() => setOpen(true)}
+        className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] shadow-[var(--shadow-1)] transition-colors hover:border-[var(--line-strong)] hover:text-[var(--ink)]"
+        aria-label="Menyunu aç"
+        title="Menyunu aç"
+      >
+        <PanelLeftOpen className="h-[18px] w-[18px]" aria-hidden="true" />
+      </button>
+    </div>
   )
 }
 

@@ -3,7 +3,7 @@
 import { useEffect } from 'react'
 import dynamic from 'next/dynamic'
 import { usePreLife, hydrateStore } from '@/lib/store'
-import { Sidebar, MobileTopBar, SidebarExpandButton } from '@/components/prelife/sidebar'
+import { Sidebar, MobileTopBar, SidebarExpandRow } from '@/components/prelife/sidebar'
 import { SideAmbience } from '@/components/prelife/side-ambience'
 import { AiWidget } from '@/components/prelife/ai-widget'
 import { MainFooter } from '@/components/prelife/view-shell'
@@ -62,19 +62,24 @@ export default function Page() {
   return (
     <div className="flex min-h-screen">
       <Sidebar />
-      <SidebarExpandButton />
-      {/* Kənar ambiyent — menyu yığılıykən görünür */}
+      {/* Kənar ambiyent — menyu yığılıykən SAĞ tərəfdə görünür */}
       <SideAmbience />
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
         <MobileTopBar />
         <main
           className={cn(
-            'mx-auto flex w-full flex-1 flex-col px-4 py-6 transition-[max-width] duration-300 ease-[var(--ease)] sm:px-6 lg:py-8',
-            // Menyu açıq → məlumat bütün eni tutur;
-            // menyu yığılı → mərkəzdə, kənarlarda ambiyent şəkillər
-            sidebarOpen ? 'max-w-[2400px]' : 'max-w-[1200px]'
+            'flex w-full flex-1 flex-col px-4 py-6 sm:px-6 lg:py-8',
+            // Menyu AÇIQ → məzmun sidebar-dan sonra bütün eni tutur.
+            // Menyu YIĞILI → məzmun SOLA sürüşür, ölçüsü DƏYİŞMİR
+            // (en = menyu açıq vaxtıki eyni en), sağda qalan zolaqda şəkil.
+            // Açarkən max-width dəyişməsi 300ms gecikir — sidebar
+            // açılan kimi məzmun reflow etmir, yalnız sağa sürüşür.
+            sidebarOpen
+              ? 'mx-auto max-w-[2400px] transition-[max-width] delay-300 duration-[1ms] ease-[var(--ease)]'
+              : 'max-w-full lg:max-w-[min(2400px,calc(100vw-300px))]'
           )}
         >
+          {!sidebarOpen && <SidebarExpandRow />}
           {view === 'plan' && <PlanView />}
           {view === 'inkisaf' && <InkisafView />}
           {view === 'qida-elaveleri' && <ShopView config="supplements" />}
