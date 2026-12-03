@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { Logo } from './logo'
+import { groupImage } from './group-images'
 import { usePreLife, type ViewId } from '@/lib/store'
 import { DEMO_USER, WEEK_PLAN, todayDayIndex } from '@/lib/data'
 import { cn } from '@/lib/utils'
@@ -45,6 +46,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { id: 'bugunki-menu', label: 'Bugünkü menyu' },
       { id: 'qida-planlari', label: 'Qida planları' },
       { id: 'reseptler', label: 'Reseptlər' },
+      { id: 'mehsul-zallari', label: 'Məhsul zalları' },
       { id: 'marketler', label: 'Marketlər' },
       { id: 'dietoloqlar', label: 'Dietoloqlar' },
     ],
@@ -241,6 +243,7 @@ function NavContent({ onNavigate, variant = 'desktop' }: { onNavigate?: () => vo
                       isActive && !isOpen ? 'bg-[var(--accent)]/12' : 'hover:bg-[var(--tint)]'
                     )}
                   >
+                    {/* İkon — ölçüsü dəyişmir */}
                     <span
                       className={cn(
                         'flex h-8 w-8 shrink-0 items-center justify-center rounded-full',
@@ -250,14 +253,33 @@ function NavContent({ onNavigate, variant = 'desktop' }: { onNavigate?: () => vo
                     >
                       {g.icon}
                     </span>
+                    {/* Məlumat solda — yığılan zaman böyüyür */}
                     <span className="min-w-0 flex-1">
-                      <span className="block text-[13.5px] font-semibold leading-tight">{g.label}</span>
-                      <span className="block truncate text-[11px] text-[var(--muted)]">{g.hint}</span>
+                      <span className="block text-[15px] font-semibold leading-tight">{g.label}</span>
+                      <span className="block truncate text-[12px] text-[var(--muted)]">{g.hint}</span>
                     </span>
                     <ChevronDown
                       className={cn('h-4 w-4 shrink-0 text-[var(--muted)] transition-transform', isOpen && 'rotate-180')}
                       aria-hidden="true"
                     />
+                    {/* Bölmə şəkli — yalnız yığılmış halda sağda açılır;
+                        bölmə açılınca yığışıb sola sürüşür, ikon ölçüsü dəyişmir */}
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'relative h-[56px] shrink-0 overflow-hidden rounded-[10px] transition-[width,opacity] duration-300 ease-[var(--ease)]',
+                        isOpen ? 'w-0 opacity-0' : 'w-[88px] opacity-100'
+                      )}
+                    >
+                      <img
+                        src={groupImage(g.id, dark)}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        draggable={false}
+                        className="absolute inset-0 h-full w-full object-cover"
+                      />
+                    </span>
                   </button>
                   {isOpen && (
                     <ul className="mb-1 ml-[22px] mt-0.5 space-y-0.5 border-l border-[var(--line)] pl-3">

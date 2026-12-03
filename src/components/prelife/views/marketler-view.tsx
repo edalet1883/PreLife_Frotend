@@ -1,14 +1,16 @@
 'use client'
 
 import { useState } from 'react'
-import { Clock, MapPin, Phone, Star } from 'lucide-react'
+import { ChevronRight, Clock, MapPin, Phone, Star } from 'lucide-react'
 import { ViewHeader, SectionHead } from '@/components/prelife/view-shell'
 import { MARKETS } from '@/lib/data'
+import { usePreLife, type ViewId } from '@/lib/store'
 
 const REGIONS = ['Hamısı', ...Array.from(new Set(MARKETS.map((m) => m.region)))]
 
 export default function MarketlerView() {
   const [region, setRegion] = useState('Hamısı')
+  const setView = usePreLife((s) => s.setView)
 
   const list = MARKETS.filter((m) => region === 'Hamısı' || m.region === region)
 
@@ -17,7 +19,7 @@ export default function MarketlerView() {
       <ViewHeader
         eyebrow="PreLife Diet · Menyunu al"
         title="Marketlər"
-        sub="Tərəfdaş marketlər və ünvanları"
+        sub="Tərəfdaş marketlər — ünvanları, saatları və qiymət səviyyəsi"
       />
 
       <SectionHead eyebrow="Menyunu al" title="Tərəfdaş marketlər" />
@@ -88,6 +90,24 @@ export default function MarketlerView() {
             </div>
           </article>
         ))}
+      </div>
+
+      {/* Məhsul zallarına keçid — marketdə nə alacağını öncədən öyrən */}
+      <div className="pl-card mt-6 flex flex-wrap items-center justify-between gap-3 p-5">
+        <div className="min-w-0">
+          <p className="text-[16px] font-semibold">Markete getməzdən əvvəl</p>
+          <p className="mt-1 text-[14px] leading-relaxed text-[var(--muted)]">
+            Məhsul zallarını gəz — hər məhsulun kaloriyası, makroları və seçim məsləhəti.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setView('mehsul-zallari' as ViewId)}
+          className="inline-flex items-center gap-1.5 rounded-full bg-[var(--deep)] px-5 py-2.5 text-[14px] font-semibold text-[var(--deep-ink)] transition-opacity hover:opacity-90"
+        >
+          Məhsul zallarını gəz
+          <ChevronRight className="size-4" aria-hidden="true" />
+        </button>
       </div>
     </div>
   )

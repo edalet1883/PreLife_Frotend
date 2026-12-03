@@ -31,6 +31,7 @@ const BugunkiMenuView = dynamic(() => import('@/components/prelife/views/bugunki
 const QidaPlanlariView = dynamic(() => import('@/components/prelife/views/qida-planlari-view'), { loading: () => ViewSkeleton, ssr: false })
 const ReseptlerView = dynamic(() => import('@/components/prelife/views/reseptler-view'), { loading: () => ViewSkeleton, ssr: false })
 const MarketlerView = dynamic(() => import('@/components/prelife/views/marketler-view'), { loading: () => ViewSkeleton, ssr: false })
+const MehsulZallariView = dynamic(() => import('@/components/prelife/views/mehsul-zallari-view'), { loading: () => ViewSkeleton, ssr: false })
 const DietoloqlarView = dynamic(() => import('@/components/prelife/views/dietoloqlar-view'), { loading: () => ViewSkeleton, ssr: false })
 const PsixoloqlarView = dynamic(() => import('@/components/prelife/views/psixoloqlar-view'), { loading: () => ViewSkeleton, ssr: false })
 const SeanslarimView = dynamic(() => import('@/components/prelife/views/seanslarim-view'), { loading: () => ViewSkeleton, ssr: false })
@@ -84,6 +85,7 @@ export default function Page() {
           {view === 'qida-planlari' && <QidaPlanlariView />}
           {view === 'reseptler' && <ReseptlerView />}
           {view === 'marketler' && <MarketlerView />}
+          {view === 'mehsul-zallari' && <MehsulZallariView />}
           {view === 'dietoloqlar' && <DietoloqlarView />}
           {view === 'psixoloqlar' && <PsixoloqlarView />}
           {view === 'seanslarim' && <SeanslarimView />}

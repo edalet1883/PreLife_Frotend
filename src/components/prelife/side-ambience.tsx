@@ -4,24 +4,7 @@ import { useState } from 'react'
 import { usePreLife } from '@/lib/store'
 import { cn } from '@/lib/utils'
 import { groupOfView } from './sidebar'
-
-/** Hər bölmənin özünə məxsus ambiyent şəkli — tünd (gecə) və açıq (gündüz) versiya */
-const GROUP_IMAGE: Record<string, { dark: string; light: string }> = {
-  idman: { dark: '/images/ambience/idman.jpg', light: '/images/ambience/light/idman.jpg' },
-  qidalanma: {
-    dark: '/images/ambience/qidalanma.jpg',
-    light: '/images/ambience/light/qidalanma.jpg',
-  },
-  psixologiya: {
-    dark: '/images/ambience/psixologiya.jpg',
-    light: '/images/ambience/light/psixologiya.jpg',
-  },
-  kitablar: { dark: '/images/ambience/kitablar.jpg', light: '/images/ambience/light/kitablar.jpg' },
-  abunelik: {
-    dark: '/images/ambience/abunelik.jpg',
-    light: '/images/ambience/light/abunelik.jpg',
-  },
-}
+import { GROUP_IMAGE } from './group-images'
 
 /**
  * Crossfade şəkil — eyni anda maksimum 2 şəkil DOM-da olur.

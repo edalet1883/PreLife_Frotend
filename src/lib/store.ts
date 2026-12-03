@@ -13,6 +13,7 @@ export type ViewId =
   | 'qida-planlari'
   | 'reseptler'
   | 'marketler'
+  | 'mehsul-zallari'
   | 'dietoloqlar'
   | 'psixoloqlar'
   | 'seanslarim'

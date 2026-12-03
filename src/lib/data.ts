@@ -631,22 +631,231 @@ export const MARKETS: PartnerMarket[] = [
   },
 ]
 
+// ---------- Məhsul zalları (market kataloqu) ----------
+
+export interface HallProduct {
+  name: string
+  /** 100 qram üçün */
+  kcal: number
+  protein: number
+  carbs: number
+  fat: number
+  tags: string[]
+  /** Seçim məsləhəti */
+  tip: string
+}
+
+export interface ProductHall {
+  id: string
+  name: string
+  /** Marketdə harda yerləşir */
+  where: string
+  desc: string
+  image: string
+  products: HallProduct[]
+}
+
+export const PRODUCT_HALLS: ProductHall[] = [
+  {
+    id: 'protein',
+    name: 'Protein zalı',
+    where: 'Soyuducu vitrinlər və konserv rəfləri',
+    desc: 'Zülalın əsas mənbələri — toyuq, balıq, yumurta, kəsmik. Bir porsiya zülal (25–30 q) günün istənilən vaxtı bədənin təmir üçün "tikinti materialı"dır.',
+    image: '/images/mehsul-zallari/protein.jpg',
+    products: [
+      { name: 'Toyuq döş (file)', kcal: 120, protein: 23, carbs: 0, fat: 2.6, tags: ['Arıqlama', 'Zülal'], tip: 'Rəngi çəhrayımtıl, dadı yox — bozmtıl çalar varsa alma.' },
+      { name: 'Mal əti (file)', kcal: 250, protein: 26, carbs: 0, fat: 17, tags: ['Kütlə', 'Zülal'], tip: 'Az yağlı hissələr: file, bel. 1 dəfədə 200–250 q kifayətdir.' },
+      { name: 'Somon file', kcal: 208, protein: 20, carbs: 0, fat: 13, tags: ['Omega-3', 'Zülal'], tip: 'Donmuş seçəndə buz qatı nazik olsun — qalın qat ətın ağırlığını artırır.' },
+      { name: 'Tuna (suda konserv)', kcal: 116, protein: 26, carbs: 0, fat: 1, tags: ['Arıqlama', 'Zülal'], tip: 'Yalnız suda olanı götür — yağda olanı kaloriya 2 dəfə çoxdur.' },
+      { name: 'Yumurta', kcal: 155, protein: 13, carbs: 1.1, fat: 11, tags: ['Zülal', 'Səhər'], tip: 'Kabığı mat və bərk — parlaq kabıq təzə deyil deməkdir.' },
+      { name: 'Kəsmik (5%)', kcal: 121, protein: 17, carbs: 3, fat: 5, tags: ['Arıqlama', 'Zülal'], tip: 'Tərkibində yalnız süd və turş mədəniyyət olmalıdır — duz və "E" əlavəsi olmasın.' },
+      { name: 'Toyuq qaraciyəri', kcal: 137, protein: 20, carbs: 4, fat: 4.5, tags: ['Dəmir', 'Zülal'], tip: 'Həftədə 1–2 dəfə A vitamini və dəmir üçün — çox olmasın.' },
+    ],
+  },
+  {
+    id: 'terevez',
+    name: 'Tərəvəz & meyvə zalı',
+    where: 'Girişə yaxın açıq köşklər',
+    desc: 'Lif, vitamin və su mənbəyi. Gündə 400–500 q tərəvəz-meyvə hədəfidir — rəng nə qədər müxtəlif, mikroelementlər o qədər geniş.',
+    image: '/images/mehsul-zallari/terevez.jpg',
+    products: [
+      { name: 'Brokkoli', kcal: 34, protein: 2.8, carbs: 7, fat: 0.4, tags: ['Arıqlama', 'Lif'], tip: 'Çiçəkləri tünd yaşıl və sıx olsun — sararmış ləçəklər köhnədir.' },
+      { name: 'İspanaq', kcal: 23, protein: 2.9, carbs: 3.6, fat: 0.4, tags: ['Dəmir', 'Lif'], tip: 'Yarpaqları qırılmamış, sapı sıx — yıxılmış yarpaqlar tez solur.' },
+      { name: 'Pomidor', kcal: 18, protein: 0.9, carbs: 3.9, fat: 0.2, tags: ['Arıqlama'], tip: 'Ağır və möhkəm — yumşaq olanı dərhal yemək lazımdır.' },
+      { name: 'Xiyar', kcal: 15, protein: 0.7, carbs: 3.6, fat: 0.1, tags: ['Arıqlama', 'Su'], tip: 'Sərt və qabığı tünd — yumşaq xiyar suyunu itirib.' },
+      { name: 'Alma', kcal: 52, protein: 0.3, carbs: 14, fat: 0.2, tags: ['Lif', 'Snach'], tip: 'Qabığı tünd qırmızı/yaxımtılı — antioksidant qabığda çoxdur.' },
+      { name: 'Gilas', kcal: 50, protein: 1, carbs: 12, fat: 0.3, tags: ['Antioksidant'], tip: 'Sapı yaşıl və möhkəm — sapdan asılıb tərpənirsə təzədir.' },
+      { name: 'Avokado', kcal: 160, protein: 2, carbs: 9, fat: 15, tags: ['Sağlam yağ'], tip: 'Yüngül sıxılanda azca yumşalırsa yetib. Sərt olanı 2–3 gün gözlə.' },
+      { name: 'Batat', kcal: 86, protein: 1.6, carbs: 20, fat: 0.1, tags: ['Kütlə', 'Karbo'], tip: 'Orta boy seç — çox böyükləri lifli və quru olur.' },
+      { name: 'Yaban mersini', kcal: 57, protein: 0.7, carbs: 14, fat: 0.3, tags: ['Antioksidant'], tip: 'Kubokda təmiz, ləkəsiz — sıxılmış gilələr tez kiflənir.' },
+    ],
+  },
+  {
+    id: 'taxil',
+    name: 'Taxıl & paxlalı zal',
+    where: 'Quru məhsulların ortası — çuval/kasa rəfləri',
+    desc: 'Yavaş karbohidratlar və bitki zülalı. Paxlalılar (mərcimək, noxud) ət yeməyənlər üçün ən güclü zülal mənbəyidir.',
+    image: '/images/mehsul-zallari/taxil.jpg',
+    products: [
+      { name: 'Yulaf ləpəsi', kcal: 389, protein: 17, carbs: 66, fat: 7, tags: ['Səhər', 'Lif'], tip: 'Bütün dənli (whole grain) seç — "sürətli bişən" incə üyüdülmüş olur, lif azalır.' },
+      { name: 'Qarabaşaq', kcal: 343, protein: 13, carbs: 72, fat: 3.4, tags: ['Zülal', 'Lif'], tip: 'Tünd qabıqlı ərinti — açıq rəngli təmizlənmiş çeşidi lifini itirir.' },
+      { name: 'Kinoa', kcal: 368, protein: 14, carbs: 64, fat: 6, tags: ['Zülal', 'Vegan'], tip: 'Bişirməzdən əvvəl duru su ilə yaxalamaq acı qabığı gedir.' },
+      { name: 'Qırmızı mərcimək', kcal: 340, protein: 24, carbs: 60, fat: 1.1, tags: ['Zülal', 'Vegan'], tip: 'Vaxtı keçmiş mərcimək suyu hopmur — 12 aydan köhnə olmasın.' },
+      { name: 'Noxud', kcal: 364, protein: 19, carbs: 61, fat: 6, tags: ['Zülal', 'Vegan'], tip: 'Dənələr eyni ölçüdə və bütün — yarımbölünmüş dənələr köhnədir.' },
+      { name: 'Bulğur', kcal: 342, protein: 12, carbs: 76, fat: 1.3, tags: ['Lif', 'Karbo'], tip: 'İri ərinti (pilavlık) lif baxımından incədən yaxşıdır.' },
+      { name: 'Ağ düyü', kcal: 360, protein: 7, carbs: 79, fat: 0.9, tags: ['Karbo'], tip: 'Bişdikdə dənə-dənə ayrılan sortları (basmati) seç.' },
+    ],
+  },
+  {
+    id: 'sud',
+    name: 'Süd məhsulları zalı',
+    where: 'Arxa divarın soyuducu rəfləri',
+    desc: 'Kalsium, probiotik və "gecə zülalı" (kazein). Qatıq-kefir qrupu bağırsaq mikroflorasını da dəstəkləyir.',
+    image: '/images/mehsul-zallari/sud.jpg',
+    products: [
+      { name: 'Yunan qatığı (2%)', kcal: 73, protein: 10, carbs: 3.6, fat: 2, tags: ['Zülal', 'Probiotik'], tip: 'Tərkibdə yalnız süd və mədəniyyət — nişasta/jele əlavəsi olmasın.' },
+      { name: 'Kefir (2.5%)', kcal: 50, protein: 3, carbs: 4, fat: 2.5, tags: ['Probiotik'], tip: 'Şüşədə olan daha canlı olur — plastikdə mədəniyyət tez ölür.' },
+      { name: 'Ayran', kcal: 38, protein: 2.8, carbs: 4, fat: 1.5, tags: ['Probiotik', 'Yay'], tip: 'Duzsuz və ya az duzlu — özün duz əlavə edə bilərsən.' },
+      { name: 'Çeçil pendir', kcal: 240, protein: 18, carbs: 2, fat: 18, tags: ['Kalsium', 'Snach'], tip: 'Şor su içində olanı təzə saxlanır — vakuumda olandan yaxşı.' },
+      { name: 'Feta tipli pendir', kcal: 264, protein: 14, carbs: 4, fat: 21, tags: ['Kalsium', 'Salat'], tip: 'Ağ, çənbər iyli — kəskin "kübə" iyi qoruyucu çoxluğunu xəbər verir.' },
+      { name: 'Mozzarella', kcal: 280, protein: 22, carbs: 2.2, fat: 21, tags: ['Kalsium', 'Zülal'], tip: 'Suda olanı turşuluğu aşağı — pendirin öz şirəsində saxlanmalıdır.' },
+      { name: 'Süd (2.5%)', kcal: 52, protein: 2.9, carbs: 4.7, fat: 2.5, tags: ['Kalsium'], tip: 'Pastorize və soyuducuda — UHT (uzun ömürlü) olsa da açdıqdan sonra 3 gün.' },
+      { name: 'Soya südü', kcal: 43, protein: 3.3, carbs: 7, fat: 1.8, tags: ['Vegan'], tip: 'Şəkər əlavə olunmamış — "yumsaq" növlərində adətən 6–8 q şəkər var.' },
+    ],
+  },
+  {
+    id: 'yag-qoz',
+    name: 'Yağ & qoz-fındıq zalı',
+    where: 'Quru rəflərin üst hissəsi — şüşə qablar',
+    desc: 'Sağlam yağlar doymuşluğu saxlayır, vitaminləri həll edir. Porsiya kiçikdir: bir ovuc (25–30 q) kifayətdir.',
+    image: '/images/mehsul-zallari/yag-qoz.jpg',
+    products: [
+      { name: 'Zeytun yağı', kcal: 884, protein: 0, carbs: 0, fat: 100, tags: ['Sağlam yağ'], tip: 'Soyuq sıxım (extra virgin) — salatlara; bişirmək üçün təmiz (refined) olur.' },
+      { name: 'Qoz', kcal: 654, protein: 15, carbs: 14, fat: 65, tags: ['Omega-3', 'Kütlə'], tip: 'Qabığında olanı götür — qabığı açıq fındıq işıqda yağını itirir.' },
+      { name: 'Badam', kcal: 579, protein: 21, carbs: 22, fat: 50, tags: ['Zülal', 'Snach'], tip: 'Şirsiz qızardılmış — "duzlu/bal sirkəli" növlərində şəkər var.' },
+      { name: 'Fındıq', kcal: 628, protein: 15, carbs: 17, fat: 61, tags: ['E vitamini'], tip: 'Ağır və səs çıxaran — yumşaq fındıq köhnədir.' },
+      { name: 'Kətan toxumu', kcal: 534, protein: 18, carbs: 29, fat: 42, tags: ['Omega-3', 'Lif'], tip: 'Üyüdüb yemək lazımdır — bütöv toxum mədədə həll olmur.' },
+      { name: 'Balqabaq tumu', kcal: 559, protein: 30, carbs: 11, fat: 49, tags: ['Maqniyum', 'Zülal'], tip: 'Büzdönü olmayan çiy tumu — bişirilmişi magneziyi azaldır.' },
+      { name: 'Araxis yağı', kcal: 588, protein: 25, carbs: 20, fat: 50, tags: ['Kütlə'], tip: 'Tərkibi 100% araxis olmalıdır — palma yağı/tərkibi "qarışıq" yazısından qaç.' },
+    ],
+  },
+  {
+    id: 'ickiler',
+    name: 'İçkilər zalı',
+    where: 'Ən arxa divar — soyuducu və rəf blokları',
+    desc: 'Ən tez unudulan kaloriya mənbəyi. Şəkərsiz içkilər sərfəlidir — bir litr şirli içki ~400 kkal, bu 40 dəqiqə qaçış deməkdir.',
+    image: '/images/mehsul-zallari/ickiler.jpg',
+    products: [
+      { name: 'Təmiz su', kcal: 0, protein: 0, carbs: 0, fat: 0, tags: ['Metabolizm'], tip: 'Gündə ~30 ml / kq çəki — məşq günü +500–750 ml.' },
+      { name: 'Yaşıl çay', kcal: 1, protein: 0, carbs: 0, fat: 0, tags: ['Antioksidant'], tip: '80–85°C suda dəmlənir — qaynar su acı edir.' },
+      { name: 'Qara qəhvə', kcal: 2, protein: 0.3, carbs: 0, fat: 0, tags: ['Enerji'], tip: 'Məşqdən 30–40 dəq əvvəl — kofein yağ oksidləşməsini sürətləndirir.' },
+      { name: 'Bitki çayı (melissa)', kcal: 1, protein: 0, carbs: 0, fat: 0, tags: ['Sakitləşdirici'], tip: 'Axşam yatmazdan 1 saat əvvəl — dəmləmə 5 dəqiqədən çox olmasın.' },
+      { name: 'Təzə sıqılmış portağal', kcal: 45, protein: 0.9, carbs: 11, fat: 0.2, tags: ['C vitamini'], tip: 'Sıxıldıqdan 20 dəqiqə içində — vitamini havada itirir.' },
+      { name: 'Koko suyu', kcal: 19, protein: 0.7, carbs: 3, fat: 0.2, tags: ['Elektrolit'], tip: 'Tərkibdə yalnız coco suyu — konsentrat/qatılıq əlavəsi olmasın.' },
+      { name: 'Protein kokteyl (izolyat)', kcal: 120, protein: 25, carbs: 2, fat: 1, tags: ['Zülal', 'İdman'], tip: 'Məşq sonrası ilk 30 dəqiqə — suyunun 250–300 ml sadə su ilə.' },
+    ],
+  },
+]
+
+/** Məhsul zallarında axtarış üçün bütün məqsəd teqləri */
+export const HALL_GOALS = ['Arıqlama', 'Kütlə', 'Zülal', 'Vegan', 'Karbo', 'Lif'] as const
+
 // ---------- Dietoloqlar ----------
 
 export interface Dietitian {
+  id: string
   exp: string
   name: string
   role: string
   price: number
+  rating: number
+  tags: string[]
+  about: string
+  methods: string[]
+  /** Kartdakı portret şəkli */
+  photo: string
+  social?: PsixoloqSocial
 }
 
 export const DIETITIANS: Dietitian[] = [
-  { exp: '9 il təcrübə', name: 'Nurlan Həsənli', role: 'Arıqlama üzrə dietoloq', price: 45 },
-  { exp: '12 il təcrübə', name: 'Könül Məmmədova', role: 'Klinik dietoloq', price: 55 },
-  { exp: '7 il təcrübə', name: 'Səbinə Rəhimova', role: 'İdman qidalanması', price: 50 },
-  { exp: '8 il təcrübə', name: 'Emin Quliyev', role: 'Kütlə və güc qidalanması', price: 48 },
-  { exp: '6 il təcrübə', name: 'Aytən Əsgərova', role: 'Bədən təhlili · yağ/kas nisbəti', price: 42 },
-  { exp: '5 il təcrübə', name: 'Rəvan Cabbarlı', role: 'Sağlam qidalanma vərdişləri', price: 38 },
+  {
+    id: 'nurlan',
+    name: 'Nurlan Həsənli',
+    role: 'Arıqlama üzrə dietoloq',
+    tags: ['Arıqlama', 'Defisit', 'Menyu'],
+    exp: '9 il təcrübə',
+    price: 45,
+    rating: 4.9,
+    about: 'Kaloriya defisitini ac qalmadan qurur — sevdiyin yeməklərlə davamlı arıqlama sxemi hazırlayır.',
+    methods: ['Defisit hesabı', 'Menyu dizaynı', 'Ölçü izləmə'],
+    photo: '/images/dietoloqlar/nurlan.jpg',
+    social: { instagram: 'https://instagram.com/nurlan.dietoloq', linkedin: 'https://linkedin.com/in/nurlan-hesenli-diet' },
+  },
+  {
+    id: 'konul',
+    name: 'Könül Məmmədova',
+    role: 'Klinik dietoloq',
+    tags: ['Klinik', 'Analizlər', 'Sağlamlıq'],
+    exp: '12 il təcrübə',
+    price: 55,
+    rating: 4.8,
+    about: 'Tibbi göstəricilərə (şəkər, xolesterin, dəmir) əsaslanan fərdi qidalanma sxemləri qurur.',
+    methods: ['Lab analizi', 'Şəfa menyusu', 'Mikroelementlər'],
+    photo: '/images/dietoloqlar/konul.jpg',
+    social: { instagram: 'https://instagram.com/konul.klinik.diet', linkedin: 'https://linkedin.com/in/konul-memmedova-klinik' },
+  },
+  {
+    id: 'sabina',
+    name: 'Səbinə Rəhimova',
+    role: 'İdman qidalanması',
+    tags: ['İdman', 'Zülal', 'Bərpa'],
+    exp: '7 il təcrübə',
+    price: 50,
+    rating: 4.9,
+    about: 'Məşq rejiminə uyğun zülal-karbonhidrat balansı: məşq öncəsi/sonrası yeməklər və bərpa pəncərəsi.',
+    methods: ['Makro hesabı', 'Yarış hazırlığı', 'Bərpa sxemi'],
+    photo: '/images/dietoloqlar/sabina.jpg',
+    social: { instagram: 'https://instagram.com/sabina.sport.nutrition', youtube: 'https://youtube.com/@SabinaSportQidalanma' },
+  },
+  {
+    id: 'emin',
+    name: 'Emin Quliyev',
+    role: 'Kütlə və güc qidalanması',
+    tags: ['Kütlə', 'Güc', 'Kaloriya'],
+    exp: '8 il təcrübə',
+    price: 48,
+    rating: 4.7,
+    about: 'Çəki artırma mərhələsində "təmiz kaloriya" qurur — yağ nisbəti artmadan kütlə toplama.',
+    methods: ['Kaloriya profili', 'Surplus sxemi', 'Protein norması'],
+    photo: '/images/dietoloqlar/emin.jpg',
+    social: { instagram: 'https://instagram.com/emin.mass.nutrition', youtube: 'https://youtube.com/@EminQuliyevNutrition' },
+  },
+  {
+    id: 'ayten',
+    name: 'Aytən Əsgərova',
+    role: 'Bədən təhlili · yağ/kas nisbəti',
+    tags: ['Bədən təhlili', 'Ölçü', 'Hesabat'],
+    exp: '6 il təcrübə',
+    price: 42,
+    rating: 4.8,
+    about: 'Lentə və kaliper ilə yağ-kas nisbətini ölçür, rəqəmləri aydın dillə şərh edir — növbəti addımı birlikdə seçirsiniz.',
+    methods: ['Kaliperometriya', 'Hesabat', 'Hədəf qoyma'],
+    photo: '/images/dietoloqlar/ayten.jpg',
+    social: { instagram: 'https://instagram.com/ayten.bedentahlili', tiktok: 'https://tiktok.com/@ayten.bedentahlili' },
+  },
+  {
+    id: 'revan',
+    name: 'Rəvan Cabbarlı',
+    role: 'Sağlam qidalanma vərdişləri',
+    tags: ['Vərdiş', 'Ailə', 'Sadə menyu'],
+    exp: '5 il təcrübə',
+    price: 38,
+    rating: 4.7,
+    about: 'Mürəkkəb diet yox — sadə, ailəvi yeməklərlə vərdiş dəyişikliyi: kiçik addım, böyük nəticə.',
+    methods: ['Vərdiş addımları', 'Ailə menyusu', 'Sadə əvəzetmə'],
+    photo: '/images/dietoloqlar/revan.jpg',
+    social: { instagram: 'https://instagram.com/revan.saglamvedis', tiktok: 'https://tiktok.com/@revan.saglamvedis' },
+  },
 ]
 
 // ---------- Psixologiya: Nəfəs məşqi ----------
