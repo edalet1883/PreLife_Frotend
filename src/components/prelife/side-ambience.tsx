@@ -44,12 +44,12 @@ function CrossfadeImg({ src }: { src: string }) {
   )
 }
 
-/** Bir kənar paneli — şəkil + tərpənən işıqlar + proqressiv blur + fon qarışması */
-function Panel({ side, img, dark }: { side: 'left' | 'right'; img: string; dark: boolean }) {
-  // Mərkəzə doğru istiqamət (blur və qarışma bu tərəfə artır)
-  const dir = side === 'left' ? 'to right' : 'to left'
+/** Sağ kənar paneli — şəkil + tərpənən işıqlar + proqressiv blur + fon qarışması */
+function Panel({ img, dark }: { img: string; dark: boolean }) {
+  // Mərkəzə doğru istiqamət (blur və qarışma bu tərəfə artır) — panel artıq yalnız sağda
+  const dir = 'to left'
   // Çöl kənarına doğru (yumşaldma üçün əks istiqamət)
-  const out = side === 'left' ? 'to left' : 'to right'
+  const out = 'to right'
 
   // Duman ləkləri — tünddə isti kəhrəba, açıqda yumşaq qızıl günəş istisi
   const hazeA = dark
@@ -68,18 +68,12 @@ function Panel({ side, img, dark }: { side: 'left' | 'right'; img: string; dark:
   const lightB = dark
     ? 'radial-gradient(ellipse 24% 22% at 68% 72%, rgba(255, 140, 70, 0.36), transparent 70%)'
     : 'radial-gradient(ellipse 28% 26% at 66% 76%, rgba(255, 170, 100, 0.45), transparent 72%)'
-  // Sol/sağ panel fərqli fazada tərpəsin (eyni vaxtda oynamasınlar)
-  const delayA = side === 'left' ? '0s' : '-4.5s'
-  const delayB = side === 'left' ? '-7.5s' : '-2s'
+  // Sağ panel üçün faza
+  const delayA = '0s'
+  const delayB = '-4.5s'
 
   return (
-    <div
-      className={cn(
-        'absolute inset-y-0 overflow-hidden',
-        side === 'left' ? 'left-0' : 'right-0'
-      )}
-      style={{ width: 'calc((100vw - 1200px) / 2)' }}
-    >
+    <div className="absolute inset-y-0 right-0 overflow-hidden" style={{ width: 'calc((100vw - 1200px) / 2)' }}>
       <div className="relative h-full w-full">
         {/* Şəkil (crossfade + ken-burns) — açıq rejimdə bir az yumşaldılır
             ki, açıq fonla rəng harmoniyası qursun */}
@@ -186,10 +180,10 @@ function Panel({ side, img, dark }: { side: 'left' | 'right'; img: string; dark:
 
 /**
  * Kənar ambiyent — menyu yığılıykən mərkəzdəki məlumatların
- * sağ və solunda bölməyə məxsus dekorativ şəkillər görünür.
+ * SAĞ tərəfində bölməyə məxsus dekorativ şəkil görünür (sol tərəf boş qalır).
  * Tünd rejimdə gecə (kəhrəba işıqlar), açıq rejimdə gündüz
- * (günəşli, aydın) variantları göstərilir. Şəkillər mərkəzə
- * yaxınlaşdıqca blur-la yumşalıb fonla qarışır, üstlərində
+ * (günəşli, aydın) variantları göstərilir. Şəkil mərkəzə
+ * yaxınlaşdıqca blur-la yumşalıb fonla qarışır, üstündə
  * tərpənən işıq-duman layları canlı atmosfer yaradır.
  * Menyu açıqda gizlənir (məlumat bütün eni tutur), 1536px-dən
  * kiçik ekranlarda yoxdur (yer yoxdur).
@@ -209,8 +203,7 @@ export function SideAmbience() {
         sidebarOpen ? 'opacity-0' : 'opacity-100'
       )}
     >
-      <Panel side="left" img={img} dark={dark} />
-      <Panel side="right" img={img} dark={dark} />
+      <Panel img={img} dark={dark} />
     </div>
   )
 }
