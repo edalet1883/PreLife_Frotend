@@ -1,6 +1,7 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { CalendarCheck, Clock, Search, Star, TriangleAlert, X } from 'lucide-react'
 import { ViewHeader, SectionHead, TipNote } from '@/components/prelife/view-shell'
 import { SocialLinks } from '@/components/prelife/social-links'
@@ -87,6 +88,21 @@ function PsixoloqCard({
 
   const canConfirm = !!date && validTime(time) && !isBusy && !isPast
 
+  /** Modal açıq olanda: scroll kilidi + Escape ilə bağlama */
+  useEffect(() => {
+    if (!booking) return
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setBooking(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [booking])
+
   const confirm = () => {
     if (!date || !validTime(time) || !canConfirm) return
     const s: SessionEntry = {
@@ -161,134 +177,167 @@ function PsixoloqCard({
 
         <SocialLinks social={p.social} />
 
-        {!booking ? (
-          <button
-            type="button"
-            onClick={() => setBooking(true)}
-            className="mt-5 w-full rounded-full bg-[var(--deep)] py-2.5 text-[14px] font-semibold text-[var(--deep-ink)] transition-opacity hover:opacity-90 sm:w-auto sm:self-start sm:px-6"
+        <button
+          type="button"
+          onClick={() => setBooking(true)}
+          className="mt-5 w-full rounded-full bg-[var(--deep)] py-2.5 text-[14px] font-semibold text-[var(--deep-ink)] transition-opacity hover:opacity-90 sm:w-auto sm:self-start sm:px-6"
+        >
+          Seans ayır
+        </button>
+      </div>
+
+      {/* Bron modalı — ekranın mərkəzində, arxa fon bulanıq */}
+      {booking &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[120] flex items-center justify-center p-4 sm:p-6"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${p.name} — seans ayır`}
           >
-            Seans ayır
-          </button>
-        ) : (
-          <div className="mt-5 rounded-[14px] border border-[var(--line)] bg-[var(--tint)] p-4">
-            {/* Bron paneli — tarix, manual saat, mövzu */}
-            <div className="flex items-center justify-between">
-              <p className="text-[13px] font-bold uppercase tracking-wide text-[var(--muted)]">
-                Tarix seç
-              </p>
-              <button
-                type="button"
-                onClick={() => setBooking(false)}
-                aria-label="Bronu bağla"
-                className="flex h-7 w-7 items-center justify-center rounded-full text-[var(--muted)] transition-colors hover:bg-[var(--raised)] hover:text-[var(--ink)]"
-              >
-                <X className="size-4" aria-hidden="true" />
-              </button>
-            </div>
-            <div className="mt-2.5 flex flex-wrap gap-1.5">
-              {days.map((d) => (
-                <button
-                  key={d.key}
-                  type="button"
-                  className="filter"
-                  data-active={date === d.key}
-                  onClick={() => {
-                    setDate(d.key)
-                    setTime('')
-                  }}
-                >
-                  {d.wd} · {d.day}
-                </button>
-              ))}
-            </div>
-
-            <p className="mt-4 flex items-center gap-1.5 text-[13px] font-bold uppercase tracking-wide text-[var(--muted)]">
-              <Clock className="size-3.5" aria-hidden="true" />
-              Saat — istədiyin vaxtı yaz
-            </p>
-            {/* Manual saat: hər hansı dəqiqə (məs. 12:01) seçilə bilir */}
-            <input
-              type="time"
-              value={time}
-              onChange={(e) => setTime(e.target.value)}
-              aria-label="Seans saatı"
-              className="mt-2.5 w-full rounded-[12px] border border-[var(--line)] bg-[var(--bg)] px-3.5 py-2.5 text-sm outline-none transition-colors focus:border-[var(--accent)]"
+            {/* Bulanıq arxa fon — kliklə bağlanır */}
+            <div
+              className="pl-modal-backdrop absolute inset-0 bg-black/55 backdrop-blur-[10px]"
+              onClick={() => setBooking(false)}
+              aria-hidden="true"
             />
-            <p className="mt-1.5 text-[12.5px] text-[var(--muted)]">
-              Dəqiq dəqiqə yazıla bilər — məsələn 12:01. Seans ~{SESSION_DURATION_MIN} dəqiqədir.
-            </p>
 
-            {/* Məşğul saatlar */}
-            {date && busy.length > 0 && (
-              <div className="mt-3 rounded-[12px] border border-[var(--line)] bg-[var(--bg)] p-3">
-                <p className="text-[12px] font-bold uppercase tracking-wide text-[var(--muted)]">
-                  Bu gündə məşğul saatlar
+            {/* Mərkəzləşmiş panel */}
+            <div className="pl-modal-pop relative z-10 max-h-[88dvh] w-full max-w-[540px] overflow-y-auto overscroll-contain rounded-[20px] border border-[var(--line)] bg-[var(--bg)] shadow-2xl">
+              {/* Panel başlığı — portret, ad, qiymət, bağla */}
+              <div className="sticky top-0 z-10 flex items-center gap-3 border-b border-[var(--line)] bg-[var(--bg)]/95 px-5 py-4 backdrop-blur-sm">
+                <img
+                  src={p.photo}
+                  alt=""
+                  aria-hidden="true"
+                  className="size-11 shrink-0 rounded-full object-cover object-top"
+                />
+                <div className="min-w-0 flex-1">
+                  <h3 className="truncate text-[15.5px] font-semibold text-[var(--ink)]">{p.name}</h3>
+                  <p className="truncate text-[13px] text-[var(--muted)]">
+                    {p.role} · {p.price} ₼ / seans
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setBooking(false)}
+                  aria-label="Bronu bağla"
+                  className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--raised)] text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
+                >
+                  <X className="size-4" aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="p-5">
+                <p className="text-[13px] font-bold uppercase tracking-wide text-[var(--muted)]">
+                  Tarix seç
                 </p>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {busy.map((b) => (
-                    <span
-                      key={b}
-                      className="tag border-[var(--line-strong)] text-[var(--muted)] line-through decoration-[var(--alert)]/60"
-                      title="Bu vaxt doludur"
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {days.map((d) => (
+                    <button
+                      key={d.key}
+                      type="button"
+                      className="filter"
+                      data-active={date === d.key}
+                      onClick={() => {
+                        setDate(d.key)
+                        setTime('')
+                      }}
                     >
-                      {b}
-                    </span>
+                      {d.wd} · {d.day}
+                    </button>
                   ))}
                 </div>
-                <p className="mt-2 text-[12px] leading-relaxed text-[var(--muted)]">
-                  Bu saatlara ±{SESSION_DURATION_MIN} dəqiqə yaxın vaxt seçmək olmaz.
+
+                <p className="mt-4 flex items-center gap-1.5 text-[13px] font-bold uppercase tracking-wide text-[var(--muted)]">
+                  <Clock className="size-3.5" aria-hidden="true" />
+                  Saat — istədiyin vaxtı yaz
                 </p>
-              </div>
-            )}
+                {/* Manual saat: hər hansı dəqiqə (məs. 12:01) seçilə bilir */}
+                <input
+                  type="time"
+                  value={time}
+                  onChange={(e) => setTime(e.target.value)}
+                  aria-label="Seans saatı"
+                  className="mt-2.5 w-full rounded-[12px] border border-[var(--line)] bg-[var(--bg)] px-3.5 py-2.5 text-sm outline-none transition-colors focus:border-[var(--accent)]"
+                />
+                <p className="mt-1.5 text-[12.5px] text-[var(--muted)]">
+                  Dəqiq dəqiqə yazıla bilər — məsələn 12:01. Seans ~{SESSION_DURATION_MIN} dəqiqədir.
+                </p>
 
-            {/* Xəbərdarlıqlar */}
-            {date && validTime(time) && isPast && (
-              <p className="mt-3 flex items-start gap-2 rounded-[12px] bg-[var(--alert)]/10 p-3 text-[13px] font-semibold text-[var(--alert)]">
-                <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                Bu saat artıq keçib — gələcək vaxt seç (ən azı 30 dəq sonra).
-              </p>
-            )}
-            {date && validTime(time) && isBusy && (
-              <p className="mt-3 flex items-start gap-2 rounded-[12px] bg-[var(--alert)]/10 p-3 text-[13px] font-semibold text-[var(--alert)]">
-                <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                Bu vaxtda {p.name.split(' ')[0]}ın görüşu var — başqa saat seç.
-              </p>
-            )}
+                {/* Məşğul saatlar */}
+                {date && busy.length > 0 && (
+                  <div className="mt-3 rounded-[12px] border border-[var(--line)] bg-[var(--tint)] p-3">
+                    <p className="text-[12px] font-bold uppercase tracking-wide text-[var(--muted)]">
+                      Bu gündə məşğul saatlar
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {busy.map((b) => (
+                        <span
+                          key={b}
+                          className="tag border-[var(--line-strong)] text-[var(--muted)] line-through decoration-[var(--alert)]/60"
+                          title="Bu vaxt doludur"
+                        >
+                          {b}
+                        </span>
+                      ))}
+                    </div>
+                    <p className="mt-2 text-[12px] leading-relaxed text-[var(--muted)]">
+                      Bu saatlara ±{SESSION_DURATION_MIN} dəqiqə yaxın vaxt seçmək olmaz.
+                    </p>
+                  </div>
+                )}
 
-            <p className="mt-4 text-[13px] font-bold uppercase tracking-wide text-[var(--muted)]">
-              Mövzu
-            </p>
-            <div className="mt-2.5 flex flex-wrap gap-1.5">
-              {SESSION_TOPICS.map((t) => (
+                {/* Xəbərdarlıqlar */}
+                {date && validTime(time) && isPast && (
+                  <p className="mt-3 flex items-start gap-2 rounded-[12px] bg-[var(--alert)]/10 p-3 text-[13px] font-semibold text-[var(--alert)]">
+                    <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                    Bu saat artıq keçib — gələcək vaxt seç (ən azı 30 dəq sonra).
+                  </p>
+                )}
+                {date && validTime(time) && isBusy && (
+                  <p className="mt-3 flex items-start gap-2 rounded-[12px] bg-[var(--alert)]/10 p-3 text-[13px] font-semibold text-[var(--alert)]">
+                    <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                    Bu vaxtda {p.name.split(' ')[0]}ın görüşu var — başqa saat seç.
+                  </p>
+                )}
+
+                <p className="mt-4 text-[13px] font-bold uppercase tracking-wide text-[var(--muted)]">
+                  Mövzu
+                </p>
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {SESSION_TOPICS.map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      className="filter"
+                      data-active={topic === t}
+                      onClick={() => setTopic(t)}
+                    >
+                      {t}
+                    </button>
+                  ))}
+                </div>
+
                 <button
-                  key={t}
                   type="button"
-                  className="filter"
-                  data-active={topic === t}
-                  onClick={() => setTopic(t)}
+                  onClick={confirm}
+                  disabled={!canConfirm}
+                  className={cn(
+                    'mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full py-3 text-[14.5px] font-semibold transition-opacity',
+                    canConfirm
+                      ? 'bg-[var(--deep)] text-[var(--deep-ink)] hover:opacity-90'
+                      : 'cursor-not-allowed bg-[var(--raised)] text-[var(--muted)]'
+                  )}
                 >
-                  {t}
+                  <CalendarCheck className="size-4" aria-hidden="true" />
+                  {canConfirm ? `Təsdiqlə — ${p.price} ₼` : 'Tarix və saat seç'}
                 </button>
-              ))}
+              </div>
             </div>
-
-            <button
-              type="button"
-              onClick={confirm}
-              disabled={!canConfirm}
-              className={cn(
-                'mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full py-2.5 text-[14px] font-semibold transition-opacity',
-                canConfirm
-                  ? 'bg-[var(--deep)] text-[var(--deep-ink)] hover:opacity-90'
-                  : 'cursor-not-allowed bg-[var(--raised)] text-[var(--muted)]'
-              )}
-            >
-              <CalendarCheck className="size-4" aria-hidden="true" />
-              {canConfirm ? `Təsdiqlə — ${p.price} ₼` : 'Tarix və saat seç'}
-            </button>
-          </div>
+          </div>,
+          document.body
         )}
-      </div>
     </article>
   )
 }
