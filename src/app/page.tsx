@@ -31,7 +31,6 @@ const ZallarView = dynamic(() => import('@/components/prelife/views/zallar-view'
 const BugunkiMenuView = dynamic(() => import('@/components/prelife/views/bugunki-menu-view'), { loading: () => ViewSkeleton, ssr: false })
 const QidaPlanlariView = dynamic(() => import('@/components/prelife/views/qida-planlari-view'), { loading: () => ViewSkeleton, ssr: false })
 const ReseptlerView = dynamic(() => import('@/components/prelife/views/reseptler-view'), { loading: () => ViewSkeleton, ssr: false })
-const MarketlerView = dynamic(() => import('@/components/prelife/views/marketler-view'), { loading: () => ViewSkeleton, ssr: false })
 const MehsulZallariView = dynamic(() => import('@/components/prelife/views/mehsul-zallari-view'), { loading: () => ViewSkeleton, ssr: false })
 const DietoloqlarView = dynamic(() => import('@/components/prelife/views/dietoloqlar-view'), { loading: () => ViewSkeleton, ssr: false })
 const PsixoloqlarView = dynamic(() => import('@/components/prelife/views/psixoloqlar-view'), { loading: () => ViewSkeleton, ssr: false })
@@ -47,6 +46,7 @@ const KolleksiyalarView = dynamic(() => import('@/components/prelife/views/kolle
 const OxDaireleriView = dynamic(() => import('@/components/prelife/views/oxu-daireleri-view'), { loading: () => ViewSkeleton, ssr: false })
 const OxMekanlariView = dynamic(() => import('@/components/prelife/views/oxu-mekanlari-view'), { loading: () => ViewSkeleton, ssr: false })
 const AbunelikView = dynamic(() => import('@/components/prelife/views/abunelik-view'), { loading: () => ViewSkeleton, ssr: false })
+const SrsJurnaliView = dynamic(() => import('@/components/prelife/views/srs-jurnali-view'), { loading: () => ViewSkeleton, ssr: false })
 const AyarlarView = dynamic(() => import('@/components/prelife/views/ayarlar-view'), { loading: () => ViewSkeleton, ssr: false })
 
 /**
@@ -96,7 +96,6 @@ export default function Page() {
           {view === 'bugunki-menu' && <BugunkiMenuView />}
           {view === 'qida-planlari' && <QidaPlanlariView />}
           {view === 'reseptler' && <ReseptlerView />}
-          {view === 'marketler' && <MarketlerView />}
           {view === 'mehsul-zallari' && <MehsulZallariView />}
           {view === 'dietoloqlar' && <DietoloqlarView />}
           {view === 'psixoloqlar' && <PsixoloqlarView />}
@@ -112,6 +111,7 @@ export default function Page() {
           {view === 'oxu-daireleri' && <OxDaireleriView />}
           {view === 'oxu-mekanlari' && <OxMekanlariView />}
           {view === 'abunelik' && <AbunelikView />}
+          {view === 'srs-jurnali' && <SrsJurnaliView />}
           {view === 'ayarlar' && <AyarlarView />}
           <MainFooter />
         </main>

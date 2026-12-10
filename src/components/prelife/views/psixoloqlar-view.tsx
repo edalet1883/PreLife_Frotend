@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { CalendarCheck, Clock, Search, Star, TriangleAlert, X } from 'lucide-react'
 import { ViewHeader, SectionHead, TipNote } from '@/components/prelife/view-shell'
 import { SocialLinks } from '@/components/prelife/social-links'
+import { InitialsAvatar } from '@/components/prelife/initials-avatar'
 import {
   PSIXOLOQLAR, SESSION_DURATION_MIN, SESSION_TOPICS, takenTimesFor, type Psixoloq,
 } from '@/lib/data'
@@ -112,38 +113,30 @@ function PsixoloqCard({
 
   return (
     <article className="pl-card flex flex-col p-0">
-      {/* Portret şəkli */}
-      <div className="relative aspect-[4/3] overflow-hidden rounded-t-[var(--r-lg)] bg-[var(--deep)]">
-        <img
-          src={p.photo}
-          alt={`${p.name} — ${p.role}`}
-          loading="lazy"
-          decoding="async"
-          className="h-full w-full object-cover object-top"
-        />
-        <div
-          className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/45 to-transparent"
-          aria-hidden="true"
-        />
-        <div className="absolute bottom-2.5 left-3 flex items-center gap-2">
-          <span className="rounded-full bg-black/55 px-2.5 py-1 text-[13px] font-bold text-white backdrop-blur-sm">
+      {/* Başlıq zolağı — baş hərfləri avatarı, qiymət və reyting */}
+      <div className="flex items-center gap-3 border-b border-[var(--line)] bg-[var(--tint)] px-5 py-4">
+        <InitialsAvatar name={p.name} size="lg" />
+        <div className="min-w-0 flex-1">
+          <h3 className="truncate text-[16.5px] font-semibold text-[var(--ink)]">{p.name}</h3>
+          <p className="truncate text-[13.5px] text-[var(--muted)]">{p.role}</p>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <span className="rounded-full bg-[var(--deep)] px-2.5 py-1 text-[13px] font-bold text-[var(--deep-ink)]">
             {p.price} ₼
           </span>
-          <span className="flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-[13px] font-semibold text-white backdrop-blur-sm">
+          <span className="flex items-center gap-1 rounded-full bg-[var(--bg)] px-2.5 py-1 text-[13px] font-semibold text-[var(--muted)]">
             <Star className="size-3 fill-[var(--accent)] text-[var(--accent)]" aria-hidden="true" />
             {p.rating.toFixed(1)}
           </span>
         </div>
-        {hasSession && (
-          <span className="absolute right-3 top-3 rounded-full bg-[var(--accent)] px-2.5 py-1 text-[12px] font-bold text-[var(--accent-ink)]">
-            Seansın var
-          </span>
-        )}
       </div>
 
       <div className="flex flex-1 flex-col p-5">
-        <h3 className="text-[16.5px] font-semibold text-[var(--ink)]">{p.name}</h3>
-        <p className="mt-0.5 text-[13.5px] text-[var(--muted)]">{p.role}</p>
+        {hasSession && (
+          <span className="mb-3 inline-flex self-start rounded-full bg-[var(--accent)] px-2.5 py-1 text-[12px] font-bold text-[var(--accent-ink)]">
+            Seansın var
+          </span>
+        )}
 
         <div className="mt-3 flex flex-wrap gap-1.5">
           {p.tags.map((t) => (

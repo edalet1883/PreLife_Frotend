@@ -254,6 +254,17 @@
   color: #dca896;
   background-color: rgba(220, 168, 150, 0.13);
 }
+.pl-tone-srs {
+  color: #8a4d10;
+  background-color: rgba(160, 92, 24, 0.13);
+}
+.pl-tone-srs[data-on='true'] {
+  background-color: rgba(160, 92, 24, 0.22);
+}
+.dark .pl-tone-srs {
+  color: #ff8a63;
+  background-color: rgba(238, 106, 65, 0.13);
+}
 
 @layer base {
   * {

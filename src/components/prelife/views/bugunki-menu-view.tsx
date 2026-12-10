@@ -2,21 +2,14 @@
 
 import { useMemo, useState } from 'react'
 import {
-  Check, ChevronRight, Circle, CircleCheck, Clock, Droplets, Flame, Star, Timer,
+  Check, ChevronRight, Circle, CircleCheck, Clock, Droplets, Flame, Timer,
 } from 'lucide-react'
 import { ViewHeader, SectionHead, TipNote } from '@/components/prelife/view-shell'
 import { useToast } from '@/hooks/use-toast'
 import { ACTIVE_MEAL_PLAN, MEAL_WINDOWS, RECIPES } from '@/lib/data'
 import { usePreLife, type ViewId } from '@/lib/store'
-import { cn } from '@/lib/utils'
 
 const TOTAL_KCAL = ACTIVE_MEAL_PLAN.meals.reduce((s, m) => s + m.kcal, 0) // 1840
-
-const MOOD_ROWS: { key: 'mood' | 'energy' | 'sleep'; label: string }[] = [
-  { key: 'mood', label: 'Əhval' },
-  { key: 'energy', label: 'Enerji' },
-  { key: 'sleep', label: 'Yuxu' },
-]
 
 /** Saata görə aktiv pəncərə (23:00–05:00 gecəyə sarı qatlanır) */
 function currentWindowKey(hour: number): string {
@@ -43,8 +36,6 @@ export default function BugunkiMenuView() {
   const addWater = usePreLife((s) => s.addWater)
   const eaten = usePreLife((s) => s.eaten)
   const toggleMeal = usePreLife((s) => s.toggleMeal)
-  const mood = usePreLife((s) => s.mood)
-  const setMood = usePreLife((s) => s.setMood)
   const dailyNote = usePreLife((s) => s.dailyNote)
   const setDailyNote = usePreLife((s) => s.setDailyNote)
   const setView = usePreLife((s) => s.setView)
@@ -66,7 +57,7 @@ export default function BugunkiMenuView() {
       <ViewHeader
         eyebrow="PreLife Diet · Bugünkü dövrə"
         title="Bugünkü Menyu"
-        sub="Saatına görə aktiv pəncərə — su, əhval, gündəlik bir yerdə"
+        sub="Saatına görə aktiv pəncərə — su və gündəlik qeyd bir yerdə"
       />
 
       {/* ==== Saata görə pəncərə ==== */}
@@ -264,47 +255,15 @@ export default function BugunkiMenuView() {
         </div>
       )}
 
-      {/* ==== Əhvalını izlə ==== */}
-      <SectionHead eyebrow="Əhvalını izlə" title="Əhval, enerji və yuxu — gündəlik şkalada" />
+      {/* ==== Gündəlik qeyd ==== */}
+      <SectionHead eyebrow="Qeyd et" title="Bu günün qida jurnalı" />
 
-      <div className={cn('grid gap-3 sm:grid-cols-3')}>
-        {MOOD_ROWS.map((row) => {
-          const val = mood[row.key]
-          return (
-            <div key={row.key} className="flex flex-col gap-2">
-              <p className="text-[13px] font-semibold text-[var(--muted)]">{row.label}</p>
-              <div className="flex items-center gap-1">
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <button
-                    key={n}
-                    type="button"
-                    aria-label={`${row.label}: ${n} ulduz`}
-                    onClick={() => setMood(row.key, val === n ? 0 : n)}
-                    className="rounded-full p-0.5 transition-transform hover:scale-110"
-                  >
-                    <Star
-                      className={`h-6 w-6 ${
-                        n <= val
-                          ? 'fill-[var(--accent)] text-[var(--accent)]'
-                          : 'text-[var(--muted)]'
-                      }`}
-                      aria-hidden="true"
-                    />
-                  </button>
-                ))}
-              </div>
-            </div>
-          )
-        })}
-      </div>
-
-      {/* Gündəlik qeyd */}
-      <div className="mt-4 flex flex-col items-start gap-3">
+      <div className="flex flex-col items-start gap-3">
         <textarea
           value={dailyNote}
           onChange={(e) => setDailyNote(e.target.value)}
-          placeholder="Bu gün necə oldun? Qeydini yaz..."
-          aria-label="Gündəlik qeyd"
+          placeholder="Nə yedin, nə fərq etdin? Aclı, enerji, dad baxımından qeydini yaz..."
+          aria-label="Gündəlik qida qeydi"
           className="min-h-[90px] w-full rounded-[14px] border border-[var(--line-strong)] bg-[var(--bg)] p-3.5 text-sm outline-none transition-colors placeholder:text-[var(--muted)] focus:border-[var(--accent)]"
         />
         <button

@@ -12,7 +12,6 @@ export type ViewId =
   | 'bugunki-menu'
   | 'qida-planlari'
   | 'reseptler'
-  | 'marketler'
   | 'mehsul-zallari'
   | 'dietoloqlar'
   | 'psixoloqlar'
@@ -28,6 +27,7 @@ export type ViewId =
   | 'oxu-daireleri'
   | 'oxu-mekanlari'
   | 'abunelik'
+  | 'srs-jurnali'
   | 'ayarlar'
 
 /** Tarix açarı — yyyy-mm-dd (yerli vaxt) */
@@ -77,6 +77,18 @@ export interface SessionEntry {
   note?: string
 }
 
+/** SRS Jurnalı — satış qeydi */
+export interface SrsSaleEntry {
+  id: string
+  date: string
+  product: string
+  customer: string
+  amount: number
+  channel: string
+  status: 'ödənilib' | 'gözləyir'
+  note?: string
+}
+
 interface PreLifeState {
   // Görünüş
   view: ViewId
@@ -97,9 +109,6 @@ interface PreLifeState {
   // Yeyilən yeməklər
   eaten: Record<string, boolean>
   toggleMeal: (i: number) => void
-  // Əhval / enerji / yuxu (bugünkü sürətli widget — moodLog ilə sinxron)
-  mood: { mood: number; energy: number; sleep: number }
-  setMood: (k: 'mood' | 'energy' | 'sleep', v: number) => void
   // Əhval tarixçəsi: { "2026-12-01": { mood, energy, sleep, note } }
   moodLog: Record<string, MoodDay>
   setMoodDay: (date: string, v: Partial<MoodDay>) => void
@@ -119,6 +128,13 @@ interface PreLifeState {
   // Gündəlik qeyd (bugünkü menyu)
   dailyNote: string
   setDailyNote: (s: string) => void
+  // Çəki hədəfi (kq) — İnkişaf statistikasında yaşıl/qırmızı istiqamət üçün
+  weightGoal: number | null
+  setWeightGoal: (v: number | null) => void
+  // SRS Jurnalı — satış qeydləri
+  srsSales: SrsSaleEntry[]
+  addSrsSale: (s: SrsSaleEntry) => void
+  deleteSrsSale: (id: string) => void
   // Səbətlər (hər mağaza üçün)
   carts: Record<string, number>
   addToCart: (shop: string) => void
@@ -147,6 +163,8 @@ interface PersistShape {
   sessions?: SessionEntry[]
   exStats?: Record<string, number>
   breathSessions?: number
+  weightGoal?: number | null
+  srsSales?: SrsSaleEntry[]
 }
 
 function loadLS(): PersistShape {
@@ -169,6 +187,8 @@ function saveLS(s: PreLifeState) {
     sessions: s.sessions,
     exStats: s.exStats,
     breathSessions: s.breathSessions,
+    weightGoal: s.weightGoal,
+    srsSales: s.srsSales,
   }
   window.localStorage.setItem(LS_KEY, JSON.stringify(data))
 }
@@ -202,27 +222,11 @@ export const usePreLife = create<PreLifeState>((set, get) => ({
   addWater: () => set({ water: Math.min(2500, get().water + 250) }),
   eaten: {},
   toggleMeal: (i) => set({ eaten: { ...get().eaten, [String(i)]: !get().eaten[String(i)] } }),
-  mood: { mood: 0, energy: 0, sleep: 0 },
-  // Sürətli widget (Bugünkü menyu) — həm də moodLog-a yazır: tək mənbə
-  setMood: (k, v) => {
-    const mood = { ...get().mood, [k]: v }
-    const today = dateKey()
-    const day = get().moodLog[today] ?? { mood: 0, energy: 0, sleep: 0 }
-    const merged: MoodDay = { ...day, [k]: v }
-    set({ mood, moodLog: { ...get().moodLog, [today]: merged } })
-    saveLS(get())
-  },
   moodLog: {},
   setMoodDay: (date, v) => {
     const day = get().moodLog[date] ?? { mood: 0, energy: 0, sleep: 0 }
     const merged: MoodDay = { ...day, ...v }
-    const moodLog = { ...get().moodLog, [date]: merged }
-    // Bu gün redaktə olunursa sürətli widgetı da sinxronlaşdır
-    const patch: Partial<PreLifeState> = { moodLog }
-    if (date === dateKey()) {
-      patch.mood = { mood: merged.mood, energy: merged.energy, sleep: merged.sleep }
-    }
-    set(patch)
+    set({ moodLog: { ...get().moodLog, [date]: merged } })
     saveLS(get())
   },
   journal: [],
@@ -259,6 +263,20 @@ export const usePreLife = create<PreLifeState>((set, get) => ({
   },
   dailyNote: '',
   setDailyNote: (dailyNote) => set({ dailyNote }),
+  weightGoal: null,
+  setWeightGoal: (weightGoal) => {
+    set({ weightGoal })
+    saveLS(get())
+  },
+  srsSales: [],
+  addSrsSale: (s) => {
+    set({ srsSales: [s, ...get().srsSales] })
+    saveLS(get())
+  },
+  deleteSrsSale: (id) => {
+    set({ srsSales: get().srsSales.filter((x) => x.id !== id) })
+    saveLS(get())
+  },
   carts: {},
   addToCart: (shop) => set({ carts: { ...get().carts, [shop]: (get().carts[shop] || 0) + 1 } }),
   breathSessions: 0,
@@ -290,8 +308,6 @@ export const usePreLife = create<PreLifeState>((set, get) => ({
 export function hydrateStore() {
   if (typeof window === 'undefined') return
   const d = loadLS()
-  const today = dateKey()
-  const todayMood = d.moodLog?.[today]
   usePreLife.setState({
     dark: d.dark ?? false,
     noAnim: d.noAnim ?? false,
@@ -302,9 +318,8 @@ export function hydrateStore() {
     sessions: d.sessions ?? [],
     exStats: d.exStats ?? {},
     breathSessions: d.breathSessions ?? 0,
-    mood: todayMood
-      ? { mood: todayMood.mood, energy: todayMood.energy, sleep: todayMood.sleep }
-      : { mood: 0, energy: 0, sleep: 0 },
+    weightGoal: d.weightGoal ?? null,
+    srsSales: d.srsSales ?? [],
   })
   document.documentElement.classList.toggle('dark', d.dark ?? false)
   document.documentElement.classList.toggle('pl-no-anim', d.noAnim ?? false)

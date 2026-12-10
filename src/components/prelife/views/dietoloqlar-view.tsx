@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { CalendarCheck, Ruler, Search, Star } from 'lucide-react'
 import { ViewHeader, SectionHead, TipNote } from '@/components/prelife/view-shell'
 import { SocialLinks } from '@/components/prelife/social-links'
+import { InitialsAvatar } from '@/components/prelife/initials-avatar'
 import { useToast } from '@/hooks/use-toast'
 import { DIETITIANS, type Dietitian } from '@/lib/data'
 import { cn } from '@/lib/utils'
@@ -64,25 +65,22 @@ const PROTEIN_TABLE: [string, string][] = [
   ['1.8–2.2 q/kq', 'Bol proteinli — güc, kütlə, arıqlama'],
 ]
 
-/** Ölçü təlimatı — şəkil sağda, məlumat solda */
-const MEASURE_GUIDE: { part: string; how: string; why: string; image: string }[] = [
+/** Ölçü təlimatı — məlumat kartları */
+const MEASURE_GUIDE: { part: string; how: string; why: string }[] = [
   {
     part: 'Bel çevrəsi',
     how: 'Göbəyin bir az üstündə, bellin ən dar yerindən — nəfəs verib, lenti bədənə yumşaq toxunduraraq. Lent paralel olsun, öndə-arkada eyni hündürlükdə.',
     why: 'Qarın (viseral) yağının ən sadə göstəricisidir — ürək-metabolik riski birbaşa əks etdirir. Hər ay eyni vaxtda ölç.',
-    image: '/images/olcu/bel.jpg',
   },
   {
     part: 'Çanaq çevrəsi',
     how: 'Kalça sümüklərinin ən enli yerindən — ayaqlar birlikdə, bədən ağırlığı iki ayaqda, lenti sıxmadan (yalnız qadınlar).',
     why: 'Bel/çanaq nisbəti üçün lazımdır — 0.80-dən aşağı sağlam diapazon sayılır.',
-    image: '/images/olcu/canaq.jpg',
   },
   {
     part: 'Çiyin çevrəsi',
     how: 'İki deltoid əzələsinin ən enli nöqtəsindən — qollar yanlarda sərbəst, döş büstü düz, lenti arxada bir köməkçi saxlayır.',
     why: 'V-forma nisbətinin (çiyin/bel) əsasıdır — ideal ~1.6. Kütlə dövründə irəliləyişi ən yaxşı əks etdirən ölçüdür.',
-    image: '/images/olcu/ciyin.jpg',
   },
 ]
 
@@ -112,30 +110,24 @@ function Field({
   )
 }
 
-/** Dietoloq kartı — psixoloq kartları qədər dolğun: şəkil, reyting, haqqında, metodlar */
+/** Dietoloq kartı — psixoloq kartları qədər dolğun: baş hərfləri avatarı, reyting, haqqında, metodlar */
 function DietoloqCard({ d }: { d: Dietitian }) {
   const { toast } = useToast()
 
   return (
     <article className="pl-card flex flex-col p-0">
-      {/* Portret şəkli */}
-      <div className="relative aspect-[4/3] overflow-hidden rounded-t-[var(--r-lg)] bg-[var(--deep)]">
-        <img
-          src={d.photo}
-          alt={`${d.name} — ${d.role}`}
-          loading="lazy"
-          decoding="async"
-          className="h-full w-full object-cover object-top"
-        />
-        <div
-          className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/45 to-transparent"
-          aria-hidden="true"
-        />
-        <div className="absolute bottom-2.5 left-3 flex items-center gap-2">
-          <span className="rounded-full bg-black/55 px-2.5 py-1 text-[13px] font-bold text-white backdrop-blur-sm">
+      {/* Başlıq zolağı — baş hərfləri avatarı, qiymət və reyting */}
+      <div className="flex items-center gap-3 border-b border-[var(--line)] bg-[var(--tint)] px-5 py-4">
+        <InitialsAvatar name={d.name} size="lg" />
+        <div className="min-w-0 flex-1">
+          <h3 className="truncate text-[16.5px] font-semibold text-[var(--ink)]">{d.name}</h3>
+          <p className="truncate text-[13.5px] text-[var(--muted)]">{d.role}</p>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <span className="rounded-full bg-[var(--deep)] px-2.5 py-1 text-[13px] font-bold text-[var(--deep-ink)]">
             {d.price} ₼
           </span>
-          <span className="flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-[13px] font-semibold text-white backdrop-blur-sm">
+          <span className="flex items-center gap-1 rounded-full bg-[var(--bg)] px-2.5 py-1 text-[13px] font-semibold text-[var(--muted)]">
             <Star className="size-3 fill-[var(--accent)] text-[var(--accent)]" aria-hidden="true" />
             {d.rating.toFixed(1)}
           </span>
@@ -143,9 +135,6 @@ function DietoloqCard({ d }: { d: Dietitian }) {
       </div>
 
       <div className="flex flex-1 flex-col p-5">
-        <h3 className="text-[16.5px] font-semibold text-[var(--ink)]">{d.name}</h3>
-        <p className="mt-0.5 text-[13.5px] text-[var(--muted)]">{d.role}</p>
-
         <div className="mt-3 flex flex-wrap gap-1.5">
           {d.tags.map((t) => (
             <span key={t} className="tag">
@@ -335,28 +324,17 @@ export default function DietoloqlarView() {
 
       <TipNote>İdman edənlər üçün 1.8 q/kq norması — Bol proteinli planlarına uyğundur.</TipNote>
 
-      {/* Ölçü təlimatı — şəkil sağda, məlumat solda */}
+      {/* Ölçü təlimatı */}
       <SectionHead eyebrow="Lentə ilə düzgün ölçü" title="Bədən hissələri — haradan ölçülür" />
       <div className="flex flex-col gap-4">
         {MEASURE_GUIDE.map((g) => (
-          <article key={g.part} className="pl-card overflow-hidden p-0 sm:flex sm:flex-row-reverse">
-            <div className="h-48 shrink-0 sm:h-auto sm:w-80">
-              <img
-                src={g.image}
-                alt={`${g.part} — lentə ilə ölçü`}
-                loading="lazy"
-                decoding="async"
-                className="h-full w-full object-cover"
-              />
-            </div>
-            <div className="min-w-0 flex-1 p-5 sm:p-6">
-              <p className="text-[17px] font-semibold text-[var(--ink)]">{g.part}</p>
-              <p className="mt-2 text-[15px] leading-relaxed text-[var(--ink)]">{g.how}</p>
-              <p className="mt-3 rounded-[12px] bg-[var(--tint)] p-3 text-[14px] leading-relaxed text-[var(--muted)]">
-                <span className="font-semibold text-[var(--accent-text)]">Nə üçün: </span>
-                {g.why}
-              </p>
-            </div>
+          <article key={g.part} className="pl-card p-5 sm:p-6">
+            <p className="text-[17px] font-semibold text-[var(--ink)]">{g.part}</p>
+            <p className="mt-2 text-[15px] leading-relaxed text-[var(--ink)]">{g.how}</p>
+            <p className="mt-3 rounded-[12px] bg-[var(--tint)] p-3 text-[14px] leading-relaxed text-[var(--muted)]">
+              <span className="font-semibold text-[var(--accent-text)]">Nə üçün: </span>
+              {g.why}
+            </p>
           </article>
         ))}
       </div>

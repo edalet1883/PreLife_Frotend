@@ -1,11 +1,9 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Beef, ChevronRight, Droplets, Milk, Nut, Search, Sparkles, Wheat } from 'lucide-react'
+import { Beef, Droplets, Milk, Nut, Search, Sparkles, Wheat } from 'lucide-react'
 import { ViewHeader, SectionHead, TipNote } from '@/components/prelife/view-shell'
 import { HALL_GOALS, PRODUCT_HALLS, type HallProduct, type ProductHall } from '@/lib/data'
-import { usePreLife, type ViewId } from '@/lib/store'
-import { cn } from '@/lib/utils'
 
 /** Zal ikonları — kart başlığının yanında */
 const HALL_ICONS: Record<string, React.ReactNode> = {
@@ -45,54 +43,39 @@ function ProductRow({ p }: { p: HallProduct }) {
   )
 }
 
-/** Bir zal — şəkil sağda, məlumat və məhsullar solda */
+/** Bir zal/kateqoriya — ikonlu başlıq, məlumat və məhsullar */
 function HallCard({ hall, products }: { hall: ProductHall; products: HallProduct[] }) {
   return (
-    <article id={`zal-${hall.id}`} className="pl-card overflow-hidden p-0 sm:flex sm:flex-row-reverse">
-      {/* Şəkil — sağ tərəfdə */}
-      <div className="relative h-56 shrink-0 sm:h-auto sm:min-h-[280px] sm:w-80 lg:w-96">
-        <img
-          src={hall.image}
-          alt={`${hall.name} — market bölməsi`}
-          loading="lazy"
-          decoding="async"
-          className="absolute inset-0 h-full w-full object-cover"
-        />
-        <span className="absolute bottom-2.5 left-2.5 rounded-full bg-black/55 px-2.5 py-1 text-[12.5px] font-semibold text-white backdrop-blur-sm">
+    <article id={`zal-${hall.id}`} className="pl-card p-5 sm:p-6">
+      <div className="flex items-center gap-3">
+        <span
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--tint)] text-[var(--accent-text)]"
+          aria-hidden="true"
+        >
+          {HALL_ICONS[hall.id] ?? <Sparkles className="size-5" aria-hidden="true" />}
+        </span>
+        <div className="min-w-0 flex-1">
+          <h3 className="text-[18px] font-semibold tracking-tight text-[var(--ink)]">
+            {hall.name}
+          </h3>
+          <p className="mt-0.5 text-[13px] text-[var(--muted)]">{hall.where}</p>
+        </div>
+        <span className="shrink-0 rounded-full bg-[var(--tint)] px-2.5 py-1 text-[12.5px] font-semibold text-[var(--accent-text)]">
           {products.length} məhsul
         </span>
       </div>
+      <p className="mt-3 text-[15px] leading-relaxed text-[var(--muted)]">{hall.desc}</p>
 
-      {/* Məlumat — sol tərəfdə */}
-      <div className="min-w-0 flex-1 p-5 sm:p-6">
-        <div className="flex items-center gap-3">
-          <span
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--tint)] text-[var(--accent-text)]"
-            aria-hidden="true"
-          >
-            {HALL_ICONS[hall.id] ?? <Sparkles className="size-5" aria-hidden="true" />}
-          </span>
-          <div className="min-w-0">
-            <h3 className="text-[18px] font-semibold tracking-tight text-[var(--ink)]">
-              {hall.name}
-            </h3>
-            <p className="mt-0.5 text-[13px] text-[var(--muted)]">{hall.where}</p>
-          </div>
-        </div>
-        <p className="mt-3 text-[15px] leading-relaxed text-[var(--muted)]">{hall.desc}</p>
-
-        <div className="mt-4 flex flex-col gap-2.5">
-          {products.map((p) => (
-            <ProductRow key={p.name} p={p} />
-          ))}
-        </div>
+      <div className="mt-4 flex flex-col gap-2.5">
+        {products.map((p) => (
+          <ProductRow key={p.name} p={p} />
+        ))}
       </div>
     </article>
   )
 }
 
 export default function MehsulZallariView() {
-  const setView = usePreLife((s) => s.setView)
   const [q, setQ] = useState('')
   const [goal, setGoal] = useState<string | null>(null)
 
@@ -117,9 +100,9 @@ export default function MehsulZallariView() {
   return (
     <div>
       <ViewHeader
-        eyebrow="PreLife Diet · Marketi gəz"
-        title="Məhsul zalları"
-        sub="Marketdəki hər zalı evdən gəz — məhsulların kaloriyası, makroları və seçim məsləhətləri"
+        eyebrow="PreLife Diet · Məhsullar"
+        title="Məhsullar"
+        sub="Marketdəki hər bölməni evdən gəz — məhsulların kaloriyası, makroları və seçim məsləhətləri"
       />
 
       {/* Axtarış + məqsəd filtri */}
@@ -188,24 +171,6 @@ export default function MehsulZallariView() {
         Rəqəmlər 100 qram üçün təxmini dəyərlərdir — markaya görə 5–10% fərqlənə bilər.
         Etiketi hər zaman tərkibə görə yoxla.
       </TipNote>
-
-      {/* Marketlərlə əlaqələndirmə */}
-      <div className={cn('pl-card mt-4 flex flex-wrap items-center justify-between gap-3 p-5')}>
-        <div className="min-w-0">
-          <p className="text-[16px] font-semibold">Siyahını hazırladın?</p>
-          <p className="mt-1 text-[14px] leading-relaxed text-[var(--muted)]">
-            Tərəfdaş marketlərin ünvanı, iş saatları və qiymət səviyyəsi bir klikdə.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setView('marketler' as ViewId)}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[var(--deep)] px-5 py-2.5 text-[14px] font-semibold text-[var(--deep-ink)] transition-opacity hover:opacity-90"
-        >
-          Marketlərə bax
-          <ChevronRight className="size-4" aria-hidden="true" />
-        </button>
-      </div>
     </div>
   )
 }

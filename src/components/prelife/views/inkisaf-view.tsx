@@ -13,13 +13,14 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { Trash2 } from 'lucide-react'
+import { Scale, Trash2 } from 'lucide-react'
 import { ViewHeader, TipNote } from '@/components/prelife/view-shell'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useToast } from '@/hooks/use-toast'
 import { useMounted } from '@/hooks/use-mounted'
+import { usePreLife } from '@/lib/store'
 import {
   buildPlaceholderLogs,
   recentDates,
@@ -169,6 +170,127 @@ function LogForm({
   )
 }
 
+/** Hədəfə doğru irəliləyiş kartı — hədəf qoyulanda görünür.
+ *  Yaşıl = hədəfə yaxınlaşır, qırmızı = uzaqlaşır. */
+function GoalCard({
+  firstW,
+  lastW,
+}: {
+  firstW: number | null
+  lastW: number | null
+}) {
+  const { toast } = useToast()
+  const weightGoal = usePreLife((s) => s.weightGoal)
+  const setWeightGoal = usePreLife((s) => s.setWeightGoal)
+  const [val, setVal] = useState(weightGoal != null ? String(weightGoal) : '')
+
+  const save = (e: React.FormEvent) => {
+    e.preventDefault()
+    const n = Number(val.replace(',', '.'))
+    if (!Number.isFinite(n) || n <= 0) {
+      toast({ title: 'Hədəfi yoxla', description: 'Müsbət bir çəki dəyəri yaz — məsələn 72' })
+      return
+    }
+    setWeightGoal(Math.round(n * 10) / 10)
+    toast({ title: 'Çəki hədəfi yadda saxlanıldı', description: `${Math.round(n * 10) / 10} kq — statistika artıq hədəfə görə rənglənir` })
+  }
+
+  const clear = () => {
+    setWeightGoal(null)
+    setVal('')
+    toast({ title: 'Çəki hədəfi silindi' })
+  }
+
+  // Hədəfə status (yalnız hər iki çəki varsa)
+  const dist0 = firstW != null && weightGoal != null ? Math.abs(firstW - weightGoal) : null
+  const dist1 = lastW != null && weightGoal != null ? Math.abs(lastW - weightGoal) : null
+  const approaching = dist0 != null && dist1 != null ? dist1 < dist0 : null
+  const atGoal = lastW != null && weightGoal != null && Math.abs(lastW - weightGoal) < 0.05
+
+  const remaining = lastW != null && weightGoal != null ? Math.abs(lastW - weightGoal) : null
+  const progress =
+    dist0 != null && remaining != null
+      ? dist0 < 0.05
+        ? (atGoal ? 100 : 0)
+        : Math.max(0, Math.min(100, (1 - remaining / dist0) * 100))
+      : null
+
+  const trendColor = approaching == null ? 'text-[var(--muted)]' : approaching ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'
+  const barColor = approaching == null ? 'var(--accent)' : approaching ? '#059669' : '#dc2626'
+
+  return (
+    <div className="mt-4 rounded-[16px] border border-[var(--line)] bg-[var(--tint)] p-4">
+      <div className="flex items-center gap-2">
+        <Scale className="size-4 text-[var(--accent-text)]" aria-hidden="true" />
+        <p className="text-[15px] font-semibold">Çəki hədəfi</p>
+      </div>
+
+      {weightGoal == null ? (
+        <form className="mt-3" onSubmit={save}>
+          <Label htmlFor="weight-goal" className="text-[11.5px] font-bold uppercase tracking-wide text-[var(--muted)]">
+            Hədəf çəki (kq)
+          </Label>
+          <div className="mt-1.5 flex gap-2">
+            <Input
+              id="weight-goal"
+              type="number"
+              step="0.1"
+              min="0"
+              inputMode="decimal"
+              placeholder="72"
+              value={val}
+              onChange={(e) => setVal(e.target.value)}
+              className="max-w-[140px]"
+            />
+            <Button type="submit" className="rounded-[var(--r-md)] font-semibold">
+              Hədəf qoy
+            </Button>
+          </div>
+          <p className="mt-2 text-[12.5px] leading-relaxed text-[var(--muted)]">
+            Hədəf qoyduqdan sonra çəki dəyişimi hədəfə yaxınlaşanda yaşıl, uzaqlaşanda qırmızı rəngdə göstərilir.
+          </p>
+        </form>
+      ) : (
+        <div className="mt-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <p className="text-[14px]">
+              Hədəf: <span className="text-[16px] font-bold text-[var(--accent-text)]">{weightGoal.toFixed(1)} kq</span>
+            </p>
+            <button
+              type="button"
+              onClick={clear}
+              className="flex items-center gap-1 rounded-full border border-[var(--line-strong)] px-2.5 py-1 text-[12px] font-semibold text-[var(--muted)] transition-colors hover:border-[var(--alert)] hover:text-[var(--alert)]"
+            >
+              <Trash2 className="size-3" aria-hidden="true" />
+              Sil
+            </button>
+          </div>
+
+          {remaining != null && (
+            <>
+              <div className="mt-2.5 flex items-baseline justify-between gap-2">
+                <p className="text-[13px] text-[var(--muted)]">
+                  {atGoal ? 'Hədəfə çatdın!' : `Hədəfə qalıq: ${remaining.toFixed(1)} kq`}
+                </p>
+                <p className={cn('text-[13px] font-bold', trendColor)}>
+                  {approaching == null ? '—' : approaching ? 'yaxınlaşır' : 'uzaqlaşır'}
+                </p>
+              </div>
+              <div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--bg)]">
+                <div
+                  className="h-full rounded-full transition-all duration-500"
+                  style={{ width: `${progress ?? 0}%`, backgroundColor: barColor }}
+                />
+              </div>
+              <p className="mt-1.5 text-[12px] text-[var(--muted)]">{Math.round(progress ?? 0)}% tamamlandı</p>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
 export default function InkisafView() {
   const { toast } = useToast()
   const mounted = useMounted()
@@ -221,18 +343,39 @@ export default function InkisafView() {
   const totalCardio = inRange.reduce((a, l) => a + (l.cardioMin ?? 0), 0)
 
   const diffText = diffW != null ? `${diffW > 0 ? '+' : ''}${diffW.toFixed(1)} kq` : '—'
+
+  // --- Çəki hədəfinə görə rəng: yaxınlaşır → yaşıl, uzaqlaşır → qırmızı ---
+  const weightGoal = usePreLife((s) => s.weightGoal)
+  const dist0 = firstW != null && weightGoal != null ? Math.abs(firstW - weightGoal) : null
+  const dist1 = lastW != null && weightGoal != null ? Math.abs(lastW - weightGoal) : null
+  const approaching = dist0 != null && dist1 != null ? dist1 < dist0 : null
   const diffColor =
-    diffW == null || diffW === 0
+    weightGoal == null || approaching == null || (diffW != null && diffW === 0)
       ? 'text-[var(--accent-text)]'
-      : diffW < 0
-        ? 'text-[#5B6947]'
-        : 'text-[var(--alert)]'
+      : approaching
+        ? 'text-emerald-600 dark:text-emerald-400'
+        : 'text-red-600 dark:text-red-400'
+  // Qrafikdəki çəki xətti də eyni istiqamətdə rənglənir
+  const weightLineStroke =
+    weightGoal == null || approaching == null
+      ? 'var(--accent)'
+      : approaching
+        ? '#059669'
+        : '#dc2626'
 
   let weightClause: string
   if (firstW != null && lastW != null) {
     const dir = diffW != null && diffW < 0 ? 'ərib' : 'qalxıb'
     const sign = diffW != null && diffW > 0 ? '+' : ''
-    weightClause = `çəki ${firstW.toFixed(1)} kq-dan ${lastW.toFixed(1)} kq-a ${dir} (${sign}${(diffW ?? 0).toFixed(1)} kq)`
+    const goalClause =
+      weightGoal != null
+        ? approaching
+          ? ` — hədəfə (${weightGoal.toFixed(1)} kq) yaxınlaşırsan`
+          : approaching === false
+            ? ` — hədəfdən (${weightGoal.toFixed(1)} kq) uzaqlaşırsan`
+            : ''
+        : ''
+    weightClause = `çəki ${firstW.toFixed(1)} kq-dan ${lastW.toFixed(1)} kq-a ${dir} (${sign}${(diffW ?? 0).toFixed(1)} kq)${goalClause}`
   } else if (firstW != null) {
     weightClause = `çəki ${firstW.toFixed(1)} kq olaraq qeyd edilib`
   } else {
@@ -307,6 +450,9 @@ export default function InkisafView() {
             onDelete={handleDelete}
           />
 
+          {/* Çəki hədəfi — yaxınlaşdıqca yaşıl, uzaqlaşdıqca qırmızı */}
+          <GoalCard firstW={firstW} lastW={lastW} />
+
           <TipNote>Məsələn: «8 saat yuxu yatmışam» — yuxu sahəsinə 8 yaz.</TipNote>
         </section>
 
@@ -371,6 +517,11 @@ export default function InkisafView() {
                         ? `${firstW.toFixed(1)} kq`
                         : 'qeyd yoxdur'}
                   </p>
+                  {weightGoal != null && (
+                    <p className={cn('mt-1 text-[11.5px] font-bold', diffColor)}>
+                      {approaching == null ? 'hədəfə doğru...' : approaching ? 'hədəfə yaxınlaşır' : 'hədəfdən uzaqlaşır'}
+                    </p>
+                  )}
                 </div>
                 <div className="pl-card p-4">
                   <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">Orta yuxu</p>
@@ -416,11 +567,19 @@ export default function InkisafView() {
                           allowDecimals={false}
                         />
                         <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ stroke: 'var(--line)' }} />
+                        {weightGoal != null && (
+                          <ReferenceLine
+                            y={weightGoal}
+                            stroke="#059669"
+                            strokeDasharray="5 5"
+                            label={{ value: `Hədəf ${weightGoal.toFixed(1)}`, position: 'insideTopRight', fontSize: 10, fill: '#059669' }}
+                          />
+                        )}
                         <Line
                           type="monotone"
                           dataKey="weightKg"
                           name="Çəki"
-                          stroke="var(--accent)"
+                          stroke={weightLineStroke}
                           strokeWidth={1.5}
                           dot={{ r: 2.5, strokeWidth: 1 }}
                           connectNulls

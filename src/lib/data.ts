@@ -565,73 +565,7 @@ export const RECIPES: Recipe[] = [
   { badge: null, name: 'Yaşıl Protein Smoothie', cat: 'İçki', level: 'Çox asan', kcal: 260, time: 5, image: '/images/rec-smoothie.jpg' },
 ]
 
-// ---------- Marketlər ----------
-
-export interface PartnerMarket {
-  level: string
-  name: string
-  region: string
-  desc: string
-  rating: number
-  reviews: number
-  tags: string[]
-  hours: string
-  phone: string
-  image: string
-}
-
-export const MARKETS: PartnerMarket[] = [
-  {
-    level: '$',
-    name: 'Bazar Tərəvəz — Xətai',
-    region: 'Xətai',
-    desc: 'Gündəlik səhərdən gətirilən ferma tərəvəzi, göyərti və mövsümi meyvələr — qiymət topdan satışa yaxındır.',
-    rating: 4.8,
-    reviews: 231,
-    tags: ['Ferma məhsulları', 'Sərfəli qiymət', 'Topdan satış'],
-    hours: '07:00 – 19:00',
-    phone: '+994 55 210-77-33',
-    image: '/images/market-3.jpg',
-  },
-  {
-    level: '$$',
-    name: 'Fresh Market Organic',
-    region: 'Nərimanov',
-    desc: 'Sertifikatlı organik məhsullar, geniş protein bölməsi (toyuq, hind, balıq, kəsmik) və səhərə çatdırılma.',
-    rating: 4.7,
-    reviews: 189,
-    tags: ['Organik sertifikat', 'Protein bölməsi', 'Çatdırılma'],
-    hours: '08:00 – 22:00',
-    phone: '+994 12 445-11-22',
-    image: '/images/market-1.jpg',
-  },
-  {
-    level: '$$$',
-    name: 'Vitamin Point',
-    region: 'Səbail',
-    desc: 'İdman qidası, vitaminlər və minerallar — kassada qidalanma məsləhəti və orijinallıq yoxlaması.',
-    rating: 4.6,
-    reviews: 143,
-    tags: ['İdman qidası', 'Vitaminlər', 'Məsləhət'],
-    hours: '09:00 – 21:00',
-    phone: '+994 12 493-55-08',
-    image: '/images/market-2.jpg',
-  },
-  {
-    level: '$$$',
-    name: 'BioStore Yasamal',
-    region: 'Yasamal',
-    desc: 'Qlükensiz, vegan və ekoloji təmiz məhsulların ixtisaslaşmış bölməsi — allergiyası olanlar üçün əlverişli.',
-    rating: 4.5,
-    reviews: 98,
-    tags: ['Qlüten-free', 'Vegan bölmə', 'Ekoloji təmiz'],
-    hours: '10:00 – 20:00',
-    phone: '+994 12 402-19-76',
-    image: '/images/market-4.jpg',
-  },
-]
-
-// ---------- Məhsul zalları (market kataloqu) ----------
+// ---------- Məhsullar (market kataloqu) ----------
 
 export interface HallProduct {
   name: string
@@ -651,7 +585,6 @@ export interface ProductHall {
   /** Marketdə harda yerləşir */
   where: string
   desc: string
-  image: string
   products: HallProduct[]
 }
 
@@ -661,7 +594,6 @@ export const PRODUCT_HALLS: ProductHall[] = [
     name: 'Protein zalı',
     where: 'Soyuducu vitrinlər və konserv rəfləri',
     desc: 'Zülalın əsas mənbələri — toyuq, balıq, yumurta, kəsmik. Bir porsiya zülal (25–30 q) günün istənilən vaxtı bədənin təmir üçün "tikinti materialı"dır.',
-    image: '/images/mehsul-zallari/protein.jpg',
     products: [
       { name: 'Toyuq döş (file)', kcal: 120, protein: 23, carbs: 0, fat: 2.6, tags: ['Arıqlama', 'Zülal'], tip: 'Rəngi çəhrayımtıl, dadı yox — bozmtıl çalar varsa alma.' },
       { name: 'Mal əti (file)', kcal: 250, protein: 26, carbs: 0, fat: 17, tags: ['Kütlə', 'Zülal'], tip: 'Az yağlı hissələr: file, bel. 1 dəfədə 200–250 q kifayətdir.' },
@@ -677,7 +609,6 @@ export const PRODUCT_HALLS: ProductHall[] = [
     name: 'Tərəvəz & meyvə zalı',
     where: 'Girişə yaxın açıq köşklər',
     desc: 'Lif, vitamin və su mənbəyi. Gündə 400–500 q tərəvəz-meyvə hədəfidir — rəng nə qədər müxtəlif, mikroelementlər o qədər geniş.',
-    image: '/images/mehsul-zallari/terevez.jpg',
     products: [
       { name: 'Brokkoli', kcal: 34, protein: 2.8, carbs: 7, fat: 0.4, tags: ['Arıqlama', 'Lif'], tip: 'Çiçəkləri tünd yaşıl və sıx olsun — sararmış ləçəklər köhnədir.' },
       { name: 'İspanaq', kcal: 23, protein: 2.9, carbs: 3.6, fat: 0.4, tags: ['Dəmir', 'Lif'], tip: 'Yarpaqları qırılmamış, sapı sıx — yıxılmış yarpaqlar tez solur.' },
@@ -695,7 +626,6 @@ export const PRODUCT_HALLS: ProductHall[] = [
     name: 'Taxıl & paxlalı zal',
     where: 'Quru məhsulların ortası — çuval/kasa rəfləri',
     desc: 'Yavaş karbohidratlar və bitki zülalı. Paxlalılar (mərcimək, noxud) ət yeməyənlər üçün ən güclü zülal mənbəyidir.',
-    image: '/images/mehsul-zallari/taxil.jpg',
     products: [
       { name: 'Yulaf ləpəsi', kcal: 389, protein: 17, carbs: 66, fat: 7, tags: ['Səhər', 'Lif'], tip: 'Bütün dənli (whole grain) seç — "sürətli bişən" incə üyüdülmüş olur, lif azalır.' },
       { name: 'Qarabaşaq', kcal: 343, protein: 13, carbs: 72, fat: 3.4, tags: ['Zülal', 'Lif'], tip: 'Tünd qabıqlı ərinti — açıq rəngli təmizlənmiş çeşidi lifini itirir.' },
@@ -711,7 +641,6 @@ export const PRODUCT_HALLS: ProductHall[] = [
     name: 'Süd məhsulları zalı',
     where: 'Arxa divarın soyuducu rəfləri',
     desc: 'Kalsium, probiotik və "gecə zülalı" (kazein). Qatıq-kefir qrupu bağırsaq mikroflorasını da dəstəkləyir.',
-    image: '/images/mehsul-zallari/sud.jpg',
     products: [
       { name: 'Yunan qatığı (2%)', kcal: 73, protein: 10, carbs: 3.6, fat: 2, tags: ['Zülal', 'Probiotik'], tip: 'Tərkibdə yalnız süd və mədəniyyət — nişasta/jele əlavəsi olmasın.' },
       { name: 'Kefir (2.5%)', kcal: 50, protein: 3, carbs: 4, fat: 2.5, tags: ['Probiotik'], tip: 'Şüşədə olan daha canlı olur — plastikdə mədəniyyət tez ölür.' },
@@ -728,7 +657,6 @@ export const PRODUCT_HALLS: ProductHall[] = [
     name: 'Yağ & qoz-fındıq zalı',
     where: 'Quru rəflərin üst hissəsi — şüşə qablar',
     desc: 'Sağlam yağlar doymuşluğu saxlayır, vitaminləri həll edir. Porsiya kiçikdir: bir ovuc (25–30 q) kifayətdir.',
-    image: '/images/mehsul-zallari/yag-qoz.jpg',
     products: [
       { name: 'Zeytun yağı', kcal: 884, protein: 0, carbs: 0, fat: 100, tags: ['Sağlam yağ'], tip: 'Soyuq sıxım (extra virgin) — salatlara; bişirmək üçün təmiz (refined) olur.' },
       { name: 'Qoz', kcal: 654, protein: 15, carbs: 14, fat: 65, tags: ['Omega-3', 'Kütlə'], tip: 'Qabığında olanı götür — qabığı açıq fındıq işıqda yağını itirir.' },
@@ -744,7 +672,6 @@ export const PRODUCT_HALLS: ProductHall[] = [
     name: 'İçkilər zalı',
     where: 'Ən arxa divar — soyuducu və rəf blokları',
     desc: 'Ən tez unudulan kaloriya mənbəyi. Şəkərsiz içkilər sərfəlidir — bir litr şirli içki ~400 kkal, bu 40 dəqiqə qaçış deməkdir.',
-    image: '/images/mehsul-zallari/ickiler.jpg',
     products: [
       { name: 'Təmiz su', kcal: 0, protein: 0, carbs: 0, fat: 0, tags: ['Metabolizm'], tip: 'Gündə ~30 ml / kq çəki — məşq günü +500–750 ml.' },
       { name: 'Yaşıl çay', kcal: 1, protein: 0, carbs: 0, fat: 0, tags: ['Antioksidant'], tip: '80–85°C suda dəmlənir — qaynar su acı edir.' },
@@ -772,8 +699,6 @@ export interface Dietitian {
   tags: string[]
   about: string
   methods: string[]
-  /** Kartdakı portret şəkli */
-  photo: string
   social?: PsixoloqSocial
 }
 
@@ -788,7 +713,6 @@ export const DIETITIANS: Dietitian[] = [
     rating: 4.9,
     about: 'Kaloriya defisitini ac qalmadan qurur — sevdiyin yeməklərlə davamlı arıqlama sxemi hazırlayır.',
     methods: ['Defisit hesabı', 'Menyu dizaynı', 'Ölçü izləmə'],
-    photo: '/images/dietoloqlar/nurlan.jpg',
     social: { instagram: 'https://instagram.com/nurlan.dietoloq', linkedin: 'https://linkedin.com/in/nurlan-hesenli-diet' },
   },
   {
@@ -801,7 +725,6 @@ export const DIETITIANS: Dietitian[] = [
     rating: 4.8,
     about: 'Tibbi göstəricilərə (şəkər, xolesterin, dəmir) əsaslanan fərdi qidalanma sxemləri qurur.',
     methods: ['Lab analizi', 'Şəfa menyusu', 'Mikroelementlər'],
-    photo: '/images/dietoloqlar/konul.jpg',
     social: { instagram: 'https://instagram.com/konul.klinik.diet', linkedin: 'https://linkedin.com/in/konul-memmedova-klinik' },
   },
   {
@@ -814,7 +737,6 @@ export const DIETITIANS: Dietitian[] = [
     rating: 4.9,
     about: 'Məşq rejiminə uyğun zülal-karbonhidrat balansı: məşq öncəsi/sonrası yeməklər və bərpa pəncərəsi.',
     methods: ['Makro hesabı', 'Yarış hazırlığı', 'Bərpa sxemi'],
-    photo: '/images/dietoloqlar/sabina.jpg',
     social: { instagram: 'https://instagram.com/sabina.sport.nutrition', youtube: 'https://youtube.com/@SabinaSportQidalanma' },
   },
   {
@@ -827,7 +749,6 @@ export const DIETITIANS: Dietitian[] = [
     rating: 4.7,
     about: 'Çəki artırma mərhələsində "təmiz kaloriya" qurur — yağ nisbəti artmadan kütlə toplama.',
     methods: ['Kaloriya profili', 'Surplus sxemi', 'Protein norması'],
-    photo: '/images/dietoloqlar/emin.jpg',
     social: { instagram: 'https://instagram.com/emin.mass.nutrition', youtube: 'https://youtube.com/@EminQuliyevNutrition' },
   },
   {
@@ -840,7 +761,6 @@ export const DIETITIANS: Dietitian[] = [
     rating: 4.8,
     about: 'Lentə və kaliper ilə yağ-kas nisbətini ölçür, rəqəmləri aydın dillə şərh edir — növbəti addımı birlikdə seçirsiniz.',
     methods: ['Kaliperometriya', 'Hesabat', 'Hədəf qoyma'],
-    photo: '/images/dietoloqlar/ayten.jpg',
     social: { instagram: 'https://instagram.com/ayten.bedentahlili', tiktok: 'https://tiktok.com/@ayten.bedentahlili' },
   },
   {
@@ -853,7 +773,6 @@ export const DIETITIANS: Dietitian[] = [
     rating: 4.7,
     about: 'Mürəkkəb diet yox — sadə, ailəvi yeməklərlə vərdiş dəyişikliyi: kiçik addım, böyük nəticə.',
     methods: ['Vərdiş addımları', 'Ailə menyusu', 'Sadə əvəzetmə'],
-    photo: '/images/dietoloqlar/revan.jpg',
     social: { instagram: 'https://instagram.com/revan.saglamvedis', tiktok: 'https://tiktok.com/@revan.saglamvedis' },
   },
 ]
@@ -992,8 +911,6 @@ export interface Psixoloq {
   rating: number
   about: string
   methods: string[]
-  /** Kartdakı portret şəkli */
-  photo: string
   social?: PsixoloqSocial
 }
 
@@ -1008,7 +925,6 @@ export const PSIXOLOQLAR: Psixoloq[] = [
     rating: 4.9,
     about: 'Narahatlıq, panik atalar və xroniki stress üzrə qısa müddətli effektiv sxemlər qurur.',
     methods: ['KDT', 'Metəqliq şüur', 'Nəfəs terapiyası'],
-    photo: '/images/psixoloqlar/aysu.jpg',
     social: { instagram: 'https://instagram.com/dr.aysu.eliyeva', linkedin: 'https://linkedin.com/in/aysu-eliyeva-psixolog' },
   },
   {
@@ -1021,7 +937,6 @@ export const PSIXOLOQLAR: Psixoloq[] = [
     rating: 4.8,
     about: 'İdmançılarla işləyir: məqsəd qoyma, yarış öncəsi gərginlik və məşq rejiminin saxlanması.',
     methods: ['Məqsəd mxanikası', 'Vizualizasiya', 'Özünütənzimləmə'],
-    photo: '/images/psixoloqlar/resad.jpg',
     social: { instagram: 'https://instagram.com/resad.sportpsych', youtube: 'https://youtube.com/@ResadSportPsixologiya' },
   },
   {
@@ -1034,7 +949,6 @@ export const PSIXOLOQLAR: Psixoloq[] = [
     rating: 4.9,
     about: 'Koqnitiv-davranış terapiyası ilə fikir vərdişlərini addım-addım yenidən qurur.',
     methods: ['KDT', 'Fikir jurnalı', 'Davranış eksperimentləri'],
-    photo: '/images/psixoloqlar/leyla.jpg',
     social: { instagram: 'https://instagram.com/leyla.kdt.terapiya', linkedin: 'https://linkedin.com/in/leyla-huseynova-kdt' },
   },
   {
@@ -1047,7 +961,6 @@ export const PSIXOLOQLAR: Psixoloq[] = [
     rating: 4.7,
     about: 'Cütlük və ailə seanslarında ünsiyyət bloklarını açır, "sakit dialoq" sxemi qurur.',
     methods: ['Emosional fokuslu terapiya', 'Sistemli yanaşma'],
-    photo: '/images/psixoloqlar/tural.jpg',
     social: { instagram: 'https://instagram.com/tural.aile.terapiya', tiktok: 'https://tiktok.com/@tural.aile.terapiya' },
   },
   {
@@ -1060,7 +973,6 @@ export const PSIXOLOQLAR: Psixoloq[] = [
     rating: 4.8,
     about: 'Yandırılma sindromu və yuxu pozğunluqları: bərpa planı, sərhədlər, yuxu gigiyenası.',
     methods: ['Yuxu gigiyenası', 'Bərpa planı', 'Relaksasiya'],
-    photo: '/images/psixoloqlar/nermin.jpg',
     social: { instagram: 'https://instagram.com/nermin.stressfree', tiktok: 'https://tiktok.com/@nermin.soltanova' },
   },
   {
@@ -1073,7 +985,6 @@ export const PSIXOLOQLAR: Psixoloq[] = [
     rating: 4.6,
     about: 'Vərdiş döngələrini və hədəf sxemlərini qurur — kiçik addımlarla böyük dəyişiklik.',
     methods: ['NLP', 'Vərdiş dizaynı', 'Mentorluq'],
-    photo: '/images/psixoloqlar/elshad.jpg',
     social: { instagram: 'https://instagram.com/elshad.kerimli.nlp', youtube: 'https://youtube.com/@ElshadKerimli' },
   },
   {
@@ -1086,7 +997,6 @@ export const PSIXOLOQLAR: Psixoloq[] = [
     rating: 4.7,
     about: 'Uşaqlarda özgüvən, şagvigasiya və emosional tənzimləmə üzrə oyunla terapiya.',
     methods: ['Oyun terapiyası', 'Emosional tənzimləmə'],
-    photo: '/images/psixoloqlar/gunel.jpg',
     social: { instagram: 'https://instagram.com/gunel.psych.kids', web: 'https://gunel-psi.az' },
   },
   {
@@ -1099,7 +1009,6 @@ export const PSIXOLOQLAR: Psixoloq[] = [
     rating: 5.0,
     about: 'EMDR ilə travmatik xatirələrin emalı — təhlükəsiz, addım-addım bərpa prosesi.',
     methods: ['EMDR', 'Təhlükəsizlik texnikaları'],
-    photo: '/images/psixoloqlar/kamran.jpg',
     social: { instagram: 'https://instagram.com/kamran.yusifov.emdr', linkedin: 'https://linkedin.com/in/kamran-yusifov-emdr' },
   },
 ]
@@ -1196,7 +1105,6 @@ export interface Meditation {
   title: string
   cat: 'Sakit' | 'Diqqət' | 'Özünəşəfq' | 'Gərginlik' | 'Yuxu'
   dur: string
-  poster: string
   desc: string
   steps: { text: string; sec: number }[]
 }
@@ -1207,7 +1115,6 @@ export const MEDITATIONS: Meditation[] = [
     title: 'Dərin sakitlik',
     cat: 'Sakit',
     dur: '5 dəq',
-    poster: '/images/meditasiya/brain.jpg',
     desc: 'Nəfəsə qayıdaraq zehini sakitləşdirən qısa giriş meditasiyası.',
     steps: [
       { text: 'Rahat otur, gözlərini yum. Çiyinləri yumşalt, əlləri dizlərinə qoy.', sec: 30 },
@@ -1223,7 +1130,6 @@ export const MEDITATIONS: Meditation[] = [
     title: 'Zehin tarazlığı',
     cat: 'Diqqət',
     dur: '7 dəq',
-    poster: '/images/meditasiya/heads.jpg',
     desc: 'Emosiya və məntiq arasındakı tarazlığı tapmaq üçün diqqət məşqi.',
     steps: [
       { text: 'Düz otur, nəfəsi normallaşdır. Bu sessiya zehin iki tərəfini tarazlaşdırır.', sec: 40 },
@@ -1239,7 +1145,6 @@ export const MEDITATIONS: Meditation[] = [
     title: 'Xoş mərhəmət',
     cat: 'Özünəşəfq',
     dur: '6 dəq',
-    poster: '/images/meditasiya/tarazliq.jpg',
     desc: 'Özünə şəfqət və qəbul — daxili tənqidçini yumşaldan seans.',
     steps: [
       { text: 'Əlini ürəyinə qoy. Nəfəsin istədiyi ritmdə axmasına icazə ver.', sec: 40 },
@@ -1255,7 +1160,6 @@ export const MEDITATIONS: Meditation[] = [
     title: 'Gərginlikdən azadlıq',
     cat: 'Gərginlik',
     dur: '8 dəq',
-    poster: '/images/meditasiya/zehin.jpg',
     desc: 'Bədəndə yığılmış gərginliyi tədricən buraxma seansı.',
     steps: [
       { text: 'Uzan və ya otur. Bədənin hansı hissəsi daha sıx? Ora bax.', sec: 45 },
@@ -1271,7 +1175,6 @@ export const MEDITATIONS: Meditation[] = [
     title: 'Bədən skanı meditasiyası',
     cat: 'Sakit',
     dur: '10 dəq',
-    poster: '/images/meditasiya/brain.jpg',
     desc: 'Başdan ayağa diqqət yolculuğu — dərin gevşəmə və aydınlıq.',
     steps: [
       { text: 'Gözlərini yum, üç dərin nəfəs al. Bədəni bir bütün kimi hiss et.', sec: 45 },
@@ -1289,7 +1192,6 @@ export const MEDITATIONS: Meditation[] = [
     title: 'Uyquya keçid',
     cat: 'Yuxu',
     dur: '12 dəq',
-    poster: '/images/meditasiya/heads.jpg',
     desc: 'Gecə yuxusuna yumşaq eniş — ağlın səsini dincəldir.',
     steps: [
       { text: 'Yataqda uzan, işığı söndür. Nəfəs öz sürətinə düşsün.', sec: 60 },
@@ -1306,7 +1208,6 @@ export const MEDITATIONS: Meditation[] = [
     title: 'Diqqət ocağı',
     cat: 'Diqqət',
     dur: '5 dəq',
-    poster: '/images/meditasiya/zehin.jpg',
     desc: 'Diqqəti bir nöqtəyə toplayan — konsentrasiya üçün qısa məşq.',
     steps: [
       { text: 'Otur, nəfəsi 3 dəfə dərinləşdir. Diqqət ocaqlarına hazır ol.', sec: 30 },
@@ -1322,7 +1223,6 @@ export const MEDITATIONS: Meditation[] = [
     title: 'Qəzəbi burax',
     cat: 'Gərginlik',
     dur: '6 dəq',
-    poster: '/images/meditasiya/tarazliq.jpg',
     desc: 'Qəzəbin enerjisini zərərsiz formada buraxma texnikası.',
     steps: [
       { text: 'Qəzəbin harada olduğunu tap — ümümulikdə döş, çənə, əllər.', sec: 40 },
@@ -1730,3 +1630,196 @@ export function buildPlaceholderLogs(dates: string[]): DailyLogRow[] {
   })
 }
 
+
+// ============================================================
+// SRS Jurnalı — Biznes Modeli (satış, fikir, reklam)
+// ============================================================
+
+/** Biznes modeli lövhəsi — 9 bloklu kanvas */
+export interface BiznesCanvasBlock {
+  id: string
+  title: string
+  items: string[]
+}
+
+export const BIZNES_CANVAS: BiznesCanvasBlock[] = [
+  {
+    id: 'deyer-teklifi',
+    title: 'Dəyər təklifi',
+    items: [
+      'İdman, qidalanma və psixologiya — bir platformada, bir abunəliklə',
+      'Fərdi planlar: həftəlik məşq, menyular, meditasiya və seanslar',
+      'Azərbaycan dilində, yerli mütəxəssislər və yerli məhsul kataloqu',
+    ],
+  },
+  {
+    id: 'musteri',
+    title: 'Müştəri seqmentləri',
+    items: [
+      '18–35 yaş idmanla məşğul olanlar (əsas kütlə)',
+      'Arıqlama və ya kütlə toplama hədəfi olanlar',
+      'Stres, yuxu və motivasiya problemini həll etmək istəyənlər',
+      'Sağlam həyat tərzinə yeni başlayanlar ("sıfırdan başlayanlar")',
+    ],
+  },
+  {
+    id: 'gelir',
+    title: 'Gəlir axınları',
+    items: [
+      'Abunəlik: Tələbə 9.90 ₼ · Pro 19.90 ₼ · Plus 34.90 ₼ (aylıq)',
+      'Psixoloq və dietoloq seanslarının komissiyası (±15%)',
+      'Tərəfdaş mağazaların affiliate satışları',
+      'Korporativ paketlər (ofis sağlamlıq proqramları)',
+    ],
+  },
+  {
+    id: 'kanallar',
+    title: 'Kanallar',
+    items: [
+      'Instagram və TikTok — qısa video məzmun',
+      'YouTube — tam məşq və resept videoları',
+      'WhatsApp/Telegram icmaları — birbaşa satış',
+      'Tərəfdaş idman zalları və kafelər',
+    ],
+  },
+  {
+    id: 'munasibet',
+    title: 'Müştəri münasibətləri',
+    items: [
+      'Şəxsi köməkçi + AI məsləhətçisi 7/24',
+      'Həftəlik e-poçt hesabatı: nə yeyildi, nə tamamlandı',
+      'İcma: oxu dairələri, müzakirələr, uğur hekayələri',
+    ],
+  },
+  {
+    id: 'resurslar',
+    title: 'Açarı resursları',
+    items: [
+      'Mütəxəssis şəbəkəsi (psixoloq, dietoloq, təlimçi)',
+      'Məzmun bazası: 200+ məşq, 100+ resept, 40+ meditasiya',
+      'Platforma: sayt, tətbiq, AI köməkçi',
+      'Brend: PreLife adı, dizayn dili, icma',
+    ],
+  },
+  {
+    id: 'fealiyyet',
+    title: 'Əsas fəaliyyətlər',
+    items: [
+      'Plan və menyuların hazırlanması və yenilənməsi',
+      'Mütəxəssislərin seçimi, təlimi və keyfiyyət nəzarəti',
+      'Məzmun istehsalı (video, məqalə, sosial post)',
+      'Abunə təcrübəsinin ölçülməsi və təkmilləşdirilməsi',
+    ],
+  },
+  {
+    id: 'terefdasslar',
+    title: 'Tərəfdaşlar',
+    items: [
+      'Psixoloq və dietoloq praktikaları',
+      'İdman zalları və studiyalar',
+      'Sağlam qida mağazaları və brendlər',
+      'Sosial media təsir edənləri (influencerlər)',
+    ],
+  },
+  {
+    id: 'xerc',
+    title: 'Xərc strukturu',
+    items: [
+      'Mütəxəssis ödənişləri və komissiyalar',
+      'Məzmun istehsalı və server xərcləri',
+      'Reklam büdcəsi (sosial media + influencer)',
+      'Platformanın texniki dəstəyi və inkişafı',
+    ],
+  },
+]
+
+/** Fikir hardan çıxıb — ideyanın mənbələri və doğuş hekayəsi */
+export const FIKIR_HEKAYESI = {
+  basliq: 'Fikir hardan çıxıb?',
+  hekaye: [
+    'PreLife ideyası sadə bir müşahidədən doğdu: Bakıda idmanla məşğul olan minlərlə insan məşq edir, amma nə yemək, nə psixologiya, nə də bərpa haqqında məlumata sahibdir. Hər kəs 3 fərqli yerdə — məşq üçün zalda, menyu üçün dietoloqda, motivasiya üçün psixoloqda çapılır.',
+    'İkinci mənbə — şəxsi təcrübə: özüm 2 il çəki problеmini yaşadım, 5 fərqli proqramı sınadım. Hər proqramın yalnız bir hissəsi işləyirdi. Fərq etdim ki, problem hissələrdə yox, birlikdə yox — hərəkət + qidalanma + zehin bir sistemdə olanda nəticə 3 dəfə davamlı olur.',
+    'Üçüncü mənbə — bazar boşluğu: xarici proqramlar (Freeletics, MyFitnessPal, Headspace) Azərbaycan dilində, yerli məhsullarla və yerli mütəxəssislərlə işləmir. "Klon yox, öz platformamız" prinsipi ilə PreLife doğuldu: lokal dil, lokal qiymət, lokal mütəxəssis.',
+  ],
+  menbeler: [
+    { title: 'Şəxsi təcrübə', text: '2 il sınaq, 5 proqram, öz bədənimdə görünən nəticə — ən etibarlı istehsal laboratoriyası.' },
+    { title: 'İstifadəçi söhbətləri', text: 'zalda, kafedə 40+ insanla danışıq: hamının şikayəti eyni — "məşq var, plan yox, dəstək yox".' },
+    { title: 'Bazar boşluğu', text: 'Xarici tətbiqlər dil və lokal məhsulları dəstəkləmir; yerli bazar boşdur.' },
+    { title: 'Psixologiya ədəbiyyatı', text: 'Vərdiş elmi (Atomic Habits, Duhigg) — dəyişikliyin 3 addışda deyil, sistemdə olduğunu göstərdi.' },
+    { title: 'Mentor tövsiyəsi', text: 'SRS məsləhət sessiyaları: "bir platforma — üç sahə" modeli ilk dəfə burada təsdiqləndi.' },
+    { title: 'Rəqəmsal trend', text: 'Sağlamlıq tətbiqlərinin böyüməsi + lokal məzmun aclığı — zamanın tələbi.' },
+  ],
+}
+
+/** Satış jurnalı — başlanğıc (demo) qeydlər */
+export interface SrsSale {
+  id: string
+  date: string // yyyy-mm-dd
+  product: string
+  customer: string
+  amount: number // ₼
+  channel: string
+  status: 'ödənilib' | 'gözləyir'
+  note?: string
+}
+
+export const SATIS_SEED: SrsSale[] = [
+  { id: 's1', date: '2026-01-12', product: 'Pro abunəlik (3 ay)', customer: 'Elnur K.', amount: 54.9, channel: 'Instagram', status: 'ödənilib', note: 'Yeni il kampaniyası' },
+  { id: 's2', date: '2026-01-18', product: 'Plus abunəlik (aylıq)', customer: 'Aysel M.', amount: 34.9, channel: 'Tərəfdaş zal', status: 'ödənilib' },
+  { id: 's3', date: '2026-01-25', product: 'Psixoloq seansı komissiyası', customer: 'Seans #482', amount: 7.5, channel: 'Platforma', status: 'ödənilib' },
+  { id: 's4', date: '2026-02-04', product: 'Tələbə abunəliyi (aylıq)', customer: 'Tural S.', amount: 9.9, channel: 'Telegram', status: 'ödənilib', note: 'Tələbə endirimi' },
+  { id: 's5', date: '2026-02-14', product: 'Sevgililər günü paketi', customer: 'Nurlan & Aytən', amount: 49.9, channel: 'Instagram', status: 'ödənilib', note: 'Cüt paketi — 2 profil' },
+  { id: 's6', date: '2026-02-20', product: 'Korporativ paket (ofis, 10 nəfər)', customer: 'DLTech MMC', amount: 199.0, channel: 'Birbaşa satış', status: 'gözləyir', note: 'Sözleşmə imzalanır' },
+  { id: 's7', date: '2026-03-02', product: 'Pro abunəlik (aylıq)', customer: 'Leyla H.', amount: 19.9, channel: 'Instagram', status: 'ödənilib' },
+  { id: 's8', date: '2026-03-08', product: 'Qadınlar günü kampaniyası (Pro)', customer: '9 yeni abunə', amount: 139.0, channel: 'Kampaniya', status: 'ödənilib', note: 'Reels videosu — 42k baxış' },
+]
+
+/** Satış kanalları — forma seçimi üçün */
+export const SATIS_KANALLARI = ['Instagram', 'TikTok', 'Telegram', 'WhatsApp', 'Birbaşa satış', 'Tərəfdaş zal', 'Kampaniya', 'Platforma', 'Digər'] as const
+
+/** Reklam materialları — hazır mətnlər və kampaniya ideyaları */
+export const REKLAM_SLOGANLARI = [
+  'Bədən, boşqab və zehin — bir platformada.',
+  'Məşq planın, menyun və motivasiyan — bir yerdə. PreLife.',
+  'PreLife: 3 hədəf, 1 sistem, 1 abunəlik.',
+  'Bu dəfə plan yarımçıq qalmayacaq.',
+]
+
+export const REKLAM_POSTLARI: { id: string; kanal: string; basliq: string; metn: string; hedef: string }[] = [
+  {
+    id: 'r1',
+    kanal: 'Instagram Reels',
+    basliq: '"3 ayda 12 kq" xəbərdarlıq hekayəsi',
+    metn: 'Bu təsvir yox, hesabatdır: 3 ay, 12 kq, 0 ac günlər. PreLife planı gündə nə yeyəcəyini, hansı məşqi, hansı meditasiyanı edəcəyini deyir. Sən yalnız təqvimə bax. Keçid bio-da. #prelife #sağlamlıq #idman',
+    hedef: 'Arıqlama hədəfi olan 18–35 yaş',
+  },
+  {
+    id: 'r2',
+    kanal: 'TikTok',
+    basliq: '"Zal kazanı, amma mətbəxə kim baxır?"',
+    metn: 'Məşq 30% — qalan 70% mətbəxdədir. PreLife market kataloqu ilə hansı rəfdən hansı məhsulu götürəcəyini, kaloriyasını, makrosunu bir yerdə göstərir. Zala getməmiş marketplace gəz. #prelife #qidalanma',
+    hedef: 'İdmanla məşğul, qidalanma bilikləri zəif olanlar',
+  },
+  {
+    id: 'r3',
+    kanal: 'Instagram Carousel',
+    basliq: '"Zehin də əzələkdir"',
+    metn: 'Hər planın sonunda "davam etmək" var. PreLife psixoloqları, meditasiya sessiyaları və gündəlik jurnalı ilə motivasiya artıq şans yox, sistemdir. 14 günə bax: fərqi özün gör. #prelife #psixologiya #motivasiya',
+    hedef: 'Stress və motivasiya problemi yaşayanlar',
+  },
+  {
+    id: 'r4',
+    kanal: 'WhatsApp/Telegram icması',
+    basliq: '"Səhər 07:00 — planın səni axtarır"',
+    metn: 'Hər səhər saatına uyğun pəncərə: bu saatda nə yeməli, hansı su dozası, hansı 5 dəqiqəlik nəfəs məşqi. Pro abunəlik 19.90 ₼ — ilk ay 50% endirim: PRELIFE50 kodu.',
+    hedef: 'Mövcud auditoriya + isti leads',
+  },
+]
+
+export const REKLAM_KAMPANIYALARI: { ad: string; kanal: string; byudce: string; hedef: string; vaziyyet: string }[] = [
+  { ad: 'Yeni il "Yeni mən" kampaniyası', kanal: 'Instagram + TikTok', byudce: '400 ₼', hedef: '300 yeni abunə', vaziyyet: 'Yekunlaşdı — 214 abunə' },
+  { ad: 'Sevgililər günü cüt paketi', kanal: 'Instagram Stories', byudce: '150 ₼', hedef: '60 cüt satış', vaziyyet: 'Yekunlaşdı — 41 cüt' },
+  { ad: 'Qadınlar günü 8 Mart', kanal: 'Reels + influencer (2)', byudce: '250 ₼', hedef: '90 yeni abunə', vaziyyet: 'Yekunlaşdı — 93 abunə' },
+  { ad: 'Yay bədəni — may kampaniyası', kanal: 'Instagram + TikTok + billboard', byudce: '600 ₼', hedef: '400 yeni abunə', vaziyyet: 'Planlaşdırılır' },
+  { ad: 'Tələbə semestri endirimi', kanal: 'Telegram icmaları', byudce: '100 ₼', hedef: '150 tələbə', vaziyyet: 'Aktivdir' },
+]

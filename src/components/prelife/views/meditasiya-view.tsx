@@ -82,19 +82,10 @@ function MeditationRunner({ med, onFinish }: { med: Meditation; onFinish: () => 
 
   return (
     <div>
-      {/* Poster zolağı — yumşaq blur fon */}
-      <div className="relative mb-4 h-28 overflow-hidden rounded-[14px]">
-        <img
-          src={med.poster}
-          alt=""
-          aria-hidden="true"
-          className="h-full w-full scale-110 object-cover opacity-80 blur-[2px]"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-[var(--surface)] via-transparent to-transparent" />
-        <div className="absolute bottom-2.5 left-3 flex items-center gap-2">
-          <span className="tag bg-[var(--surface)]/85 backdrop-blur">{med.cat}</span>
-          <span className="tag bg-[var(--surface)]/85 backdrop-blur">{mm(total)} ümumi</span>
-        </div>
+      {/* Kateqoriya zolağı */}
+      <div className="mb-4 flex h-20 items-center gap-2 overflow-hidden rounded-[14px] bg-[var(--tint)] px-4">
+        <span className="tag bg-[var(--surface)]/85">{med.cat}</span>
+        <span className="tag bg-[var(--surface)]/85">{mm(total)} ümumi</span>
       </div>
 
       {/* Taymer halqası + addım */}
@@ -265,40 +256,29 @@ export default function MeditasiyaView() {
           const count = exStats[m.id] || 0
           return (
             <article key={m.id} className="pl-card group flex flex-col overflow-hidden">
-              {/* Poster */}
-              <div className="relative h-40 overflow-hidden">
-                        <img
-                  src={m.poster}
-                  alt={`${m.title} — meditasiya sessiyası`}
-                  loading="lazy"
-                  className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent" />
-                <div className="absolute bottom-2.5 left-3 flex items-center gap-2">
-                  <span className="tag border-white/25 bg-white/85 text-[#2a2418] backdrop-blur">
-                    {m.cat}
-                  </span>
-                  <span className="tag border-white/25 bg-white/85 text-[#2a2418] backdrop-blur">
-                    {m.dur}
-                  </span>
+              {/* Başlıq — ikonlu zolaq */}
+              <div className="flex items-center justify-between gap-2 border-b border-[var(--line)] bg-[var(--tint)] px-5 py-4">
+                <span
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--bg)] text-[var(--accent-text)]"
+                  aria-hidden="true"
+                >
+                  {CAT_ICON[m.cat]}
+                </span>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <span className="tag bg-[var(--bg)]">{m.cat}</span>
+                  <span className="tag bg-[var(--bg)]">{m.dur}</span>
                 </div>
-                {count > 0 && (
-                  <span className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-[var(--deep)] px-2.5 py-1 text-[11.5px] font-bold text-[var(--deep-ink)]">
-                    <Check className="size-3" aria-hidden="true" />
-                    {count}
-                  </span>
-                )}
               </div>
 
               <div className="flex flex-1 flex-col p-5">
                 <div className="flex items-start justify-between gap-3">
                   <h3 className="text-[16.5px] font-semibold text-[var(--ink)]">{m.title}</h3>
-                  <span
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-[var(--deep)] text-[var(--deep-ink)]"
-                    aria-hidden="true"
-                  >
-                    {CAT_ICON[m.cat]}
-                  </span>
+                  {count > 0 && (
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--deep)] px-2.5 py-1 text-[11.5px] font-bold text-[var(--deep-ink)]">
+                      <Check className="size-3" aria-hidden="true" />
+                      {count}
+                    </span>
+                  )}
                 </div>
                 <p className="mt-2 flex-1 text-[14px] leading-relaxed text-[var(--muted)]">
                   {m.desc}
