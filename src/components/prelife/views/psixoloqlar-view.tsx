@@ -42,6 +42,20 @@ const overlaps = (a: string, b: string): boolean => Math.abs(toMin(a) - toMin(b)
 /** "09:05" kimi qəbul edilən manual saat üçün validasiya */
 const validTime = (t: string): boolean => /^([01]\d|2[0-3]):[0-5]\d$/.test(t)
 
+/** "İki stəkan (250 ml) su əlavə et" üçün lazım deyil — vaxt draftını HH:MM formatına salır:
+ *  "1437" → "14:37", "14" → "14" (davam edə bilər), "9x5" → "95" → "9:5" */
+const formatTimeDraft = (raw: string): string => {
+  const digits = raw.replace(/\D/g, '').slice(0, 4)
+  if (digits.length >= 3) return `${digits.slice(0, 2)}:${digits.slice(2)}`
+  return digits
+}
+
+/** Manual seçim üçün hazır saatlar — iş gününün tipik aralığı */
+const QUICK_TIMES = [
+  '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00',
+  '16:00', '17:00', '18:00', '19:00', '20:00', '21:00',
+]
+
 /** Psixoloq kartı + bron paneli (manual saat + toqquşma qoruması) */
 function PsixoloqCard({
   p,
@@ -251,18 +265,41 @@ function PsixoloqCard({
 
                 <p className="mt-4 flex items-center gap-1.5 text-[13px] font-bold uppercase tracking-wide text-[var(--muted)]">
                   <Clock className="size-3.5" aria-hidden="true" />
-                  Saat — istədiyin vaxtı yaz
+                  Saat — əl ilə seç və ya yaz
                 </p>
-                {/* Manual saat: hər hansı dəqiqə (məs. 12:01) seçilə bilir */}
+                {/* Hazır saat çipləri — bir kliklə seçim */}
+                <div className="mt-2.5 grid grid-cols-4 gap-1.5 sm:grid-cols-7">
+                  {QUICK_TIMES.map((qt) => {
+                    const taken = busy.some((b) => overlaps(b, qt))
+                    return (
+                      <button
+                        key={qt}
+                        type="button"
+                        disabled={taken}
+                        data-active={time === qt}
+                        onClick={() => setTime(qt)}
+                        title={taken ? 'Bu vaxt doludur' : qt}
+                        className="filter"
+                      >
+                        {qt}
+                      </button>
+                    )
+                  })}
+                </div>
+                {/* Manual saat yazımı — istənilən dəqiqə (məs. 12:01) */}
                 <input
-                  type="time"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  placeholder="13:45"
+                  maxLength={5}
                   value={time}
-                  onChange={(e) => setTime(e.target.value)}
-                  aria-label="Seans saatı"
-                  className="mt-2.5 w-full rounded-[12px] border border-[var(--line)] bg-[var(--bg)] px-3.5 py-2.5 text-sm outline-none transition-colors focus:border-[var(--accent)]"
+                  onChange={(e) => setTime(formatTimeDraft(e.target.value))}
+                  aria-label="Seans saatı — əl ilə yaz"
+                  className="mt-2.5 w-full rounded-[12px] border border-[var(--line)] bg-[var(--bg)] px-3.5 py-2.5 text-center text-[15px] font-semibold tracking-wider outline-none transition-colors focus:border-[var(--accent)]"
                 />
                 <p className="mt-1.5 text-[12.5px] text-[var(--muted)]">
-                  Dəqiq dəqiqə yazıla bilər — məsələn 12:01. Seans ~{SESSION_DURATION_MIN} dəqiqədir.
+                  Əl ilə istədiyin dəqiqəni yaz — məsələn 12:01. Seans ~{SESSION_DURATION_MIN} dəqiqədir.
                 </p>
 
                 {/* Məşğul saatlar */}
