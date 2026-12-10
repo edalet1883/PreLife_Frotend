@@ -691,6 +691,7 @@ export const HALL_GOALS = ['Arıqlama', 'Kütlə', 'Zülal', 'Vegan', 'Karbo', '
 
 export interface Dietitian {
   id: string
+  photo: string
   exp: string
   name: string
   role: string
@@ -705,6 +706,7 @@ export interface Dietitian {
 export const DIETITIANS: Dietitian[] = [
   {
     id: 'nurlan',
+    photo: '/images/dietoloqlar/nurlan.jpg',
     name: 'Nurlan Həsənli',
     role: 'Arıqlama üzrə dietoloq',
     tags: ['Arıqlama', 'Defisit', 'Menyu'],
@@ -717,6 +719,7 @@ export const DIETITIANS: Dietitian[] = [
   },
   {
     id: 'konul',
+    photo: '/images/dietoloqlar/konul.jpg',
     name: 'Könül Məmmədova',
     role: 'Klinik dietoloq',
     tags: ['Klinik', 'Analizlər', 'Sağlamlıq'],
@@ -729,6 +732,7 @@ export const DIETITIANS: Dietitian[] = [
   },
   {
     id: 'sabina',
+    photo: '/images/dietoloqlar/sabina.jpg',
     name: 'Səbinə Rəhimova',
     role: 'İdman qidalanması',
     tags: ['İdman', 'Zülal', 'Bərpa'],
@@ -741,6 +745,7 @@ export const DIETITIANS: Dietitian[] = [
   },
   {
     id: 'emin',
+    photo: '/images/dietoloqlar/emin.jpg',
     name: 'Emin Quliyev',
     role: 'Kütlə və güc qidalanması',
     tags: ['Kütlə', 'Güc', 'Kaloriya'],
@@ -753,6 +758,7 @@ export const DIETITIANS: Dietitian[] = [
   },
   {
     id: 'ayten',
+    photo: '/images/dietoloqlar/ayten.jpg',
     name: 'Aytən Əsgərova',
     role: 'Bədən təhlili · yağ/kas nisbəti',
     tags: ['Bədən təhlili', 'Ölçü', 'Hesabat'],
@@ -765,6 +771,7 @@ export const DIETITIANS: Dietitian[] = [
   },
   {
     id: 'revan',
+    photo: '/images/dietoloqlar/revan.jpg',
     name: 'Rəvan Cabbarlı',
     role: 'Sağlam qidalanma vərdişləri',
     tags: ['Vərdiş', 'Ailə', 'Sadə menyu'],
@@ -903,6 +910,7 @@ export interface PsixoloqSocial {
 
 export interface Psixoloq {
   id: string
+  photo: string
   name: string
   role: string
   tags: string[]
@@ -917,6 +925,7 @@ export interface Psixoloq {
 export const PSIXOLOQLAR: Psixoloq[] = [
   {
     id: 'aysu',
+    photo: '/images/psixoloqlar/aysu.jpg',
     name: 'Aysu Əliyeva',
     role: 'Kliniki psixoloq',
     tags: ['Anksiyete', 'Panik atalar', 'Stress'],
@@ -929,6 +938,7 @@ export const PSIXOLOQLAR: Psixoloq[] = [
   },
   {
     id: 'resad',
+    photo: '/images/psixoloqlar/resad.jpg',
     name: 'Rəşad Əhmədov',
     role: 'İdman psixoloqu',
     tags: ['Motivasiya', 'Yarışma', 'Məşq disiplini'],
@@ -941,6 +951,7 @@ export const PSIXOLOQLAR: Psixoloq[] = [
   },
   {
     id: 'leyla',
+    photo: '/images/psixoloqlar/leyla.jpg',
     name: 'Ləyla Hüseynova',
     role: 'KDT terapevti',
     tags: ['Depressiya', 'Obsesiv fikirlər', 'Özünü tənqid'],
@@ -953,6 +964,7 @@ export const PSIXOLOQLAR: Psixoloq[] = [
   },
   {
     id: 'tural',
+    photo: '/images/psixoloqlar/tural.jpg',
     name: 'Tural Nağıyev',
     role: 'Ailə və münasibət terapevti',
     tags: ['Münasibətlər', 'Ailə', 'Ünsiyyət'],
@@ -965,6 +977,7 @@ export const PSIXOLOQLAR: Psixoloq[] = [
   },
   {
     id: 'nermin',
+    photo: '/images/psixoloqlar/nermin.jpg',
     name: 'Nərmin Soltanova',
     role: 'Stress menecmenti mütəxəssisi',
     tags: ['Burnout', 'Yuxu', 'Stress'],
@@ -977,6 +990,7 @@ export const PSIXOLOQLAR: Psixoloq[] = [
   },
   {
     id: 'elshad',
+    photo: '/images/psixoloqlar/elshad.jpg',
     name: 'Elşad Kərimli',
     role: 'NLP və motivasiya praktiki',
     tags: ['Motivasiya', 'Vərdişlər', 'Hədəflər'],
@@ -989,6 +1003,7 @@ export const PSIXOLOQLAR: Psixoloq[] = [
   },
   {
     id: 'gunel',
+    photo: '/images/psixoloqlar/gunel.jpg',
     name: 'Günel Məmmədova',
     role: 'Uşaq və yeniyetmə psixoloqu',
     tags: ['Uşaq', 'Yeniyetmə', 'Dinləmə'],
@@ -1001,6 +1016,7 @@ export const PSIXOLOQLAR: Psixoloq[] = [
   },
   {
     id: 'kamran',
+    photo: '/images/psixoloqlar/kamran.jpg',
     name: 'Kamran Yusifov',
     role: 'Travma terapiyası (EMDR)',
     tags: ['Travma', 'Qorxular', 'Bərpa'],

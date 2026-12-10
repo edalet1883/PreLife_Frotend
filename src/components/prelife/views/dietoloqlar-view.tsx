@@ -4,7 +4,6 @@ import { useMemo, useState } from 'react'
 import { CalendarCheck, Ruler, Search, Star } from 'lucide-react'
 import { ViewHeader, SectionHead, TipNote } from '@/components/prelife/view-shell'
 import { SocialLinks } from '@/components/prelife/social-links'
-import { InitialsAvatar } from '@/components/prelife/initials-avatar'
 import { useToast } from '@/hooks/use-toast'
 import { DIETITIANS, type Dietitian } from '@/lib/data'
 import { cn } from '@/lib/utils'
@@ -110,24 +109,30 @@ function Field({
   )
 }
 
-/** Dietoloq kartı — psixoloq kartları qədər dolğun: baş hərfləri avatarı, reyting, haqqında, metodlar */
+/** Dietoloq kartı — portret şəkli, reyting, haqqında, metodlar */
 function DietoloqCard({ d }: { d: Dietitian }) {
   const { toast } = useToast()
 
   return (
     <article className="pl-card flex flex-col p-0">
-      {/* Başlıq zolağı — baş hərfləri avatarı, qiymət və reyting */}
-      <div className="flex items-center gap-3 border-b border-[var(--line)] bg-[var(--tint)] px-5 py-4">
-        <InitialsAvatar name={d.name} size="lg" />
-        <div className="min-w-0 flex-1">
-          <h3 className="truncate text-[16.5px] font-semibold text-[var(--ink)]">{d.name}</h3>
-          <p className="truncate text-[13.5px] text-[var(--muted)]">{d.role}</p>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <span className="rounded-full bg-[var(--deep)] px-2.5 py-1 text-[13px] font-bold text-[var(--deep-ink)]">
+      {/* Portret şəkli */}
+      <div className="relative aspect-[4/3] overflow-hidden rounded-t-[var(--r-lg)] bg-[var(--deep)]">
+        <img
+          src={d.photo}
+          alt={`${d.name} — ${d.role}`}
+          loading="lazy"
+          decoding="async"
+          className="h-full w-full object-cover object-top"
+        />
+        <div
+          className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/45 to-transparent"
+          aria-hidden="true"
+        />
+        <div className="absolute bottom-2.5 left-3 flex items-center gap-2">
+          <span className="rounded-full bg-black/55 px-2.5 py-1 text-[13px] font-bold text-white backdrop-blur-sm">
             {d.price} ₼
           </span>
-          <span className="flex items-center gap-1 rounded-full bg-[var(--bg)] px-2.5 py-1 text-[13px] font-semibold text-[var(--muted)]">
+          <span className="flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-[13px] font-semibold text-white backdrop-blur-sm">
             <Star className="size-3 fill-[var(--accent)] text-[var(--accent)]" aria-hidden="true" />
             {d.rating.toFixed(1)}
           </span>
@@ -135,6 +140,9 @@ function DietoloqCard({ d }: { d: Dietitian }) {
       </div>
 
       <div className="flex flex-1 flex-col p-5">
+        <h3 className="text-[16.5px] font-semibold text-[var(--ink)]">{d.name}</h3>
+        <p className="mt-0.5 text-[13.5px] text-[var(--muted)]">{d.role}</p>
+
         <div className="mt-3 flex flex-wrap gap-1.5">
           {d.tags.map((t) => (
             <span key={t} className="tag">
