@@ -1190,6 +1190,151 @@ export const MIND_EXERCISES: MindExercise[] = [
   },
 ]
 
+/** Meditasiya seansları — istiqamətlənmiş sessiyalar (PDF: Meditasyon palitrası) */
+export interface Meditation {
+  id: string
+  title: string
+  cat: 'Sakit' | 'Diqqət' | 'Özünəşəfq' | 'Gərginlik' | 'Yuxu'
+  dur: string
+  poster: string
+  desc: string
+  steps: { text: string; sec: number }[]
+}
+
+export const MEDITATIONS: Meditation[] = [
+  {
+    id: 'derin-sakitliq',
+    title: 'Dərin sakitlik',
+    cat: 'Sakit',
+    dur: '5 dəq',
+    poster: '/images/meditasiya/brain.jpg',
+    desc: 'Nəfəsə qayıdaraq zehini sakitləşdirən qısa giriş meditasiyası.',
+    steps: [
+      { text: 'Rahat otur, gözlərini yum. Çiyinləri yumşalt, əlləri dizlərinə qoy.', sec: 30 },
+      { text: 'Nəfəsini izlə — dəyişməyə çalışmadan, sadəcə axışına bax.', sec: 60 },
+      { text: 'Hər nəfəsverdikdə çiyinlərin bir az daha yumşaldığını fərq et.', sec: 60 },
+      { text: 'Fikirlər gəlirsə icazə ver — onları bulud kimi ötüb burax.', sec: 60 },
+      { text: 'Diqqəti yenidən nəfəsə qaytar. Nəfəs — sənin lövbərin.', sec: 60 },
+      { text: 'Sakitliyi hiss et. Bu sakin səninlə qalır — yavaşca gözlərini aç.', sec: 30 },
+    ],
+  },
+  {
+    id: 'zehin-tarazligi',
+    title: 'Zehin tarazlığı',
+    cat: 'Diqqət',
+    dur: '7 dəq',
+    poster: '/images/meditasiya/heads.jpg',
+    desc: 'Emosiya və məntiq arasındakı tarazlığı tapmaq üçün diqqət məşqi.',
+    steps: [
+      { text: 'Düz otur, nəfəsi normallaşdır. Bu sessiya zehin iki tərəfini tarazlaşdırır.', sec: 40 },
+      { text: 'Fikirlərin səsini dinlə — hansı hissə danışır? Nə deyir?', sec: 70 },
+      { text: 'İndi hisslərinə bax — bədəndə hara yığılıb? Adlandır: qorxu, qəzəb, sevgi...', sec: 70 },
+      { text: 'Hər iki səsə eyni məsafədə bax — heç birini itələmə.', sec: 70 },
+      { text: 'Aralarında tarazlıq nöqtəsi var — orada dayan.', sec: 80 },
+      { text: 'Bu tarazlıq gündəlik həyatda da səni daşıyır. Yavaşca qayıt.', sec: 40 },
+    ],
+  },
+  {
+    id: 'xos-merhemet',
+    title: 'Xoş mərhəmət',
+    cat: 'Özünəşəfq',
+    dur: '6 dəq',
+    poster: '/images/meditasiya/tarazliq.jpg',
+    desc: 'Özünə şəfqət və qəbul — daxili tənqidçini yumşaldan seans.',
+    steps: [
+      { text: 'Əlini ürəyinə qoy. Nəfəsin istədiyi ritmdə axmasına icazə ver.', sec: 40 },
+      { text: 'Özünə de: "Bu an çətin ola bilər — bu insani bir haldır."', sec: 60 },
+      { text: 'Səhv etdiyin anı xatırla və ona yuxarıdan bax: öyrənən insana baxışla.', sec: 80 },
+      { text: 'Özünə elə danış ki, əziz bir dostuna danışardın.', sec: 70 },
+      { text: 'Bir əminlik cümləsi seç: "Mən kifayət qədər yaxşıyam."', sec: 60 },
+      { text: 'Bu mərhəməti gün boyu daşı. Gözlərini yumub aç.', sec: 40 },
+    ],
+  },
+  {
+    id: 'gerginlikden-azadliq',
+    title: 'Gərginlikdən azadlıq',
+    cat: 'Gərginlik',
+    dur: '8 dəq',
+    poster: '/images/meditasiya/zehin.jpg',
+    desc: 'Bədəndə yığılmış gərginliyi tədricən buraxma seansı.',
+    steps: [
+      { text: 'Uzan və ya otur. Bədənin hansı hissəsi daha sıx? Ora bax.', sec: 45 },
+      { text: 'Həmin yerə nəfəs göndər — hər nəfəs alışında oraya yer aç.', sec: 75 },
+      { text: 'Gərginliyi rənglə təsəvvür et. Rəng getdikcə ağarır.', sec: 75 },
+      { text: 'Vurğu dəyiş: "Burax... burax..." — hər nəfəsverişdə bir az azadır.', sec: 90 },
+      { text: 'Bədən daha yüngüldür. Bu yüngüllüyü bir dəqiqə qoru.', sec: 60 },
+      { text: 'Qalıb yavaşca oyan — gərginlik yox, sakit qalıb.', sec: 30 },
+    ],
+  },
+  {
+    id: 'beden-skani',
+    title: 'Bədən skanı meditasiyası',
+    cat: 'Sakit',
+    dur: '10 dəq',
+    poster: '/images/meditasiya/brain.jpg',
+    desc: 'Başdan ayağa diqqət yolculuğu — dərin gevşəmə və aydınlıq.',
+    steps: [
+      { text: 'Gözlərini yum, üç dərin nəfəs al. Bədəni bir bütün kimi hiss et.', sec: 45 },
+      { text: 'Diqqəti təpəyə apar — dərininə, saçın ucuna qədər.', sec: 75 },
+      { text: 'Üzə gəz: alın, göz ətrafı, çənə. Hər nöqtədə yumşalma.', sec: 90 },
+      { text: 'Çiyinlərdən qollara — ağırlıq dirsəklərdən barmaqlara axır.', sec: 90 },
+      { text: 'Döş qəfəsi, qarın — nəfəslə birlikdə qalxıb-enir.', sec: 90 },
+      { text: 'Beli, çanağı, qıçları gəz — hər hissə "mən burayıram" deyir.', sec: 90 },
+      { text: 'Ayaqlara, barmaqlara çat. Bədən bütöv — bir yumşaq kütlə.', sec: 60 },
+      { text: 'Bir neçə dəqiqə bu bütövlükdə qal, sonra yavaşca qayıt.', sec: 60 },
+    ],
+  },
+  {
+    id: 'uyqu-meditasiyasi',
+    title: 'Uyquya keçid',
+    cat: 'Yuxu',
+    dur: '12 dəq',
+    poster: '/images/meditasiya/heads.jpg',
+    desc: 'Gecə yuxusuna yumşaq eniş — ağlın səsini dincəldir.',
+    steps: [
+      { text: 'Yataqda uzan, işığı söndür. Nəfəs öz sürətinə düşsün.', sec: 60 },
+      { text: 'Günün hadisələrini yuxarıdan izlə — film kimi, qərar vermədən.', sec: 120 },
+      { text: 'Hər tamamlanmamış işi təsəvvüründə bir qutuya qoy, sabaha qoy.', sec: 120 },
+      { text: 'Bədəni çəkidən azad et — yatak onu daşıyır, sənə ehtiyac yoxdur.', sec: 120 },
+      { text: 'Nəfəs saymağa başla: 4 gəlir, 4 gedir. Say qarışırsa yenidən 1-dən.', sec: 150 },
+      { text: 'Səs-küy azalır, qaranlıq yumşaqdır. Yuxu özü gəlir — onu gözləmə.', sec: 120 },
+      { text: 'Artıq dinclik içindəsən...', sec: 120 },
+    ],
+  },
+  {
+    id: 'diqqet-ocagi',
+    title: 'Diqqət ocağı',
+    cat: 'Diqqət',
+    dur: '5 dəq',
+    poster: '/images/meditasiya/zehin.jpg',
+    desc: 'Diqqəti bir nöqtəyə toplayan — konsentrasiya üçün qısa məşq.',
+    steps: [
+      { text: 'Otur, nəfəsi 3 dəfə dərinləşdir. Diqqət ocaqlarına hazır ol.', sec: 30 },
+      { text: 'Bir obyekt seç — nəfəs, səs və ya gözlərin qarşısındakı nöqtə.', sec: 45 },
+      { text: 'Diqqəti orada saxla. Yayındıqda — məhəbbətlə geri gətir.', sec: 90 },
+      { text: 'Hər yayılma geri dönüşdür — özünü tənqid etmə.', sec: 60 },
+      { text: 'Diqqət kəskinləşir: dar, aydın, sabit. Bu hissi tanı.', sec: 60 },
+      { text: 'Günün istənilən anında bu ocağı yenidən aça bilərsən.', sec: 30 },
+    ],
+  },
+  {
+    id: 'qezebi-burax',
+    title: 'Qəzəbi burax',
+    cat: 'Gərginlik',
+    dur: '6 dəq',
+    poster: '/images/meditasiya/tarazliq.jpg',
+    desc: 'Qəzəbin enerjisini zərərsiz formada buraxma texnikası.',
+    steps: [
+      { text: 'Qəzəbin harada olduğunu tap — ümümulikdə döş, çənə, əllər.', sec: 40 },
+      { text: 'Onu hiss etməkdən qorxma: qəzəb enerjidir, yalnız yön axtarır.', sec: 60 },
+      { text: 'Nəfəslə həmin yerə "istağa" ver — soyuma hissi.', sec: 75 },
+      { text: 'Qəzəbin arxasındakı ehtiyacı soruş: hörmət? sərhəd? ədalət?', sec: 80 },
+      { text: 'Bu ehtiyacı sözlə: "Mən bunu qoruyuram" — qəzəb yumşayır.', sec: 60 },
+      { text: 'Qalan enerjini bir sağlam addıma yönəlt — gəzinti, yazı, hərəkət.', sec: 45 },
+    ],
+  },
+]
+
 /** TDB videoları — təbii sakitləşdirici səhnələr */
 export interface TdbVideo {
   id: string

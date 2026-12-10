@@ -100,9 +100,9 @@
 /* Qidalanma — Diet: Deep Olive · Golden Sand · Champagne Glow · Silk White */
 .theme-qidalanma {
   --accent: #6b663d;
-  --accent-ink: #f5f2e8;
+  --accent-ink: #f0ecc4;
   --accent-text: #57522f;
-  --deep: #45412a;
+  --deep: #4a4630;
   --deep-ink: #e5d6c2;
 }
 .dark.theme-qidalanma {
@@ -113,84 +113,89 @@
   --deep-ink: #e5d6c2;
 }
 
-/* Psixologiya — Psikoloqlar: Sapphire · Navy · Warm Taupe · Champagne · Ivory */
+/* Psixologiya — Psikoloqlar: Sapphire #3F5DA8 · Navy #1F2290 · Warm Taupe ·
+   Champagne #F2E8CE · Ivory #F5F4F0 (PDF: Indian Red, Garnet, Bordeaux istifadə edilmir) */
 .theme-psixologiya {
-  --accent: #3a6ea5;
-  --accent-ink: #f8f5f0;
-  --accent-text: #2f5680;
-  --deep: #1b2a6b;
-  --deep-ink: #eae3dc;
+  --accent: #3f5da8;
+  --accent-ink: #f5f4f0;
+  --accent-text: #2c467f;
+  --deep: #1f2290;
+  --deep-ink: #f2e8ce;
 }
 .dark.theme-psixologiya {
-  --accent: #82aacd;
-  --accent-ink: #0f1b36;
-  --accent-text: #9fc0e0;
-  --deep: #17204e;
-  --deep-ink: #eae3dc;
+  --accent: #8fa8d4;
+  --accent-ink: #101740;
+  --accent-text: #a9bee0;
+  --deep: #16187a;
+  --deep-ink: #f2e8ce;
 }
 
-/* Meditasyon / Nəfəs — Dry Sage · Taupe · Ivory */
+/* Meditasyon / Nəfəs — Dry Sage #AE9A76 · Taupe #96806C · Warm Ivory #F1E8DC
+   (PDF səh.3: “Burda olan Dry Sage, Taupe, Ivory — Meditasyon kısmının renk seçeneği”) */
 .theme-meditasyon {
-  --accent: #77815f;
-  --accent-ink: #f4f3ea;
-  --accent-text: #5c654b;
-  --deep: #4e5642;
-  --deep-ink: #e9ebdd;
+  --accent: #ae9a76;
+  --accent-ink: #f1e8dc;
+  --accent-text: #8a7454;
+  --deep: #6e5f49;
+  --deep-ink: #f1e8dc;
 }
 .dark.theme-meditasyon {
-  --accent: #a8b18c;
-  --accent-ink: #1c2013;
-  --accent-text: #bdc5a3;
-  --deep: #39402f;
-  --deep-ink: #e9ebdd;
+  --accent: #c9b896;
+  --accent-ink: #2a2418;
+  --accent-text: #d8c9a8;
+  --deep: #4a4232;
+  --deep-ink: #f1e8dc;
 }
 
-/* Video bölməsi (bütün bölmələrdə eyni) — Midnight Violet · Dry Sage */
+/* Video bölməsi — Bistre #210100 · Goldfinch #E6A341 · Butter #FECE79
+   (PDF səh.2 “video bölümü” kartı: Goldfinch və Butter istifadə olunur) */
 .theme-video {
-  --accent: #5c4274;
-  --accent-ink: #f3efe9;
-  --accent-text: #4a3361;
-  --deep: #3d2451;
-  --deep-ink: #e4dce9;
+  --accent: #e6a341;
+  --accent-ink: #210100;
+  --accent-text: #b87a20;
+  --deep: #210100;
+  --deep-ink: #fece79;
 }
 .dark.theme-video {
-  --accent: #a08bb8;
-  --accent-ink: #221530;
-  --accent-text: #b7a5cb;
-  --deep: #2e1b40;
-  --deep-ink: #e4dce9;
+  --accent: #e6a341;
+  --accent-ink: #210100;
+  --accent-text: #f3c77e;
+  --deep: #1a0100;
+  --deep-ink: #fece79;
 }
 
-/* Kitablar — Walnut · Camel · Espresso · Sand · Warm Ivory */
+/* Kitablar — Walnut #7A5C3E · Camel #C4956A · Espresso #3A2B1A ·
+   Sand #EBD5B0 · Champagne #EACEAA (PDF: Honey Garlic, Whiskey Sour istifadə edilmir) */
 .theme-kitablar {
-  --accent: #75643e;
-  --accent-ink: #f1e9dc;
-  --accent-text: #5f5030;
-  --deep: #3d2b1a;
-  --deep-ink: #e8d3b0;
+  --accent: #7a5c3e;
+  --accent-ink: #ebd5b0;
+  --accent-text: #5e4426;
+  --deep: #3a2b1a;
+  --deep-ink: #eaceaa;
 }
 .dark.theme-kitablar {
-  --accent: #c9a876;
-  --accent-ink: #221507;
-  --accent-text: #dcc096;
-  --deep: #291b0d;
-  --deep-ink: #e8d3b0;
+  --accent: #c4956a;
+  --accent-ink: #26160b;
+  --accent-text: #d9b28a;
+  --deep: #2a1e10;
+  --deep-ink: #eaceaa;
 }
 
-/* Abunəlik — Terracotta · Natural Straw · Deep Umber · Creamy White */
+/* Abunəlik — Terracotta #964B36 · Natural Straw #C9AF8D ·
+   Deep Umber #4B3621 · Creamy White #EDE9DF (PDF: Yale Blue, Cool Steel, Soft Gold istifadə edilmir) */
 .theme-abunelik {
-  --accent: #964836;
+  --accent: #964b36;
   --accent-ink: #ede9df;
-  --accent-text: #7a3829;
+  --accent-text: #7a3826;
   --deep: #4b3621;
-  --deep-ink: #c9af80;
+  --deep-ink: #c9af8d;
 }
 .dark.theme-abunelik {
-  --accent: #c98f76;
-  --accent-ink: #27120b;
-  --accent-text: #dba992;
-  --deep: #332414;
-  --deep-ink: #c9af80;
+  --accent: #c9907a;
+  --accent-ink: #28130c;
+  --accent-text: #dca896;
+  --deep: #35261a;
+  --deep-ink: #c9af8d;
 }
 
 /* Sidemenu bölmə ikonlarının öz rəngləri (aktiv olmayan hal) */
@@ -217,37 +222,37 @@
   background-color: rgba(207, 203, 163, 0.13);
 }
 .pl-tone-psixologiya {
-  color: #2f5680;
-  background-color: rgba(58, 110, 165, 0.13);
+  color: #2c467f;
+  background-color: rgba(63, 93, 168, 0.13);
 }
 .pl-tone-psixologiya[data-on='true'] {
-  background-color: rgba(58, 110, 165, 0.22);
+  background-color: rgba(63, 93, 168, 0.22);
 }
 .dark .pl-tone-psixologiya {
-  color: #9fc0e0;
-  background-color: rgba(159, 192, 224, 0.13);
+  color: #a9bee0;
+  background-color: rgba(169, 190, 224, 0.13);
 }
 .pl-tone-kitablar {
-  color: #5f5030;
-  background-color: rgba(117, 100, 62, 0.13);
+  color: #5e4426;
+  background-color: rgba(122, 92, 62, 0.13);
 }
 .pl-tone-kitablar[data-on='true'] {
-  background-color: rgba(117, 100, 62, 0.22);
+  background-color: rgba(122, 92, 62, 0.22);
 }
 .dark .pl-tone-kitablar {
-  color: #dcc096;
-  background-color: rgba(220, 192, 150, 0.13);
+  color: #d9b28a;
+  background-color: rgba(217, 178, 138, 0.13);
 }
 .pl-tone-abunelik {
-  color: #7a3829;
-  background-color: rgba(150, 72, 54, 0.13);
+  color: #7a3826;
+  background-color: rgba(150, 75, 54, 0.13);
 }
 .pl-tone-abunelik[data-on='true'] {
-  background-color: rgba(150, 72, 54, 0.22);
+  background-color: rgba(150, 75, 54, 0.22);
 }
 .dark .pl-tone-abunelik {
-  color: #dba992;
-  background-color: rgba(219, 169, 146, 0.13);
+  color: #dca896;
+  background-color: rgba(220, 168, 150, 0.13);
 }
 
 @layer base {

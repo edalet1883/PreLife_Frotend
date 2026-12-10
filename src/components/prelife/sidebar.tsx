@@ -61,6 +61,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { id: 'ehvalim', label: 'Əhvalım' },
       { id: 'gundelik', label: 'Gündəlik' },
       { id: 'mesqler', label: 'Məşqlər və nəfəs' },
+      { id: 'meditasiya', label: 'Meditasiya' },
       { id: 'tdb-videolari', label: 'TDB videoları' },
       { id: 'proqramlar', label: 'Proqramlar' },
     ],

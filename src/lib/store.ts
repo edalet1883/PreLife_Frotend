@@ -20,6 +20,7 @@ export type ViewId =
   | 'ehvalim'
   | 'gundelik'
   | 'mesqler'
+  | 'meditasiya'
   | 'tdb-videolari'
   | 'proqramlar'
   | 'secilmis-kitablar'

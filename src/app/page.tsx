@@ -39,6 +39,7 @@ const SeanslarimView = dynamic(() => import('@/components/prelife/views/seanslar
 const EhvalimView = dynamic(() => import('@/components/prelife/views/ehvalim-view'), { loading: () => ViewSkeleton, ssr: false })
 const GundelikView = dynamic(() => import('@/components/prelife/views/gundelik-view'), { loading: () => ViewSkeleton, ssr: false })
 const MesqlerView = dynamic(() => import('@/components/prelife/views/mesqler-view'), { loading: () => ViewSkeleton, ssr: false })
+const MeditasiyaView = dynamic(() => import('@/components/prelife/views/meditasiya-view'), { loading: () => ViewSkeleton, ssr: false })
 const TdbVideolariView = dynamic(() => import('@/components/prelife/views/tdb-videolari-view'), { loading: () => ViewSkeleton, ssr: false })
 const ProqramlarView = dynamic(() => import('@/components/prelife/views/proqramlar-view'), { loading: () => ViewSkeleton, ssr: false })
 const SecilmisKitablarView = dynamic(() => import('@/components/prelife/views/secilmis-kitablar-view'), { loading: () => ViewSkeleton, ssr: false })
@@ -103,6 +104,7 @@ export default function Page() {
           {view === 'ehvalim' && <EhvalimView />}
           {view === 'gundelik' && <GundelikView />}
           {view === 'mesqler' && <MesqlerView />}
+          {view === 'meditasiya' && <MeditasiyaView />}
           {view === 'tdb-videolari' && <TdbVideolariView />}
           {view === 'proqramlar' && <ProqramlarView />}
           {view === 'secilmis-kitablar' && <SecilmisKitablarView />}

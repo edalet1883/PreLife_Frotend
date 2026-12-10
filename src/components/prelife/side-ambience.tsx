@@ -6,6 +6,15 @@ import { cn } from '@/lib/utils'
 import { groupOfView } from './sidebar'
 import { GROUP_IMAGE } from './group-images'
 
+/** Bəzi alt-görünüşlərin özəl şəkli — bölmə şəklindən fərqli.
+ *  Meditasiya üçün “tarazlıq” metaforası (ipi keçən insan). */
+const VIEW_IMAGE_OVERRIDE: Record<string, { dark: string; light: string }> = {
+  meditasiya: {
+    dark: '/images/ambience/meditasiya.jpg',
+    light: '/images/ambience/light/meditasiya.jpg',
+  },
+}
+
 /**
  * Crossfade şəkil — eyni anda maksimum 2 şəkil DOM-da olur.
  * Bölmə DƏYİŞƏNDƏ və TEMA DƏYİŞƏNDƏ köhnə şəkil yavaşda itir,
@@ -195,7 +204,7 @@ export function SideAmbience() {
   const view = usePreLife((s) => s.view)
   const sidebarOpen = usePreLife((s) => s.sidebarOpen)
   const dark = usePreLife((s) => s.dark)
-  const g = GROUP_IMAGE[groupOfView(view)] ?? GROUP_IMAGE.idman
+  const g = VIEW_IMAGE_OVERRIDE[view] ?? GROUP_IMAGE[groupOfView(view)] ?? GROUP_IMAGE.idman
   const img = dark ? g.dark : g.light
 
   return (
