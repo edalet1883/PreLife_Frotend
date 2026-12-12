@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button'
 import { useMounted } from '@/hooks/use-mounted'
 import {
   Dumbbell, Apple, Brain, BookOpen, Crown, Moon, Settings, Menu, ChevronDown,
-  Droplets, CalendarCheck, Sun, PanelLeftClose, PanelLeftOpen, Briefcase,
+  Droplets, CalendarCheck, Sun, PanelLeftClose, PanelLeftOpen,
 } from 'lucide-react'
 
 interface NavGroup {
@@ -83,13 +83,6 @@ export const NAV_GROUPS: NavGroup[] = [
     hint: 'Telebə · Pro · Plus',
     icon: <Crown className="h-4 w-4" aria-hidden="true" />,
     items: [{ id: 'abunelik', label: 'Abunəlik' }],
-  },
-  {
-    id: 'srs',
-    label: 'SRS Jurnalı',
-    hint: 'Biznes modeli · satışlar',
-    icon: <Briefcase className="h-4 w-4" aria-hidden="true" />,
-    items: [{ id: 'srs-jurnali', label: 'Biznes modeli' }],
   },
 ]
 

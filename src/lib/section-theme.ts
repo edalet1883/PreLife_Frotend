@@ -26,8 +26,6 @@ const VIEW_THEME_OVERRIDE: Record<string, string | null> = {
   'tdb-videolari': 'theme-video', // Video bölməsi — Bistre · Goldfinch · Butter
   // Ayarlar — qlobal brend rəngi (bölmə mövzusu yoxdur)
   ayarlar: null,
-  // SRS Jurnalı (biznes modeli) — qlobal brend rəngi
-  'srs-jurnali': null,
 }
 
 /** Bütün mövzu klassları — təmizləmək üçün */

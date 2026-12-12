@@ -254,17 +254,6 @@
   color: #dca896;
   background-color: rgba(220, 168, 150, 0.13);
 }
-.pl-tone-srs {
-  color: #8a4d10;
-  background-color: rgba(160, 92, 24, 0.13);
-}
-.pl-tone-srs[data-on='true'] {
-  background-color: rgba(160, 92, 24, 0.22);
-}
-.dark .pl-tone-srs {
-  color: #ff8a63;
-  background-color: rgba(238, 106, 65, 0.13);
-}
 
 @layer base {
   * {
@@ -438,6 +427,21 @@
 }
 .pl-amb-img {
   animation: pl-fade-in 0.9s var(--ease), pl-kenburns 70s var(--ease) infinite alternate;
+}
+
+/* Bölmə hero şəkli — yumşaq zoom + fade ilə görünür (bölmə dəyişəndə təzədən oynayır) */
+@keyframes pl-hero-in {
+  from {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.pl-hero-img {
+  animation: pl-hero-in 0.9s var(--ease) both;
 }
 
 /* Tərpənən işıq mənbələri — parıltı nəfəs alır və yerini dəyişir */

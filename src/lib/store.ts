@@ -27,7 +27,6 @@ export type ViewId =
   | 'oxu-daireleri'
   | 'oxu-mekanlari'
   | 'abunelik'
-  | 'srs-jurnali'
   | 'ayarlar'
 
 /** Tarix açarı — yyyy-mm-dd (yerli vaxt) */
@@ -77,18 +76,6 @@ export interface SessionEntry {
   note?: string
 }
 
-/** SRS Jurnalı — satış qeydi */
-export interface SrsSaleEntry {
-  id: string
-  date: string
-  product: string
-  customer: string
-  amount: number
-  channel: string
-  status: 'ödənilib' | 'gözləyir'
-  note?: string
-}
-
 interface PreLifeState {
   // Görünüş
   view: ViewId
@@ -131,10 +118,6 @@ interface PreLifeState {
   // Çəki hədəfi (kq) — İnkişaf statistikasında yaşıl/qırmızı istiqamət üçün
   weightGoal: number | null
   setWeightGoal: (v: number | null) => void
-  // SRS Jurnalı — satış qeydləri
-  srsSales: SrsSaleEntry[]
-  addSrsSale: (s: SrsSaleEntry) => void
-  deleteSrsSale: (id: string) => void
   // Səbətlər (hər mağaza üçün)
   carts: Record<string, number>
   addToCart: (shop: string) => void
@@ -164,7 +147,6 @@ interface PersistShape {
   exStats?: Record<string, number>
   breathSessions?: number
   weightGoal?: number | null
-  srsSales?: SrsSaleEntry[]
 }
 
 function loadLS(): PersistShape {
@@ -188,7 +170,6 @@ function saveLS(s: PreLifeState) {
     exStats: s.exStats,
     breathSessions: s.breathSessions,
     weightGoal: s.weightGoal,
-    srsSales: s.srsSales,
   }
   window.localStorage.setItem(LS_KEY, JSON.stringify(data))
 }
@@ -268,15 +249,6 @@ export const usePreLife = create<PreLifeState>((set, get) => ({
     set({ weightGoal })
     saveLS(get())
   },
-  srsSales: [],
-  addSrsSale: (s) => {
-    set({ srsSales: [s, ...get().srsSales] })
-    saveLS(get())
-  },
-  deleteSrsSale: (id) => {
-    set({ srsSales: get().srsSales.filter((x) => x.id !== id) })
-    saveLS(get())
-  },
   carts: {},
   addToCart: (shop) => set({ carts: { ...get().carts, [shop]: (get().carts[shop] || 0) + 1 } }),
   breathSessions: 0,
@@ -319,7 +291,6 @@ export function hydrateStore() {
     exStats: d.exStats ?? {},
     breathSessions: d.breathSessions ?? 0,
     weightGoal: d.weightGoal ?? null,
-    srsSales: d.srsSales ?? [],
   })
   document.documentElement.classList.toggle('dark', d.dark ?? false)
   document.documentElement.classList.toggle('pl-no-anim', d.noAnim ?? false)

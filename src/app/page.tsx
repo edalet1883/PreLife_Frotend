@@ -6,6 +6,7 @@ import { usePreLife, hydrateStore } from '@/lib/store'
 import { applySectionTheme } from '@/lib/section-theme'
 import { Sidebar, MobileTopBar, SidebarExpandRow, groupOfView } from '@/components/prelife/sidebar'
 import { SideAmbience } from '@/components/prelife/side-ambience'
+import { SectionHero } from '@/components/prelife/section-hero'
 import { AiWidget } from '@/components/prelife/ai-widget'
 import { MainFooter } from '@/components/prelife/view-shell'
 import { cn } from '@/lib/utils'
@@ -46,7 +47,6 @@ const KolleksiyalarView = dynamic(() => import('@/components/prelife/views/kolle
 const OxDaireleriView = dynamic(() => import('@/components/prelife/views/oxu-daireleri-view'), { loading: () => ViewSkeleton, ssr: false })
 const OxMekanlariView = dynamic(() => import('@/components/prelife/views/oxu-mekanlari-view'), { loading: () => ViewSkeleton, ssr: false })
 const AbunelikView = dynamic(() => import('@/components/prelife/views/abunelik-view'), { loading: () => ViewSkeleton, ssr: false })
-const SrsJurnaliView = dynamic(() => import('@/components/prelife/views/srs-jurnali-view'), { loading: () => ViewSkeleton, ssr: false })
 const AyarlarView = dynamic(() => import('@/components/prelife/views/ayarlar-view'), { loading: () => ViewSkeleton, ssr: false })
 
 /**
@@ -87,6 +87,7 @@ export default function Page() {
           )}
         >
           {!sidebarOpen && <SidebarExpandRow />}
+          <SectionHero />
           {view === 'plan' && <PlanView />}
           {view === 'inkisaf' && <InkisafView />}
           {view === 'qida-elaveleri' && <ShopView config="supplements" />}
@@ -111,7 +112,6 @@ export default function Page() {
           {view === 'oxu-daireleri' && <OxDaireleriView />}
           {view === 'oxu-mekanlari' && <OxMekanlariView />}
           {view === 'abunelik' && <AbunelikView />}
-          {view === 'srs-jurnali' && <SrsJurnaliView />}
           {view === 'ayarlar' && <AyarlarView />}
           <MainFooter />
         </main>
