@@ -6,7 +6,6 @@ import { usePreLife, hydrateStore } from '@/lib/store'
 import { applySectionTheme } from '@/lib/section-theme'
 import { Sidebar, MobileTopBar, SidebarExpandRow, groupOfView } from '@/components/prelife/sidebar'
 import { SideAmbience } from '@/components/prelife/side-ambience'
-import { SectionHero } from '@/components/prelife/section-hero'
 import { AiWidget } from '@/components/prelife/ai-widget'
 import { MainFooter } from '@/components/prelife/view-shell'
 import { cn } from '@/lib/utils'
@@ -87,7 +86,6 @@ export default function Page() {
           )}
         >
           {!sidebarOpen && <SidebarExpandRow />}
-          <SectionHero />
           {view === 'plan' && <PlanView />}
           {view === 'inkisaf' && <InkisafView />}
           {view === 'qida-elaveleri' && <ShopView config="supplements" />}
