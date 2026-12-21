@@ -1,5 +1,4 @@
 // PreLife — Prisma sxemi
-// learn more: https://pris.ly/d/prisma-schema
 
 generator client {
   provider = "prisma-client-js"
@@ -19,4 +18,88 @@ model DailyLog {
   sleepH    Float?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+// Mütəxəssis kabineti — psixoloq / dietoloq. Hər mütəxəssis yalnız ÖZ
+// seanslarını görür; ümumi admin yoxdur.
+model Specialist {
+  id        String   @id // data.ts-dəki id (məs. "aysu", "nurlan")
+  email     String   @unique
+  password  String // demo üçün sadə hash (SHA-256)
+  name      String
+  role      String // "psixoloq" | "dietoloq"
+  title     String // kartdakı vəzifə (məs. "Kliniki psixoloq")
+  photo     String
+  price     Int // seans qiyməti (₼)
+  createdAt DateTime @default(now())
+  sessions  Session[]
+  tokens    Token[]
+  blocked   BlockedSlot[]
+  logs      SessionLog[]
+}
+
+// Müştərinin seansı. Status axını:
+//   pending → accepted (mütəxəssis qəbul edir) → done
+//   pending → rejected (mütəxəssis rədd edir)
+//   accepted → cancelled (müştəri və ya mütəxəssis leğv edir)
+model Session {
+  id          String   @id @default(cuid())
+  specialistId String
+  specialist  Specialist @relation(fields: [specialistId], references: [id])
+  // Müştəri adı (bron zamanı yazılır; demo üçün "Demo müştəri" də olur)
+  clientName  String
+  clientEmail String
+  clientPhone String?
+  date        String // YYYY-MM-DD
+  time        String // HH:MM
+  topic       String
+  note        String? // müştərinin şəxsi qeydi
+  price       Int
+  status      String   @default("pending") // pending|accepted|rejected|cancelled|done
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  decidedAt   DateTime?
+  doneAt      DateTime?
+  cancelReason String?
+
+  @@index([specialistId, date])
+  @@index([specialistId, status])
+}
+
+// Mütəxəssisin manual "dolu" (məşğul) vaxtı — məs. "istirahət günü" blokları
+model BlockedSlot {
+  id           String   @id @default(cuid())
+  specialistId String
+  specialist   Specialist @relation(fields: [specialistId], references: [id])
+  date         String // YYYY-MM-DD
+  time         String // HH:MM (bu saat ± 50 dəq toqquşur)
+  reason       String?
+  createdAt    DateTime @default(now())
+
+  @@index([specialistId, date])
+}
+
+// Kabinetdəki hər dəyişiklik — jurnal (kim, nə etdi, nə vaxt)
+model SessionLog {
+  id           String   @id @default(cuid())
+  specialistId String
+  specialist   Specialist @relation(fields: [specialistId], references: [id])
+  sessionId     String? // əlaqəli seans (əgər varsa)
+  action       String // "session_new"|"accepted"|"rejected"|"cancelled"|"done"|"blocked_add"|"blocked_remove"
+  detail       String // insan oxunaqlı mətn
+  createdAt    DateTime @default(now())
+
+  @@index([specialistId, createdAt])
+}
+
+// Kabinet sessiya tokenları — giriş sonrası "mən" kimiyi saxlayır
+model Token {
+  id           String   @id @default(cuid())
+  specialistId String
+  specialist   Specialist @relation(fields: [specialistId], references: [id])
+  token        String   @unique
+  createdAt    DateTime @default(now())
+  expiresAt    DateTime
+
+  @@index([token])
 }

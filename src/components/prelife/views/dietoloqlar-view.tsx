@@ -1,7 +1,8 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { CalendarCheck, Ruler, Search, Star } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { CalendarCheck, Clock, Ruler, Search, Star, X } from 'lucide-react'
 import { ViewHeader, SectionHead, TipNote } from '@/components/prelife/view-shell'
 import { SocialLinks } from '@/components/prelife/social-links'
 import { useToast } from '@/hooks/use-toast'
@@ -110,8 +111,46 @@ function Field({
 }
 
 /** Dietoloq kartı — portret şəkli, reyting, haqqında, metodlar */
+const TOPICS = ['İlk görüş', 'Qida planı', 'Bədən təhlili', 'Arıqlama', 'Kütlə artırma']
+
 function DietoloqCard({ d }: { d: Dietitian }) {
   const { toast } = useToast()
+  const [booking, setBooking] = useState(false)
+  const [date, setDate] = useState('')
+  const [time, setTime] = useState('')
+  const [topic, setTopic] = useState('İlk görüş')
+  const [note, setNote] = useState('')
+  // eslint-disable-next-line require-jsdoc
+  const confirm = async () => {
+    if (!date || !/^\d{2}:\d{2}$/.test(time) || !topic) return
+    try {
+      const r = await fetch('/api/sessions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          specialistId: d.id,
+          clientName: 'Demo müştəri',
+          clientEmail: 'demo@prelife.az',
+          date,
+          time,
+          topic,
+          note: note || null,
+        }),
+      })
+      const j = await r.json()
+      if (!r.ok) throw new Error(j.error || 'Bron alınmadı')
+      setBooking(false)
+      setDate('')
+      setTime('')
+      setNote('')
+      toast({
+        title: 'Bron göndərildi',
+        description: `${d.name} · ${date} ${time} · ${topic} — cavab kabinetdə görünəcək.`,
+      })
+    } catch (e) {
+      toast({ title: 'Bron alınmadı', description: e instanceof Error ? e.message : 'Server xətası' })
+    }
+  }
 
   return (
     <article className="pl-card flex flex-col p-0">
@@ -161,15 +200,109 @@ function DietoloqCard({ d }: { d: Dietitian }) {
 
         <button
           type="button"
-          onClick={() =>
-            toast({ title: d.name, description: 'Məsləhət randevusu tezliklə aktiv olacaq' })
-          }
+          onClick={() => setBooking(true)}
           className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[var(--deep)] py-2.5 text-[14px] font-semibold text-[var(--deep-ink)] transition-opacity hover:opacity-90 sm:w-auto sm:self-start sm:px-6"
         >
           <CalendarCheck className="size-4" aria-hidden="true" />
           Məsləhət ayır
         </button>
       </div>
+
+      {/* Bron modalı — serverə göndərilir, dietoloq kabinetində gözləyən istək kimi görünür */}
+      {booking &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[120] flex items-center justify-center p-4 sm:p-6"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${d.name} — məsləhət ayır`}
+          >
+            <div
+              className="pl-modal-backdrop absolute inset-0 bg-black/55 backdrop-blur-[10px]"
+              onClick={() => setBooking(false)}
+              aria-hidden="true"
+            />
+            <div className="pl-modal-pop relative z-10 max-h-[88dvh] w-full max-w-[540px] overflow-y-auto overscroll-contain rounded-[20px] border border-[var(--line)] bg-[var(--bg)] shadow-2xl">
+              <div className="sticky top-0 z-10 flex items-center gap-3 border-b border-[var(--line)] bg-[var(--bg)]/95 px-5 py-4 backdrop-blur-sm">
+                <img src={d.photo} alt="" aria-hidden="true" className="size-11 shrink-0 rounded-full object-cover object-top" />
+                <div className="min-w-0 flex-1">
+                  <h3 className="truncate text-[15.5px] font-semibold text-[var(--ink)]">{d.name}</h3>
+                  <p className="truncate text-[13px] text-[var(--muted)]">{d.role} · {d.price} ₼ / seans</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setBooking(false)}
+                  aria-label="Bronu bağla"
+                  className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--raised)] text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
+                >
+                  <X className="size-4" aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="p-5">
+                <p className="text-[13px] font-bold uppercase tracking-wide text-[var(--muted)]">Tarix seç</p>
+                <input
+                  type="date"
+                  value={date}
+                  min={new Date().toISOString().slice(0, 10)}
+                  onChange={(e) => setDate(e.target.value)}
+                  aria-label="Seans tarixi"
+                  className="mt-2.5 w-full rounded-[12px] border border-[var(--line)] bg-[var(--bg)] px-3.5 py-2.5 text-[15px] outline-none focus:border-[var(--accent)]"
+                />
+
+                <p className="mt-4 flex items-center gap-1.5 text-[13px] font-bold uppercase tracking-wide text-[var(--muted)]">
+                  <Clock className="size-3.5" aria-hidden="true" /> Saat
+                </p>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={5}
+                  placeholder="13:45"
+                  value={time}
+                  onChange={(e) => setTime(e.target.value)}
+                  aria-label="Seans saatı"
+                  className="mt-2.5 w-full rounded-[12px] border border-[var(--line)] bg-[var(--bg)] px-3.5 py-2.5 text-center text-[15px] font-semibold tracking-wider outline-none focus:border-[var(--accent)]"
+                />
+
+                <p className="mt-4 text-[13px] font-bold uppercase tracking-wide text-[var(--muted)]">Mövzu</p>
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {TOPICS.map((tp) => (
+                    <button key={tp} type="button" className="filter" data-active={topic === tp} onClick={() => setTopic(tp)}>
+                      {tp}
+                    </button>
+                  ))}
+                </div>
+
+                <p className="mt-4 text-[13px] font-bold uppercase tracking-wide text-[var(--muted)]">Qeyd (istəyə görə)</p>
+                <textarea
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  rows={2}
+                  maxLength={500}
+                  placeholder="Nə danışmaq istədiyinizi yazın..."
+                  aria-label="Seans öncəsi qeyd"
+                  className="mt-2.5 w-full resize-none rounded-[12px] border border-[var(--line)] bg-[var(--bg)] px-3.5 py-2.5 text-[14px] outline-none focus:border-[var(--accent)]"
+                />
+
+                <button
+                  type="button"
+                  onClick={confirm}
+                  disabled={!date || !/^\d{2}:\d{2}$/.test(time) || !topic}
+                  className={cn(
+                    'mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full py-3 text-[14.5px] font-semibold transition-opacity',
+                    date && /^\d{2}:\d{2}$/.test(time) && topic
+                      ? 'bg-[var(--deep)] text-[var(--deep-ink)] hover:opacity-90'
+                      : 'cursor-not-allowed bg-[var(--raised)] text-[var(--muted)]'
+                  )}
+                >
+                  <CalendarCheck className="size-4" aria-hidden="true" />
+                  {date && /^\d{2}:\d{2}$/.test(time) && topic ? `Təsdiqlə — ${d.price} ₼` : 'Tarix, saat və mövzu seç'}
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </article>
   )
 }

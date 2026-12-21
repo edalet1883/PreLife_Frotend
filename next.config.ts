@@ -12,6 +12,9 @@ const nextConfig: NextConfig = {
     ignoreBuildErrors: true,
   },
   reactStrictMode: false,
+  // Dev server-də HMR/font sorğuları 127.0.0.1-dən bloklanmasın —
+  // hydration başa çatması üçün (lokal brauzer testləri üçün lazim).
+  allowedDevOrigins: ["http://127.0.0.1", "http://localhost"],
 };
 
 export default nextConfig;

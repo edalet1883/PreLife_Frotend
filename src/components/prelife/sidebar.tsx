@@ -11,6 +11,7 @@ import { useMounted } from '@/hooks/use-mounted'
 import {
   Dumbbell, Apple, Brain, BookOpen, Crown, Moon, Settings, Menu, ChevronDown,
   Droplets, CalendarCheck, Sun, PanelLeftClose, PanelLeftOpen,
+  UserRound,
 } from 'lucide-react'
 
 interface NavGroup {
@@ -76,6 +77,13 @@ export const NAV_GROUPS: NavGroup[] = [
       { id: 'oxu-daireleri', label: 'Oxu dairələri' },
       { id: 'oxu-mekanlari', label: 'Oxu məkanları' },
     ],
+  },
+  {
+    id: 'kabinet',
+    label: 'Mütəxəssis kabineti',
+    hint: 'Gələn seanslar · qəbul / rədd',
+    icon: <UserRound className="h-4 w-4" aria-hidden="true" />,
+    items: [{ id: 'kabinet', label: 'Kabinet' }],
   },
   {
     id: 'abunelik',

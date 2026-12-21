@@ -28,6 +28,7 @@ export type ViewId =
   | 'oxu-mekanlari'
   | 'abunelik'
   | 'ayarlar'
+  | 'kabinet'
 
 /** Tarix açarı — yyyy-mm-dd (yerli vaxt) */
 export function dateKey(d: number = Date.now()): string {
@@ -76,10 +77,26 @@ export interface SessionEntry {
   note?: string
 }
 
+// ---------- Kabinet: mütəxəssis girişi (server token ilə) ----------
+export interface KabinetUser {
+  id: string
+  name: string
+  role: string // "psixoloq" | "dietoloq"
+  title: string
+  photo: string
+  email: string
+  price: number
+}
+
 interface PreLifeState {
   // Görünüş
   view: ViewId
   setView: (v: ViewId) => void
+  // Kabinet girişi
+  kabinetUser: KabinetUser | null
+  kabinetToken: string | null
+  kabinetLogin: (u: KabinetUser, token: string) => void
+  kabinetLogout: () => void
   // Notion üslubunda sidemenu (desktop) — yığılı / açıq
   sidebarOpen: boolean
   setSidebarOpen: (v: boolean) => void
@@ -147,6 +164,8 @@ interface PersistShape {
   exStats?: Record<string, number>
   breathSessions?: number
   weightGoal?: number | null
+  kabinetUser?: KabinetUser | null
+  kabinetToken?: string | null
 }
 
 function loadLS(): PersistShape {
@@ -170,12 +189,24 @@ function saveLS(s: PreLifeState) {
     exStats: s.exStats,
     breathSessions: s.breathSessions,
     weightGoal: s.weightGoal,
+    kabinetUser: s.kabinetUser,
+    kabinetToken: s.kabinetToken,
   }
   window.localStorage.setItem(LS_KEY, JSON.stringify(data))
 }
 
 export const usePreLife = create<PreLifeState>((set, get) => ({
   view: 'plan',
+  kabinetUser: null,
+  kabinetToken: null,
+  kabinetLogin: (u, token) => {
+    set({ kabinetUser: u, kabinetToken: token })
+    saveLS(get())
+  },
+  kabinetLogout: () => {
+    set({ kabinetUser: null, kabinetToken: null })
+    saveLS(get())
+  },
   setView: (view) => {
     set({ view })
     window.scrollTo({ top: 0 })
@@ -291,6 +322,8 @@ export function hydrateStore() {
     exStats: d.exStats ?? {},
     breathSessions: d.breathSessions ?? 0,
     weightGoal: d.weightGoal ?? null,
+    kabinetUser: d.kabinetUser ?? null,
+    kabinetToken: d.kabinetToken ?? null,
   })
   document.documentElement.classList.toggle('dark', d.dark ?? false)
   document.documentElement.classList.toggle('pl-no-anim', d.noAnim ?? false)

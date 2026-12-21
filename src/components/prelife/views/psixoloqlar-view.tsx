@@ -73,6 +73,7 @@ function PsixoloqCard({
   const [date, setDate] = useState<string | null>(null)
   const [time, setTime] = useState('')
   const [topic, setTopic] = useState<string>(SESSION_TOPICS[0])
+  const [note, setNote] = useState('')
 
   const days = useMemo(() => nextDays(10), [])
 
@@ -117,27 +118,50 @@ function PsixoloqCard({
     }
   }, [booking])
 
-  const confirm = () => {
+  const confirm = async () => {
     if (!date || !validTime(time) || !canConfirm) return
-    const s: SessionEntry = {
-      id: uid(),
-      psixologId: p.id,
-      psixolog: p.name,
-      role: p.role,
-      date,
-      time,
-      topic,
-      price: p.price,
-      status: 'upcoming',
+    // Serverə göndər — mütəxəssis kabinetində "gözləyən istək" kimi görünəcək
+    try {
+      const r = await fetch('/api/sessions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          specialistId: p.id,
+          clientName: 'Demo müştəri',
+          clientEmail: 'demo@prelife.az',
+          date,
+          time,
+          topic,
+          note: note || null,
+        }),
+      })
+      const j = await r.json()
+      if (!r.ok) throw new Error(j.error || 'Bron alınmadı')
+      addSession({
+        id: j.session.id,
+        psixologId: p.id,
+        psixolog: p.name,
+        role: p.role,
+        date,
+        time,
+        topic,
+        price: p.price,
+        status: 'upcoming',
+      })
+      setBooking(false)
+      setDate(null)
+      setTime('')
+      setNote('')
+      toast({
+        title: 'Bron göndərildi',
+        description: `${p.name} · ${date} ${time} · ${topic} — cavab kabinetdə görünəcək.`,
+      })
+    } catch (e) {
+      toast({
+        title: 'Bron alınmadı',
+        description: e instanceof Error ? e.message : 'Server xətası',
+      })
     }
-    addSession(s)
-    setBooking(false)
-    setDate(null)
-    setTime('')
-    toast({
-      title: 'Seans təsdiqləndi',
-      description: `${p.name} · ${date} ${time} · ${topic}`,
-    })
   }
 
   return (
@@ -355,6 +379,20 @@ function PsixoloqCard({
                     </button>
                   ))}
                 </div>
+
+                {/* Müştərinin şəxsi qeydi — mütəxəssis kabinetində görünəcək */}
+                <p className="mt-4 text-[13px] font-bold uppercase tracking-wide text-[var(--muted)]">
+                  Qeyd (istəyə görə)
+                </p>
+                <textarea
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  rows={2}
+                  maxLength={500}
+                  placeholder="Nə danışmaq istədiyinizi qısaca yazın — mütəxəssis görəcək..."
+                  aria-label="Seans öncəsi qeyd"
+                  className="mt-2.5 w-full resize-none rounded-[12px] border border-[var(--line)] bg-[var(--bg)] px-3.5 py-2.5 text-[14px] outline-none transition-colors focus:border-[var(--accent)]"
+                />
 
                 <button
                   type="button"
