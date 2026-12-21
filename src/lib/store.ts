@@ -81,11 +81,13 @@ export interface SessionEntry {
 export interface KabinetUser {
   id: string
   name: string
-  role: string // "psixoloq" | "dietoloq"
+  role: string // "psixoloq" | "dietoloq" | "admin"
   title: string
   photo: string
   email: string
   price: number
+  isAdmin?: boolean
+  meetLink?: string | null
 }
 
 interface PreLifeState {

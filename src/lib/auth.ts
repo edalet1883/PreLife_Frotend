@@ -13,5 +13,5 @@ export async function authSpecialist(req: NextRequest) {
     return null
   }
   const sp = row.specialist
-  return { id: sp.id, name: sp.name, role: sp.role, title: sp.title, photo: sp.photo, email: sp.email, price: sp.price }
+  return { id: sp.id, name: sp.name, role: sp.role, title: sp.title, photo: sp.photo, email: sp.email, price: sp.price, isAdmin: sp.isAdmin, meetLink: sp.meetLink }
 }

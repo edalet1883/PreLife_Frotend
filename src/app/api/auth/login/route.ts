@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
     await db.token.create({ data: { specialistId: sp.id, token, expiresAt } })
     return NextResponse.json({
       token,
-      me: { id: sp.id, name: sp.name, role: sp.role, title: sp.title, photo: sp.photo, email: sp.email, price: sp.price },
+      me: { id: sp.id, name: sp.name, role: sp.role, title: sp.title, photo: sp.photo, email: sp.email, price: sp.price, isAdmin: sp.isAdmin, meetLink: sp.meetLink },
     })
   } catch (e) {
     console.error('login xətası:', e)

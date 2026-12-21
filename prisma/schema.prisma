@@ -31,6 +31,10 @@ model Specialist {
   title     String // kartdakı vəzifə (məs. "Kliniki psixoloq")
   photo     String
   price     Int // seans qiyməti (₼)
+  // Video görüş linki (Zoom/Google Meet) — admin panelində görünür, seansda istifadə olunur
+  meetLink  String?
+  // Baş admin (ümumi nəzarət paneli üçün)
+  isAdmin   Boolean @default(false)
   createdAt DateTime @default(now())
   sessions  Session[]
   tokens    Token[]

@@ -13,6 +13,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   BadgeCheck, Ban, Bell, CalendarCheck, CalendarClock, CalendarX2, Check,
   ChevronRight, Clock, History, LockKeyhole, LogOut, Mail, Plus, RefreshCw,
+  Search, Video,
   Trash2, TrendingUp, UserRound, Wallet,
 } from 'lucide-react'
 import { ViewHeader, SectionHead, TipNote } from '@/components/prelife/view-shell'
@@ -108,6 +109,59 @@ const RANGE_LABEL: Record<'day' | 'week' | 'month' | 'year', string> = {
 
 // ---------- Giriş kartı ----------
 
+/** Demo hesab — /api/specialists-dən gəlir */
+interface SDemoSpecialist {
+  id: string
+  name: string
+  email: string
+  role: string
+  title: string
+  price: number
+}
+
+function DemoAccounts() {
+  const [list, setList] = useState<SDemoSpecialist[]>([])
+  useEffect(() => {
+    fetch('/api/specialists', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((j) => setList(j.specialists ?? []))
+      .catch(() => {})
+  }, [])
+  if (list.length === 0) return null
+  const psy = list.filter((s) => s.role === 'psixoloq')
+  const diet = list.filter((s) => s.role === 'dietoloq')
+  const fill = (email: string) => ({
+    email,
+    password: '1111',
+  })
+  return (
+    <div className="pl-card mt-4 p-4">
+      <p className="text-[11.5px] font-bold uppercase tracking-wide text-[var(--muted)]">Demo hesablar — kliklə seç, parol 1111</p>
+      <div className="mt-2.5 space-y-1.5">
+        {[psy, diet].map((group, gi) =>
+          group.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => {
+                window.dispatchEvent(new CustomEvent('prelife-demo-fill', { detail: fill(s.email) }))
+              }}
+              className="flex w-full items-center gap-2.5 rounded-[10px] px-2.5 py-1.5 text-left transition-colors hover:bg-[var(--tint)]"
+            >
+              <span className="text-[14px]" aria-hidden="true">{gi === 0 ? '🧠' : '🥗'}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[13px] font-semibold text-[var(--ink)]">{s.name}</span>
+                <span className="block truncate text-[11.5px] text-[var(--muted)]">{s.email}</span>
+              </span>
+              <span className="shrink-0 text-[11px] font-bold text-[var(--muted)]">1111</span>
+            </button>
+          ))
+        )}
+      </div>
+    </div>
+  )
+}
+
 function LoginCard() {
   const kabinetLogin = usePreLife((s) => s.kabinetLogin)
   const [email, setEmail] = useState('')
@@ -115,6 +169,17 @@ function LoginCard() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const { toast } = useToast()
+
+  // Demo hesab klikinə cavab — e-poçtu avtomatik doldur
+  useEffect(() => {
+    const onFill = (e: Event) => {
+      const d = (e as CustomEvent<{ email: string; password: string }>).detail
+      setEmail(d.email)
+      setPassword(d.password)
+    }
+    window.addEventListener('prelife-demo-fill', onFill)
+    return () => window.removeEventListener('prelife-demo-fill', onFill)
+  }, [])
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -199,6 +264,30 @@ function LoginCard() {
           </p>
         </form>
       </div>
+
+      {/* Demo hesablar — serverdən gəlir, kliklə e-poçt avtomatik seçilir */}
+      <DemoAccounts />
+
+      {/* Baş admin girişi */}
+      <div className="pl-card mt-4 p-4">
+        <p className="text-[11.5px] font-bold uppercase tracking-wide text-[var(--muted)]">Baş admin</p>
+        <button
+          type="button"
+          onClick={() => {
+            setEmail('admin@prelife.az')
+            setPassword('1111')
+          }}
+          className="mt-1.5 flex w-full items-center gap-2.5 rounded-[10px] px-2.5 py-1.5 text-left transition-colors hover:bg-[var(--tint)]"
+        >
+          <span className="text-[14px]" aria-hidden="true">👑</span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[13px] font-semibold text-[var(--ink)]">Baş Admin</span>
+            <span className="block truncate text-[11.5px] text-[var(--muted)]">admin@prelife.az — bütün mütəxəssislərin meet hesabları</span>
+          </span>
+          <span className="shrink-0 text-[11px] font-bold text-[var(--muted)]">1111</span>
+        </button>
+      </div>
+
       <TipNote>
         Kabinetdə siz yalnız özünüzə gələn seansları görürsünüz. Digər mütəxəssislərin
         seansları və məlumatları sizə göstərilmir — hər kəs öz işini özü idarə edir.
@@ -332,11 +421,189 @@ function SessionRow({
   )
 }
 
+// ---------- Baş admin paneli ----------
+
+interface ARow {
+  id: string
+  name: string
+  email: string
+  role: string
+  title: string
+  photo: string
+  price: number
+  meetLink: string | null
+  stats: { total: number; pending: number; accepted: number; rejected: number; cancelled: number; done: number; earnings: number }
+}
+
+function AdminPanel({ me, token }: { me: KabinetUser; token: string }) {
+  const kabinetLogout = usePreLife((s) => s.kabinetLogout)
+  const [rows, setRows] = useState<ARow[]>([])
+  const [totals, setTotals] = useState<{ specialists: number; sessions: number; pending: number; accepted: number; done: number; earnings: number } | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [q, setQ] = useState('')
+  const [tab, setTab] = useState<'all' | 'psixoloq' | 'dietoloq'>('all')
+  const { toast } = useToast()
+
+  const reload = useCallback(async () => {
+    setLoading(true)
+    try {
+      const r = await fetch('/api/admin/stats', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' })
+      const j = await r.json()
+      if (!r.ok) throw new Error(j.error || 'Alınmadı')
+      setRows(j.rows ?? [])
+      setTotals(j.totals ?? null)
+    } catch (e) {
+      toast({ title: 'Xəta', description: e instanceof Error ? e.message : 'Alınmadı' })
+    } finally {
+      setLoading(false)
+    }
+  }, [token, toast])
+
+  useEffect(() => { reload() }, [reload])
+
+  const filtered = rows.filter((r) => (tab === 'all' || r.role === tab) && (!q.trim() || r.name.toLocaleLowerCase('az').includes(q.trim().toLocaleLowerCase('az')) || r.email.includes(q.trim().toLowerCase())))
+
+  const copyMeet = (row: ARow) => {
+    if (!row.meetLink) return
+    const link: string = row.meetLink
+    navigator.clipboard?.writeText(link).then(
+      () => toast({ title: 'Kopyalandı', description: link }),
+      () => toast({ title: link, description: 'Linki seçib kopyalayın' })
+    )
+  }
+
+  return (
+    <div>
+      {/* Başlıq kartı */}
+      <div className="pl-card flex flex-wrap items-center gap-4 p-5">
+        <div className="flex size-14 shrink-0 items-center justify-center rounded-full bg-[var(--deep)] text-[22px] text-[var(--deep-ink)]" aria-hidden="true">👑</div>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-[18px] font-bold text-[var(--ink)]">{me.name}</h2>
+            <span className="tag border-[var(--accent)]/40 bg-[var(--accent)]/10 text-[var(--accent)]">Ümumi nəzarət</span>
+          </div>
+          <p className="mt-0.5 text-[13px] text-[var(--muted)]">{me.email} — bütün mütəxəssislərin meet hesabları və seans statistikası</p>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={reload}
+            className="inline-flex items-center gap-1.5 rounded-full bg-[var(--raised)] px-3.5 py-2 text-[13px] font-semibold text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
+          >
+            <RefreshCw className={cn('size-3.5', loading && 'animate-spin')} aria-hidden="true" /> Yenilə
+          </button>
+          <button
+            type="button"
+            onClick={() => { fetch('/api/auth/logout', { method: 'POST', headers: { Authorization: `Bearer ${token}` } }).catch(() => {}); kabinetLogout() }}
+            className="inline-flex items-center gap-1.5 rounded-full bg-[var(--alert)]/12 px-3.5 py-2 text-[13px] font-semibold text-[var(--alert)] transition-colors hover:bg-[var(--alert)]/20"
+          >
+            <LogOut className="size-3.5" aria-hidden="true" /> Çıxış
+          </button>
+        </div>
+      </div>
+
+      {/* Ümumi kartlar */}
+      <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatCard label="Mütəxəssis" value={totals?.specialists ?? rows.length} hint="psixoloq + dietoloq" icon={<UserRound className="size-4" />} tone="neutral" />
+        <StatCard label="Cəmi seans" value={totals?.sessions ?? 0} hint={`${totals?.pending ?? 0} gözləyir`} icon={<CalendarCheck className="size-4" />} tone="neutral" />
+        <StatCard label="Təsdiqli" value={totals?.accepted ?? 0} hint={`${totals?.done ?? 0} bitdi`} icon={<BadgeCheck className="size-4" />} tone="good" />
+        <StatCard label="Ümumi qazanc" value={`${totals?.earnings ?? 0} ₼`} hint="qəbul + bitmiş" icon={<Wallet className="size-4" />} tone="good" />
+      </div>
+
+      {/* Mütəxəssislər cədvəli — meet hesabları */}
+      <div className="mt-5">
+        <SectionHead eyebrow="Meet hesabları" title="Mütəxəssislərin görüş linkləri və statistikası" />
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--muted)]" aria-hidden="true" />
+            <input
+              type="search"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Ad və ya e-poçt axtar..."
+              aria-label="Mütəxəssis axtar"
+              className="w-[240px] rounded-full border border-[var(--line)] bg-[var(--bg)] py-2 pl-9 pr-4 text-[13.5px] outline-none focus:border-[var(--accent)]"
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button type="button" className="filter" data-active={tab === 'all'} onClick={() => setTab('all')}>Hamısı ({rows.length})</button>
+            <button type="button" className="filter" data-active={tab === 'psixoloq'} onClick={() => setTab('psixoloq')}>Psixoloqlar</button>
+            <button type="button" className="filter" data-active={tab === 'dietoloq'} onClick={() => setTab('dietoloq')}>Dietoloqlar</button>
+          </div>
+        </div>
+
+        <div className="pl-card overflow-x-auto p-0">
+          <table className="w-full min-w-[760px] text-[13.5px]">
+            <thead>
+              <tr className="border-b border-[var(--line)] text-left text-[11.5px] font-bold uppercase tracking-wide text-[var(--muted)]">
+                <th className="px-4 py-3">Mütəxəssis</th>
+                <th className="px-4 py-3">Meet hesabı</th>
+                <th className="px-4 py-3 text-center">Gözləyir</th>
+                <th className="px-4 py-3 text-center text-[var(--good)]">Təsdiqli</th>
+                <th className="px-4 py-3 text-center">Bitdi</th>
+                <th className="px-4 py-3 text-right">Qazanc</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading && (
+                <tr><td colSpan={6} className="px-4 py-6 text-center text-[var(--muted)]">Yüklənir...</td></tr>
+              )}
+              {!loading && filtered.length === 0 && (
+                <tr><td colSpan={6} className="px-4 py-6 text-center text-[var(--muted)]">Heç nə tapılmadı.</td></tr>
+              )}
+              {!loading && filtered.map((row) => (
+                <tr key={row.id} className="border-b border-[var(--line)]/60 last:border-0 hover:bg-[var(--tint)]/50">
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-2.5">
+                      <img src={row.photo} alt="" aria-hidden="true" className="size-8 shrink-0 rounded-full object-cover object-top" />
+                      <div className="min-w-0">
+                        <p className="text-[13.5px] font-semibold text-[var(--ink)]">{row.name}</p>
+                        <p className="truncate text-[11.5px] text-[var(--muted)]">{row.title} · {row.price} ₼</p>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-4 py-3">
+                    {row.meetLink ? (
+                      <button
+                        type="button"
+                        onClick={() => copyMeet(row)}
+                        title="Kopyala"
+                        className="inline-flex max-w-[260px] items-center gap-1.5 truncate rounded-full bg-[var(--tint)] px-3 py-1 text-[12px] font-medium text-[var(--accent-text)] transition-colors hover:bg-[var(--accent)]/15"
+                      >
+                        <Video className="size-3.5 shrink-0" aria-hidden="true" />
+                        <span className="truncate">{row.meetLink.replace(/^https?:\/\//, '')}</span>
+                      </button>
+                    ) : (
+                      <span className="text-[12px] italic text-[var(--muted)]">qeyd olunmayıb</span>
+                    )}
+                  </td>
+                  <td className="px-4 py-3 text-center font-semibold text-[var(--accent-text)]">{row.stats.pending}</td>
+                  <td className="px-4 py-3 text-center font-semibold text-[var(--good)]">{row.stats.accepted}</td>
+                  <td className="px-4 py-3 text-center text-[var(--muted)]">{row.stats.done}</td>
+                  <td className="px-4 py-3 text-right font-semibold text-[var(--ink)]">{row.stats.earnings} ₼</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <TipNote>
+        Baş admin bütün mütəxəssislərin meet hesablarını, seans saylarını və qazancını görür.
+        Hər mütəxəssis öz meet linkini öz kabinetindən yeniləyə bilər — dəyişiklik burada dərhal görünür.
+      </TipNote>
+    </div>
+  )
+}
+
 // ---------- Əsas panel ----------
 
 function KabinetPanel({ me, token }: { me: KabinetUser; token: string }) {
   const kabinetLogout = usePreLife((s) => s.kabinetLogout)
   const [tab, setTab] = useState<'requests' | 'upcoming' | 'history'>('requests')
+  const [meetLink, setMeetLink] = useState(me.meetLink ?? '')
+  const [meetEditing, setMeetEditing] = useState(false)
+  const [meetSaving, setMeetSaving] = useState(false)
   const [sessions, setSessions] = useState<SSession[]>([])
   const [stats, setStats] = useState<SStats | null>(null)
   const [logs, setLogs] = useState<SLog[]>([])
@@ -383,6 +650,25 @@ function KabinetPanel({ me, token }: { me: KabinetUser; token: string }) {
       toast({ title: 'Xəta', description: e instanceof Error ? e.message : 'Əməliyyat alınmadı' })
     } finally {
       setDeciding(null)
+    }
+  }
+
+  const saveMeet = async () => {
+    setMeetSaving(true)
+    try {
+      const r = await fetch('/api/meet', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', ...authHeaders },
+        body: JSON.stringify({ meetLink }),
+      })
+      const j = await r.json()
+      if (!r.ok) throw new Error(j.error || 'Yadda saxlanmadı')
+      setMeetEditing(false)
+      toast({ title: 'Meet hesabı yeniləndi', description: meetLink })
+    } catch (e) {
+      toast({ title: 'Xəta', description: e instanceof Error ? e.message : 'Alınmadı' })
+    } finally {
+      setMeetSaving(false)
     }
   }
 
@@ -446,6 +732,57 @@ function KabinetPanel({ me, token }: { me: KabinetUser; token: string }) {
             <LogOut className="size-3.5" aria-hidden="true" /> Çıxış
           </button>
         </div>
+      </div>
+
+      {/* Meet hesabınız — müştərilərə göndərilən görüş linki */}
+      <div className="pl-card mt-4 flex flex-wrap items-center gap-3 p-4">
+        <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[var(--tint)] text-[var(--muted)]" aria-hidden="true">
+          <Video className="size-4" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-[11.5px] font-bold uppercase tracking-wide text-[var(--muted)]">Meet hesabınız</p>
+          {meetEditing ? (
+            <input
+              type="url"
+              value={meetLink}
+              onChange={(e) => setMeetLink(e.target.value)}
+              placeholder="https://meet.google.com/..."
+              aria-label="Meet linki"
+              className="mt-1 w-full rounded-[10px] border border-[var(--line)] bg-[var(--bg)] px-3 py-1.5 text-[13px] outline-none focus:border-[var(--accent)]"
+            />
+          ) : (
+            <p className="mt-0.5 truncate text-[13.5px] font-semibold text-[var(--ink)]">
+              {meetLink || 'Meet linki qeyd olunmayıb'}
+            </p>
+          )}
+        </div>
+        {meetEditing ? (
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={saveMeet}
+              disabled={meetSaving}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[var(--deep)] px-3.5 py-1.5 text-[13px] font-bold text-[var(--deep-ink)] transition-opacity hover:opacity-90"
+            >
+              <Check className="size-3.5" aria-hidden="true" /> Yadda saxla
+            </button>
+            <button
+              type="button"
+              onClick={() => { setMeetEditing(false); setMeetLink(me.meetLink ?? '') }}
+              className="rounded-full bg-[var(--raised)] px-3 py-1.5 text-[13px] font-semibold text-[var(--muted)]"
+            >
+              Ləğv
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setMeetEditing(true)}
+            className="shrink-0 rounded-full bg-[var(--raised)] px-3.5 py-1.5 text-[13px] font-semibold text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
+          >
+            Dəyiş
+          </button>
+        )}
       </div>
 
       {/* Statistika kartları — bu gün */}
@@ -612,7 +949,11 @@ export default function KabinetView() {
       {!checked ? (
         <div className="pl-card p-5 text-center text-[14px] text-[var(--muted)]">Yoxlanılır...</div>
       ) : kabinetUser && kabinetToken ? (
-        <KabinetPanel me={kabinetUser} token={kabinetToken} />
+        kabinetUser.isAdmin ? (
+          <AdminPanel me={kabinetUser} token={kabinetToken} />
+        ) : (
+          <KabinetPanel me={kabinetUser} token={kabinetToken} />
+        )
       ) : (
         <LoginCard />
       )}

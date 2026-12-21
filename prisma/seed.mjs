@@ -69,6 +69,7 @@ const rows = [
     title: p.role,
     photo: p.photo,
     price: p.price ?? 50,
+    meetLink: `https://meet.google.com/prelife-${p.id}`,
   })),
   ...diet.map((d) => ({
     id: d.id,
@@ -79,6 +80,7 @@ const rows = [
     title: d.role,
     photo: d.photo,
     price: d.price ?? 45,
+    meetLink: `https://meet.google.com/prelife-${d.id}`,
   })),
 ]
 
@@ -86,10 +88,28 @@ for (const r of rows) {
   await db.specialist.upsert({
     where: { id: r.id },
     create: r,
-    update: { email: r.email, password: r.password, name: r.name, role: r.role, title: r.title, photo: r.photo, price: r.price },
+    update: { email: r.email, password: r.password, name: r.name, role: r.role, title: r.title, photo: r.photo, price: r.price, meetLink: r.meetLink },
   })
-  console.log(`  ${r.role === 'psixoloq' ? '🧠' : '🥗'} ${r.name} — ${r.email} / 1111`)
+  console.log(`  ${r.role === 'psixoloq' ? '🧠' : '🥗'} ${r.name} — ${r.email} / 1111 · ${r.meetLink}`)
 }
+
+// Baş admin — bütün mütəxəssislərin meet hesablarını və statistikasını görür
+await db.specialist.upsert({
+  where: { email: 'admin@prelife.az' },
+  create: {
+    id: 'bas-admin',
+    email: 'admin@prelife.az',
+    password: hash('1111'),
+    name: 'Baş Admin',
+    role: 'admin',
+    title: 'Platforma administratoru',
+    photo: '/images/psixoloqlar/aysu.jpg',
+    price: 0,
+    isAdmin: true,
+  },
+  update: { password: hash('1111'), name: 'Baş Admin', role: 'admin', isAdmin: true },
+})
+console.log('  👑 Baş Admin — admin@prelife.az / 1111')
 
 await db.$disconnect()
 console.log('seed bitdi')
