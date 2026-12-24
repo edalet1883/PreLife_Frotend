@@ -2,10 +2,45 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { PrismaClient } from '@prisma/client'
 
-// DATABASE_URL təyin olunmayıbsa — mövcud db faylını axtarır
-// (lokal dev, sandbox və Render-in standart repo yolu /opt/render/project/src)
+/**
+ * SQLite fayl yolunu çevirir: "file:/abs/path/custom.db" → "/abs/path/custom.db".
+ * Yalnız mütləq yollar üçün; nisbi yol qaytarılmır.
+ */
+function fileUrlToPath(url: string): string | null {
+  const m = /^file:(.+)$/.exec(url)
+  if (!m) return null
+  let p = m[1]
+  // Windows tipli "file:///C:/..." da dəstəklənir; mütləq yol tələb olunur
+  p = decodeURIComponent(p)
+  if (!path.isAbsolute(p)) return null
+  return p
+}
+
+/**
+ * DATABASE_URL-in arxasında real, mövcud bir db faylı varmı?
+ * Render kimi mühitlərdə köhnə .env-dən qalan ÖLÜ mütləq yollar
+ * (məs. file:/home/z/my-project/db/custom.db) burada tutulur.
+ */
+function urlPointsToExistingFile(url: string | undefined): url is string {
+  if (!url) return false
+  const p = fileUrlToPath(url)
+  if (!p) return false
+  try {
+    return fs.existsSync(p) && fs.statSync(p).isFile()
+  } catch {
+    return false
+  }
+}
+
+// DATABASE_URL yalnız ARXASINDA REAL FAYL OLDUĞUNDA qəbul olunur.
+// Əks halda namizəd yollar sırayla yoxlanılır (lokal dev, sandbox,
+// Render-in standalone maketi). Sonuncu namizəd həmişə mövcuddursa
+// onu qaytarır, yoxsa default db/ yolunu istifadə edir (ilk açılışda
+// prisma db push/seed hazırlayır).
 function resolveDbUrl(): string {
-  if (process.env.DATABASE_URL) return process.env.DATABASE_URL
+  if (urlPointsToExistingFile(process.env.DATABASE_URL)) {
+    return process.env.DATABASE_URL
+  }
   const candidates = [
     path.join(process.cwd(), 'db', 'custom.db'),
     '/opt/render/project/src/db/custom.db',

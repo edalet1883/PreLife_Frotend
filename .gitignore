@@ -31,6 +31,9 @@ yarn-error.log*
 .pnpm-debug.log*
 
 # env files (can opt-in for committing if needed)
+# .env heç vaxt commit edilmir — sandbox-dakı mütləq yol Render-də ölü
+# olar və bazanı çağırışdıran bütün API-ları 500 edər.
+# Render-də DATABASE_URL-u panelin Environment bölməsindən təyin edin.
 .env*
 !.env.example
 

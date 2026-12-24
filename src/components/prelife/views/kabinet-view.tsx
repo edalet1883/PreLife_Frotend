@@ -121,12 +121,36 @@ interface SDemoSpecialist {
 
 function DemoAccounts() {
   const [list, setList] = useState<SDemoSpecialist[]>([])
+  const [failed, setFailed] = useState(false)
+  const [reloadKey, setReloadKey] = useState(0)
   useEffect(() => {
+    let alive = true
+    setFailed(false)
     fetch('/api/specialists', { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((j) => setList(j.specialists ?? []))
-      .catch(() => {})
-  }, [])
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((j) => alive && setList(j.specialists ?? []))
+      .catch(() => { if (alive) setFailed(true) })
+    return () => { alive = false }
+  }, [reloadKey])
+  // Server xətası: aydın mesaj + "Yenidən cəhd et" düyməsi
+  if (failed && list.length === 0) {
+    return (
+      <div className="pl-card mt-4 p-4">
+        <p className="text-[11.5px] font-bold uppercase tracking-wide text-[var(--alert)]">Demo hesablar yüklənə bilmədi</p>
+        <p className="mt-1.5 text-[13px] leading-relaxed text-[var(--muted)]">
+          Serverlə əlaqə alınmadı. İnternet bağlantınızı yoxlayın və ya bir azdan yenidən cəhd edin —
+          hesablar yüklənməsə də, e-poçt və parolunuzu əl ilə yazıb girə bilərsiniz.
+        </p>
+        <button
+          type="button"
+          onClick={() => setReloadKey((k) => k + 1)}
+          className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-[var(--raised)] px-3.5 py-1.5 text-[13px] font-semibold text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
+        >
+          <RefreshCw className="size-3.5" aria-hidden="true" /> Yenidən cəhd et
+        </button>
+      </div>
+    )
+  }
   if (list.length === 0) return null
   const psy = list.filter((s) => s.role === 'psixoloq')
   const diet = list.filter((s) => s.role === 'dietoloq')
