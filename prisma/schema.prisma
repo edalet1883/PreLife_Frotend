@@ -40,6 +40,7 @@ model Specialist {
   tokens    Token[]
   blocked   BlockedSlot[]
   logs      SessionLog[]
+  workTaskUpdates WorkTaskUpdate[]
 }
 
 // Müştərinin seansı. Status axını:
@@ -106,4 +107,43 @@ model Token {
   expiresAt    DateTime
 
   @@index([token])
+}
+
+// "Öz İşim" bölməsi — boss admin tərəfindən ROL üzrə təyin olunan vəzifələr.
+// Hər yetkili (psixoloq / dietoloq) YALNIZ öz roluna uyğun vəzifələri görür.
+// role: "psixoloq" | "dietoloq" | "all" (bütün yetkililər üçün)
+model WorkTask {
+  id          String   @id @default(cuid())
+  role        String // hansı rol üçün: "psixoloq" | "dietoloq" | "all"
+  title       String // vəzifənin adı
+  description String // ətraflı izah (nə etməli)
+  priority    String   @default("normal") // "low" | "normal" | "high"
+  active      Boolean  @default(true) // boss admin silirsə false olur (tarixçə qalır)
+  createdBy   String? // yaradan adminin id-si
+  createdAt   DateTime @default(now())
+  updates     WorkTaskUpdate[]
+
+  @@index([role, active])
+}
+
+// Yetkilinin vəzifə üzrə gedişatı — "Tamamlandı" düyməsi və qeydlər
+// (hər yetkili yalnız öz adından yazır; hamının qeydi bir yerdə görünür)
+model WorkTaskUpdate {
+  id           String   @id @default(cuid())
+  taskId       String
+  task         WorkTask @relation(fields: [taskId], references: [id])
+  specialistId String
+  specialist   Specialist @relation(fields: [specialistId], references: [id])
+  note         String? // müvafiq qeyd (istəyə görə)
+  done         Boolean  @default(false) // "tamamlandı" işarəsi
+  createdAt    DateTime @default(now())
+
+  @@index([taskId, specialistId])
+}
+
+// Tətbiq-meyar seed versiyaları — hansı standart vəzifə dəstlərinin
+// bazaya yazıldığını yadda saxlayır (yenidən yazılmasın deyə).
+model SeedVersion {
+  id      String  @id // versiya açarı (məs. "work-tasks")
+  version Int // son yazılan versiya
 }

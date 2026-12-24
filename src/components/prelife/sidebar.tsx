@@ -11,7 +11,7 @@ import { useMounted } from '@/hooks/use-mounted'
 import {
   Dumbbell, Apple, Brain, BookOpen, Crown, Moon, Settings, Menu, ChevronDown,
   Droplets, CalendarCheck, Sun, PanelLeftClose, PanelLeftOpen,
-  UserRound,
+  UserRound, BriefcaseBusiness,
 } from 'lucide-react'
 
 interface NavGroup {
@@ -20,9 +20,19 @@ interface NavGroup {
   hint: string
   icon: React.ReactNode
   items: { id: ViewId; label: string }[]
+  /** Yalnız giriş etmiş yetkililər üçün görünən bölmə */
+  staffOnly?: boolean
 }
 
 export const NAV_GROUPS: NavGroup[] = [
+  {
+    id: 'oz-isim',
+    label: 'Öz İşim',
+    hint: 'Yetkili vəzifələri',
+    icon: <BriefcaseBusiness className="h-4 w-4" aria-hidden="true" />,
+    items: [{ id: 'oz-isim', label: 'Vəzifələrim' }],
+    staffOnly: true,
+  },
   {
     id: 'idman',
     label: 'İdman',
@@ -99,6 +109,11 @@ export function groupOfView(v: ViewId): string {
   return 'idman'
 }
 
+/** Görünüş yetkili bölməsinə aiddirmi? (girişsiz istifadəçiyə yönləndirmək üçün) */
+export function isStaffView(v: ViewId): boolean {
+  return v === 'oz-isim' || v === 'kabinet'
+}
+
 /** Bugünkü məşq və su widget-ları (bildirişlər) — kompakt */
 function Notifications() {
   const mounted = useMounted()
@@ -162,12 +177,15 @@ function Notifications() {
  *   aşağıdakı düymələrin altında qalmır.
  */
 function NavContent({ onNavigate, variant = 'desktop' }: { onNavigate?: () => void; variant?: 'desktop' | 'mobile' }) {
-  const { view, setView, dark, setDark, setSidebarOpen } = usePreLife()
+  const { view, setView, setSidebarOpen, dark, setDark } = usePreLife()
+  const kabinetUser = usePreLife((s) => s.kabinetUser)
   const activeGroup = groupOfView(view)
   /** Aktiv bölmənin alt-menyesi istifadəçi tərəfindən bağlanıbsa */
   const [manualClosed, setManualClosed] = useState(false)
   const listRef = useRef<HTMLUListElement>(null)
   const openGroup = manualClosed ? null : activeGroup
+  // Yetkili bölmələri ("Öz İşim", "Kabinet") yalnız giriş etmiş yetkiliyə görünür
+  const groups = NAV_GROUPS.filter((g) => !g.staffOnly || (g.staffOnly && kabinetUser))
 
   // Görünüş dəyişəndə aktiv elementi görünüşə gətir
   useEffect(() => {
@@ -237,7 +255,7 @@ function NavContent({ onNavigate, variant = 'desktop' }: { onNavigate?: () => vo
         <nav className="mt-4 px-3" aria-label="Bölmələr">
           <p className="px-2 pb-1.5 text-[10.5px] font-bold uppercase tracking-[0.16em] text-[var(--muted)]">Bölmələr</p>
           <ul ref={listRef} className="space-y-0.5">
-            {NAV_GROUPS.map((g) => {
+            {groups.map((g) => {
               const isActive = activeGroup === g.id
               const isOpen = openGroup === g.id
               return (

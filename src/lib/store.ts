@@ -29,6 +29,7 @@ export type ViewId =
   | 'abunelik'
   | 'ayarlar'
   | 'kabinet'
+  | 'oz-isim'
 
 /** Tarix açarı — yyyy-mm-dd (yerli vaxt) */
 export function dateKey(d: number = Date.now()): string {

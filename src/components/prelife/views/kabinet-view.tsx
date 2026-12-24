@@ -11,10 +11,10 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
-  BadgeCheck, Ban, Bell, CalendarCheck, CalendarClock, CalendarX2, Check,
+  BadgeCheck, Ban, Bell, BriefcaseBusiness, CalendarCheck, CalendarClock, CalendarX2, Check,
   ChevronRight, Clock, History, LockKeyhole, LogOut, Mail, Plus, RefreshCw,
-  Search, Video,
-  Trash2, TrendingUp, UserRound, Wallet,
+  Search, Trash2, TrendingUp, UserRound, Video, Wallet,
+  ClipboardList, Loader2, StickyNote,
 } from 'lucide-react'
 import { ViewHeader, SectionHead, TipNote } from '@/components/prelife/view-shell'
 import { dateKey, usePreLife, type KabinetUser } from '@/lib/store'
@@ -435,8 +435,282 @@ interface ARow {
   stats: { total: number; pending: number; accepted: number; rejected: number; cancelled: number; done: number; earnings: number }
 }
 
+// ---------- Boss admin: Vəzifə idarəsi ("Öz İşim" bölməsi üçün) ----------
+
+interface WUpdate {
+  id: string
+  taskId: string
+  specialistId: string
+  note?: string | null
+  done: boolean
+  createdAt: string
+  specialist?: { name: string; role: string; photo: string } | null
+}
+
+interface WTask {
+  id: string
+  role: string
+  title: string
+  description: string
+  priority: 'low' | 'normal' | 'high'
+  active: boolean
+  createdAt: string
+  updates: WUpdate[]
+}
+
+const W_PRIORITY_LABEL: Record<WTask['priority'], string> = {
+  high: 'Yüksək',
+  normal: 'Normal',
+  low: 'Aşağı',
+}
+
+const W_ROLE_LABEL: Record<string, string> = {
+  psixoloq: 'Psixoloqlar',
+  dietoloq: 'Dietoloqlar',
+  all: 'Bütün yetkililər',
+}
+
+/** Vəzifə idarəsi — boss admin rollara vəzifə əlavə / sil / redaktə edir */
+function TaskManagerPanel({ token, onChanged }: { token: string; onChanged?: () => void }) {
+  const [tasks, setTasks] = useState<WTask[]>([])
+  const [loading, setLoading] = useState(true)
+  const [busy, setBusy] = useState<string | null>(null)
+  // Yeni vəzifə forması
+  const [nRole, setNRole] = useState<'psixoloq' | 'dietoloq' | 'all'>('psixoloq')
+  const [nTitle, setNTitle] = useState('')
+  const [nDesc, setNDesc] = useState('')
+  const [nPriority, setNPriority] = useState<'low' | 'normal' | 'high'>('normal')
+  const { toast } = useToast()
+
+  const authHeaders = useMemo(() => ({ Authorization: `Bearer ${token}` }), [token])
+
+  const reload = useCallback(async () => {
+    setLoading(true)
+    try {
+      const r = await fetch('/api/admin/tasks', { headers: authHeaders, cache: 'no-store' })
+      const j = await r.json()
+      if (!r.ok) throw new Error(j.error || 'Alınmadı')
+      setTasks(j.tasks ?? [])
+    } catch (e) {
+      toast({ title: 'Xəta', description: e instanceof Error ? e.message : 'Alınmadı' })
+    } finally {
+      setLoading(false)
+    }
+  }, [authHeaders, toast])
+
+  useEffect(() => { reload() }, [reload])
+
+  const addTask = async () => {
+    if (!nTitle.trim() || !nDesc.trim()) {
+      toast({ title: 'Ad və izah yazın', description: 'Vəzifənin nə olduğunu yetkili də bilməlidir.' })
+      return
+    }
+    setBusy('new')
+    try {
+      const r = await fetch('/api/admin/tasks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...authHeaders },
+        body: JSON.stringify({ role: nRole, title: nTitle.trim(), description: nDesc.trim(), priority: nPriority }),
+      })
+      const j = await r.json()
+      if (!r.ok) throw new Error(j.error || 'Alınmadı')
+      toast({ title: 'Vəzifə əlavə edildi', description: `"${j.task.title}" — ${W_ROLE_LABEL[j.task.role]} bölməsində görünür` })
+      setNTitle('')
+      setNDesc('')
+      await reload()
+      onChanged?.()
+    } catch (e) {
+      toast({ title: 'Xəta', description: e instanceof Error ? e.message : 'Alınmadı' })
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const removeTask = async (t: WTask) => {
+    if (!window.confirm(`"${t.title}" vəzifəsi silinsin? Yetkililər artıq görməyəcək.`)) return
+    setBusy(t.id)
+    try {
+      const r = await fetch(`/api/admin/tasks/${t.id}`, { method: 'DELETE', headers: authHeaders })
+      const j = await r.json()
+      if (!r.ok) throw new Error(j.error || 'Alınmadı')
+      toast({ title: 'Vəzifə silindi', description: `"${t.title}" yetkililərin bölməsindən götürülür` })
+      await reload()
+      onChanged?.()
+    } catch (e) {
+      toast({ title: 'Xəta', description: e instanceof Error ? e.message : 'Alınmadı' })
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const activateTask = async (t: WTask) => {
+    setBusy(t.id)
+    try {
+      const r = await fetch(`/api/admin/tasks/${t.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', ...authHeaders },
+        body: JSON.stringify({ active: true }),
+      })
+      const j = await r.json()
+      if (!r.ok) throw new Error(j.error || 'Alınmadı')
+      toast({ title: 'Vəzifə bərpa edildi', description: `"${t.title}" yenidən yetkililərə görünür` })
+      await reload()
+      onChanged?.()
+    } catch (e) {
+      toast({ title: 'Xəta', description: e instanceof Error ? e.message : 'Alınmadı' })
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const active = tasks.filter((t) => t.active)
+  const removed = tasks.filter((t) => !t.active)
+
+  return (
+    <div className="mt-6">
+      <SectionHead eyebrow="Öz İşim bölməsi" title="Vəzifə idarəsi — rollara təyin et" />
+
+      {/* Yeni vəzifə formu */}
+      <div className="pl-card p-4 sm:p-5">
+        <p className="text-[11.5px] font-bold uppercase tracking-wide text-[var(--muted)]">Yeni vəzifə</p>
+        <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_1fr]">
+          <div>
+            <label htmlFor="wt-role" className="mb-1 block text-[11.5px] font-bold uppercase tracking-wide text-[var(--muted)]">Hansı rol üçün</label>
+            <select
+              id="wt-role"
+              value={nRole}
+              onChange={(e) => setNRole(e.target.value as 'psixoloq' | 'dietoloq' | 'all')}
+              className="w-full rounded-[12px] border border-[var(--line)] bg-[var(--bg)] px-3 py-2.5 text-[14px] outline-none focus:border-[var(--accent)]"
+            >
+              <option value="psixoloq">Psixoloqlar</option>
+              <option value="dietoloq">Dietoloqlar</option>
+              <option value="all">Bütün yetkililər</option>
+            </select>
+          </div>
+          <div>
+            <label htmlFor="wt-prio" className="mb-1 block text-[11.5px] font-bold uppercase tracking-wide text-[var(--muted)]">Prioritet</label>
+            <select
+              id="wt-prio"
+              value={nPriority}
+              onChange={(e) => setNPriority(e.target.value as 'low' | 'normal' | 'high')}
+              className="w-full rounded-[12px] border border-[var(--line)] bg-[var(--bg)] px-3 py-2.5 text-[14px] outline-none focus:border-[var(--accent)]"
+            >
+              <option value="high">Yüksək</option>
+              <option value="normal">Normal</option>
+              <option value="low">Aşağı</option>
+            </select>
+          </div>
+          <div className="sm:col-span-2">
+            <label htmlFor="wt-title" className="mb-1 block text-[11.5px] font-bold uppercase tracking-wide text-[var(--muted)]">Vəzifə adı</label>
+            <input
+              id="wt-title"
+              type="text"
+              value={nTitle}
+              maxLength={160}
+              onChange={(e) => setNTitle(e.target.value)}
+              placeholder="Məsələn: Həftəlik hesabatı hazırla"
+              className="w-full rounded-[12px] border border-[var(--line)] bg-[var(--bg)] px-3.5 py-2.5 text-[14.5px] outline-none focus:border-[var(--accent)]"
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <label htmlFor="wt-desc" className="mb-1 block text-[11.5px] font-bold uppercase tracking-wide text-[var(--muted)]">İzah — yetkili nə etməlidir?</label>
+            <textarea
+              id="wt-desc"
+              value={nDesc}
+              maxLength={1000}
+              rows={3}
+              onChange={(e) => setNDesc(e.target.value)}
+              placeholder="Ətraflı yazın: hansı bölmədə, nə vaxta qədər, hansı addımlar..."
+              className="w-full resize-y rounded-[12px] border border-[var(--line)] bg-[var(--bg)] px-3.5 py-2.5 text-[14px] outline-none focus:border-[var(--accent)]"
+            />
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={addTask}
+          disabled={busy === 'new'}
+          className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[var(--deep)] px-4 py-2.5 text-[13.5px] font-semibold text-[var(--deep-ink)] transition-opacity hover:opacity-90 disabled:opacity-60"
+        >
+          {busy === 'new' ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Plus className="size-4" aria-hidden="true" />}
+          Vəzifəni əlavə et
+        </button>
+      </div>
+
+      {/* Aktiv vəzifələr */}
+      <div className="mt-4 space-y-2.5">
+        {loading && <div className="pl-card p-4 text-center text-[13.5px] text-[var(--muted)]">Yüklənir...</div>}
+        {!loading && active.length === 0 && (
+          <div className="pl-card p-4 text-center text-[13.5px] text-[var(--muted)]">Aktiv vəzifə yoxdur — yuxarıdan əlavə edin.</div>
+        )}
+        {!loading && active.map((t) => {
+          const doneBy = t.updates.filter((u) => u.done)
+          return (
+            <div key={t.id} className="pl-card flex flex-wrap items-start gap-3 p-4">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--accent)]/12 text-[var(--accent-text)]" aria-hidden="true">
+                <ClipboardList className="size-4" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-[14.5px] font-bold text-[var(--ink)]">{t.title}</p>
+                  <span className="tag border-[var(--accent)]/40 bg-[var(--accent)]/10 text-[var(--accent)]">{W_ROLE_LABEL[t.role] ?? t.role}</span>
+                  <span className="tag border-[var(--line-strong)] text-[var(--muted)]">{W_PRIORITY_LABEL[t.priority]}</span>
+                </div>
+                <p className="mt-1 text-[13px] leading-relaxed text-[var(--muted)]">{t.description}</p>
+                {doneBy.length > 0 && (
+                  <p className="mt-1.5 flex flex-wrap items-center gap-1 text-[12px] text-[var(--good)]">
+                    <Check className="size-3.5 shrink-0" aria-hidden="true" />
+                    {doneBy.slice(0, 5).map((u) => `${u.specialist?.name ?? 'Yetkili'} (${u.createdAt ? new Date(u.createdAt).toLocaleDateString('az') : ''})`).join(' · ')}
+                    {doneBy.length > 5 && ` +${doneBy.length - 5}`}
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => removeTask(t)}
+                disabled={busy === t.id}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--alert)]/12 px-3.5 py-1.5 text-[13px] font-semibold text-[var(--alert)] transition-colors hover:bg-[var(--alert)]/20"
+              >
+                {busy === t.id ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> : <Trash2 className="size-3.5" aria-hidden="true" />} Sil
+              </button>
+            </div>
+          )
+        })}
+      </div>
+
+      {/* Silinmiş vəzifələr — bərpa mümkün */}
+      {removed.length > 0 && (
+        <div className="mt-5">
+          <p className="text-[11.5px] font-bold uppercase tracking-wide text-[var(--muted)]">Silinmiş vəzifələr</p>
+          <div className="mt-2 space-y-2">
+            {removed.map((t) => (
+              <div key={t.id} className="pl-card flex flex-wrap items-center gap-3 p-3.5 opacity-70">
+                <p className="min-w-0 flex-1 truncate text-[13.5px] font-medium text-[var(--ink)]">{t.title}</p>
+                <span className="tag border-[var(--line-strong)] text-[var(--muted)]">{W_ROLE_LABEL[t.role] ?? t.role}</span>
+                <button
+                  type="button"
+                  onClick={() => activateTask(t)}
+                  disabled={busy === t.id}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--good)]/12 px-3 py-1.5 text-[12.5px] font-semibold text-[var(--good)] transition-colors hover:bg-[var(--good)]/20"
+                >
+                  Bərpa et
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <TipNote>
+        Burada əlavə etdiyiniz vəzifələr həmin roldaki yetkililərin &quot;Öz İşim&quot; bölməsində görünür.
+        Yetkili işi bitirəndə &quot;Tamamlandı&quot; basır — siz burada adını və tarixini görürsünüz.
+      </TipNote>
+    </div>
+  )
+}
+
 function AdminPanel({ me, token }: { me: KabinetUser; token: string }) {
   const kabinetLogout = usePreLife((s) => s.kabinetLogout)
+  const setView = usePreLife((s) => s.setView)
   const [rows, setRows] = useState<ARow[]>([])
   const [totals, setTotals] = useState<{ specialists: number; sessions: number; pending: number; accepted: number; done: number; earnings: number } | null>(null)
   const [loading, setLoading] = useState(true)
@@ -485,6 +759,13 @@ function AdminPanel({ me, token }: { me: KabinetUser; token: string }) {
           <p className="mt-0.5 text-[13px] text-[var(--muted)]">{me.email} — bütün mütəxəssislərin meet hesabları və seans statistikası</p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setView('oz-isim')}
+            className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)]/12 px-3.5 py-2 text-[13px] font-semibold text-[var(--accent-text)] transition-colors hover:bg-[var(--accent)]/20"
+          >
+            <BriefcaseBusiness className="size-3.5" aria-hidden="true" /> Öz İşim
+          </button>
           <button
             type="button"
             onClick={reload}
@@ -588,6 +869,9 @@ function AdminPanel({ me, token }: { me: KabinetUser; token: string }) {
         </div>
       </div>
 
+      {/* Vəzifə idarəsi — "Öz İşim" bölməsinə məzmun əlavə et */}
+      <TaskManagerPanel token={token} />
+
       <TipNote>
         Baş admin bütün mütəxəssislərin meet hesablarını, seans saylarını və qazancını görür.
         Hər mütəxəssis öz meet linkini öz kabinetindən yeniləyə bilər — dəyişiklik burada dərhal görünür.
@@ -600,6 +884,7 @@ function AdminPanel({ me, token }: { me: KabinetUser; token: string }) {
 
 function KabinetPanel({ me, token }: { me: KabinetUser; token: string }) {
   const kabinetLogout = usePreLife((s) => s.kabinetLogout)
+  const setView = usePreLife((s) => s.setView)
   const [tab, setTab] = useState<'requests' | 'upcoming' | 'history'>('requests')
   const [meetLink, setMeetLink] = useState(me.meetLink ?? '')
   const [meetEditing, setMeetEditing] = useState(false)
@@ -717,6 +1002,13 @@ function KabinetPanel({ me, token }: { me: KabinetUser; token: string }) {
           <p className="mt-0.5 text-[13px] text-[var(--muted)]">{me.email} · {me.price} ₼ / seans</p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setView('oz-isim')}
+            className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)]/12 px-3.5 py-2 text-[13px] font-semibold text-[var(--accent-text)] transition-colors hover:bg-[var(--accent)]/20"
+          >
+            <BriefcaseBusiness className="size-3.5" aria-hidden="true" /> Öz İşim
+          </button>
           <button
             type="button"
             onClick={reload}

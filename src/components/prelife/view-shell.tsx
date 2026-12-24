@@ -28,8 +28,8 @@ export function ViewHeader({
   const group = NAV_GROUPS.find((g) => g.id === groupOfView(view))
   const img = group ? (GROUP_IMAGE[group.id] ?? GROUP_IMAGE.idman)[dark ? 'dark' : 'light'] : null
 
-  // Ayarlar — bölməyə aid deyil: şəkilsiz adi başlıq
-  if (view === 'ayarlar' || !group || !img) {
+  // Ayarlar / yetkili bölmələri — bölməyə aid deyil: şəkilsiz adi başlıq
+  if (view === 'ayarlar' || view === 'oz-isim' || view === 'kabinet' || !group || !img) {
     return (
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>

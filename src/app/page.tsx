@@ -48,6 +48,7 @@ const OxMekanlariView = dynamic(() => import('@/components/prelife/views/oxu-mek
 const AbunelikView = dynamic(() => import('@/components/prelife/views/abunelik-view'), { loading: () => ViewSkeleton, ssr: false })
 const AyarlarView = dynamic(() => import('@/components/prelife/views/ayarlar-view'), { loading: () => ViewSkeleton, ssr: false })
 const KabinetView = dynamic(() => import('@/components/prelife/views/kabinet-view'), { loading: () => ViewSkeleton, ssr: false })
+const OzIsimView = dynamic(() => import('@/components/prelife/views/oz-isim-view'), { loading: () => ViewSkeleton, ssr: false })
 
 /**
  * Giriş sistemi yoxdur — sayt birbaşa açılır.
@@ -113,6 +114,7 @@ export default function Page() {
           {view === 'abunelik' && <AbunelikView />}
           {view === 'ayarlar' && <AyarlarView />}
           {view === 'kabinet' && <KabinetView />}
+          {view === 'oz-isim' && <OzIsimView />}
           <MainFooter />
         </main>
       </div>

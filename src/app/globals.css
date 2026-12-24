@@ -254,6 +254,18 @@
   color: #dca896;
   background-color: rgba(220, 168, 150, 0.13);
 }
+/* "Öz İşim" — yetkili bölməsi (Navy/Sapphire psixologiya palitrasının tünd tonu) */
+.pl-tone-oz-isim {
+  color: #2c467f;
+  background-color: rgba(31, 34, 144, 0.14);
+}
+.pl-tone-oz-isim[data-on='true'] {
+  background-color: rgba(31, 34, 144, 0.24);
+}
+.dark .pl-tone-oz-isim {
+  color: #a9bee0;
+  background-color: rgba(169, 190, 224, 0.14);
+}
 
 @layer base {
   * {
