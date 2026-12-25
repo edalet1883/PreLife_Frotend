@@ -79,6 +79,16 @@ function nextDays(n) {
 async function main() {
   console.log('seed başlayır...')
 
+  // DB-də artıq İSTİFADƏÇİ varsa seed tamamlanmış sayılır — build-də təkrar
+  // yazılmır. Bu, hər deploy-da psixoloqların təqvim/bron/seans məlumatlarını
+  // qoruyur (seed yalnız ilk açılışda boş bazaya yazılır).
+  const userCount = await db.user.count()
+  if (userCount > 0) {
+    console.log(`  bazada ${userCount} istifadəçi var — seed ötür (məlumatlar qorunur)`)
+    await db.$disconnect()
+    return
+  }
+
   // Köhnə Specialist demo hesablarını təmizlə (artıq istifadə olunmur)
   await db.specialist.deleteMany({})
 
@@ -127,12 +137,18 @@ async function main() {
     })
 
     // Təqvim: 7 gün × 10:00–19:00 boş slotlar
-    await db.calendarSlot.deleteMany({ where: { userId: user.id } })
-    for (const date of days) {
-      for (let h = 10; h <= 19; h++) {
-        const time = `${String(h).padStart(2, '0')}:00`
-        await db.calendarSlot.create({ data: { userId: user.id, date, time, busy: false } })
+    // Təqvim: 7 gün × 10:00–19:00 boş slotlar.
+    // İDEMPOTENT: yalnız BOŞ bazada yazılır — psixoloqun sonradan "dolu"
+    // etdiyi slotlar və bronslar heç vaxt silinmir (deleteMany YOXDUR).
+    const existingSlots = await db.calendarSlot.count({ where: { userId: user.id } })
+    if (existingSlots === 0) {
+      for (const date of days) {
+        for (let h = 10; h <= 19; h++) {
+          const time = `${String(h).padStart(2, '0')}:00`
+          await db.calendarSlot.create({ data: { userId: user.id, date, time, busy: false } })
+        }
       }
+      console.log(`    📅 ${days.length} gün × 10 saat açıqlandı`)
     }
     console.log(`  🧠 ${p.name} — ${p.email} / Psixolog123! (verified)`)
   }
