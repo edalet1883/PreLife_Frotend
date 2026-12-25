@@ -92,6 +92,42 @@ async function main() {
     console.log('  ! partial unique index yaradılmadı (mövcud dublikatlar?):', e.message)
   }
 
+  // ---- DEMO PSİXOLOQ HESABI (idempotent — HƏR run-da təmin olunur) ----
+  // Psixoloq panelini dərhal sınamaq üçün 1 hazır demo hesab.
+  // Bu blok aşağıdakı userCount qorunasından ƏVVƏL icra olunduğu üçün
+  // bazada artıq istifadəçilər olsa belə yaradılır/yenilənir.
+  const demoPsy = await db.user.upsert({
+    where: { email: 'demo.psixoloq@prelife.az' },
+    create: {
+      name: 'Demo Psixoloq', email: 'demo.psixoloq@prelife.az',
+      passwordHash: hash('Psixolog123!'), role: 'psychologist', emailVerified: true,
+    },
+    update: { passwordHash: hash('Psixolog123!'), role: 'psychologist', emailVerified: true },
+  })
+  const demoProfile = await db.psyProfile.upsert({
+    where: { userId: demoPsy.id },
+    create: {
+      userId: demoPsy.id,
+      photo: '', // boş → kartda baş hərflər avatarı ("DP") göstərilir
+      title: 'Kliniki psixoloq',
+      about: 'DEMO hesab — Psixoloq panelini sınamaq üçün hazırlanıb. Profil mətnini, qiymətləri və təqvimi panelin "Profil" və "Təqvim" bölmələrindən istədiyiniz kimi dəyişə bilərsiniz.',
+      education: 'Bakalavr + magistratura (psixologiya üzrə) — demo məlumat.',
+      certificates: 'Peşəkar birlik üzvlüyü, davamı təlimlər — demo məlumat.',
+      tags: 'Anksiyete,Stress,Motivasiya',
+      methods: 'KDT,Relaksasiya,Nəfəs texnikaları',
+      ageGroups: 'ergen,yetkin',
+      therapyFormat: 'both',
+      sessionFormat: 'both',
+      address: 'Bakı şəh., mərkəz (dəqiq ünvan seans təsdiqində bildirilir)',
+      languages: 'Azərbaycan dili,English',
+      price: 45, firstPrice: 35, durationMin: 50,
+      instagram: 'https://instagram.com/demo.psixologiya',
+      verified: true, // demo hesab hazırda doğrulanmış gəlir — admin istəsə paneldən geri ala bilər
+    },
+    update: { verified: true }, // psixoloqun sonradan dəyişdiyi profil mətnləri QORUNUR
+  })
+  if (demoProfile) console.log('  🧪 Demo Psixoloq — demo.psixoloq@prelife.az / Psixolog123! (verified)')
+
   // ---- TƏQVİM TOP-UP: gələcək 7 gün üçün boş slotlar ----
   // Hər build/deploy-da icra olunur; yalnız psixoloqun həmin gündə HEÇ BİR
   // slotu yoxdursa 10:00–19:00 boş slotlar yaradır (mövcud slotlara,

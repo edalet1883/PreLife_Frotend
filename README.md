@@ -20,6 +20,7 @@
 | Rol | E-poçt | Parol |
 |-----|--------|-------|
 | Baş admin | `admin@prelife.az` | `Admin123!` |
+| **Demo psixoloq (panel üçün)** | `demo.psixoloq@prelife.az` | `Psixolog123!` |
 | Psixoloq (8 nəfər) | `aysu.psix@gmail.com` … `kamran.psix@gmail.com` | `Psixolog123!` |
 | Adi müştəri | `demo@prelife.az` | `Demo123!` |
 
