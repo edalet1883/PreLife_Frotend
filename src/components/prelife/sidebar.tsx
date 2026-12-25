@@ -37,15 +37,16 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     id: 'idman',
     label: 'İdman',
-    hint: 'Plan · zallar · kataloq',
+    hint: 'Plan · zallar · market',
     icon: <Dumbbell className="h-4 w-4" aria-hidden="true" />,
     items: [
       { id: 'plan', label: 'Plan' },
       { id: 'inkisaf', label: 'İnkişaf' },
+      { id: 'zallar', label: 'Zallar' },
       { id: 'qida-elaveleri', label: 'Qida əlavələri' },
       { id: 'aksesuarlar', label: 'Aksesuarlar' },
-      { id: 'zallar', label: 'Zallar' },
       { id: 'alerler', label: 'Alətlər' },
+      { id: 'market', label: 'Market' },
     ],
   },
   {
@@ -83,7 +84,7 @@ export const NAV_GROUPS: NavGroup[] = [
     hint: 'Kolleksiyalar · xülasələr',
     icon: <BookOpen className="h-4 w-4" aria-hidden="true" />,
     items: [
-      { id: 'secilmis-kitablar', label: 'Seçilmiş kitablar' },
+      { id: 'secilmis-kitablar', label: 'Kitabxana' },
       { id: 'kolleksiyalar', label: 'Kolleksiyalar' },
       { id: 'oxu-daireleri', label: 'Oxu dairələri' },
       { id: 'oxu-mekanlari', label: 'Oxu məkanları' },
@@ -133,16 +134,54 @@ const OZ_DIET_ITEMS: { tab: string; label: string }[] = [
   { tab: 'notifications', label: 'Bildirişlər' },
   { tab: 'tasks', label: 'Vəzifələrim' },
 ]
-// Digər yetkililər (idman / kitablar) — ümumi hissələr;
-// rolun öz bölmələri sonradakı spec-lərlə əlavə olunacaq.
+// Salon sahibi — salon + ekipman + antrenor + market (bölmə 4 + 5)
+const OZ_SALON_ITEMS: { tab: string; label: string }[] = [
+  { tab: 'salon', label: 'Salonum' },
+  { tab: 'equipment', label: 'Ekipmanlar' },
+  { tab: 'trainers', label: 'Antrenorlar' },
+  { tab: 'products', label: 'Məhsullarım' },
+  { tab: 'orders', label: 'Sifarişlər' },
+  { tab: 'stats', label: 'Satış hesabatı' },
+  { tab: 'notifications', label: 'Bildirişlər' },
+  { tab: 'tasks', label: 'Vəzifələrim' },
+]
+// Satıcı — market (bölmə 5)
+const OZ_SATICI_ITEMS: { tab: string; label: string }[] = [
+  { tab: 'products', label: 'Məhsullarım' },
+  { tab: 'orders', label: 'Sifarişlər' },
+  { tab: 'stats', label: 'Satış hesabatı' },
+  { tab: 'notifications', label: 'Bildirişlər' },
+  { tab: 'tasks', label: 'Vəzifələrim' },
+]
+// Yarım admin — kitabxana + kulub onayları (bölmə 6 + 7)
+const OZ_LIB_ITEMS: { tab: string; label: string }[] = [
+  { tab: 'library', label: 'Kitabxana' },
+  { tab: 'clubs', label: 'Kulub onayları' },
+  { tab: 'notifications', label: 'Bildirişlər' },
+  { tab: 'tasks', label: 'Vəzifələrim' },
+]
+// Oxu məkanı sahibi (bölmə 8)
+const OZ_MEKAN_ITEMS: { tab: string; label: string }[] = [
+  { tab: 'places', label: 'Məkanlarım' },
+  { tab: 'notifications', label: 'Bildirişlər' },
+  { tab: 'tasks', label: 'Vəzifələrim' },
+]
+// Digər yetkililər (köhnə trainer) — ümumi hissələr
 const OZ_STAFF_ITEMS: { tab: string; label: string }[] = [
   { tab: 'notifications', label: 'Bildirişlər' },
   { tab: 'tasks', label: 'Vəzifələrim' },
+]
+// Kulub təsisçisi (adi istifadəçi, onaylı kulubu var)
+const OZ_FOUNDER_ITEMS: { tab: string; label: string }[] = [
+  { tab: 'clubs', label: 'Kulublarım' },
 ]
 // Baş admin qrupu açılanda öz panel bölmələrini görür
 const OZ_ADMIN_ITEMS: { tab: string; label: string }[] = [
   { tab: 'users', label: 'İstifadəçilər' },
   { tab: 'approvals', label: 'Doğrulamalar' },
+  { tab: 'gyms', label: 'Salonlar' },
+  { tab: 'places', label: 'Məkanlar' },
+  { tab: 'clubs', label: 'Kulublar' },
   { tab: 'tasks', label: 'Vəzifə idarəsi' },
   { tab: 'overview', label: 'Statistika' },
 ]
@@ -152,6 +191,11 @@ function ozItemsOfRole(role?: string | null) {
   if (role === 'admin') return OZ_ADMIN_ITEMS
   if (role === 'psychologist') return OZ_PSY_ITEMS
   if (role === 'dietoloq') return OZ_DIET_ITEMS
+  if (role === 'salon') return OZ_SALON_ITEMS
+  if (role === 'satici') return OZ_SATICI_ITEMS
+  if (role === 'librarian') return OZ_LIB_ITEMS
+  if (role === 'mekan') return OZ_MEKAN_ITEMS
+  if (role === 'user') return OZ_FOUNDER_ITEMS
   return OZ_STAFF_ITEMS
 }
 
@@ -277,16 +321,26 @@ function UserBlock({ onNavigate }: { onNavigate?: () => void }) {
 function NavContent({ onNavigate, variant = 'desktop' }: { onNavigate?: () => void; variant?: 'desktop' | 'mobile' }) {
   const { view, setView, setSidebarOpen, dark, setDark } = usePreLife()
   const authUser = usePreLife((s) => s.authUser)
+  const authToken = usePreLife((s) => s.authToken)
   const ozTab = usePreLife((s) => s.ozTab)
   const setOzTab = usePreLife((s) => s.setOzTab)
   const activeGroup = groupOfView(view)
   const [manualClosed, setManualClosed] = useState(false)
+  const [foundedClubs, setFoundedClubs] = useState(false)
   const listRef = useRef<HTMLUListElement>(null)
   const openGroup = manualClosed ? null : activeGroup
-  // "Öz İşim" yalnız yetkili rollarındadır (psixoloq / dietoloq / trainer /
-  // librarian / admin) — rol reyestri src/lib/roles.ts-dədir
+  // "Öz İşim" yetkili rollarındadır (psixoloq / dietoloq / salon / satıcı /
+  // yarım admin / məkan sahibi / admin) — VƏ kulub təsisçisi olan adi istifadəçidə.
+  // Rol reyestri src/lib/roles.ts-dədir.
   const isStaff = isStaffRole(authUser?.role)
-  const groups = NAV_GROUPS.filter((g) => !g.staffOnly || (g.staffOnly && isStaff))
+  useEffect(() => {
+    if (!authUser || !authToken || isStaffRole(authUser.role)) return
+    fetch('/api/clubs/mine', { headers: { Authorization: `Bearer ${authToken}` } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setFoundedClubs((d?.founded?.length ?? 0) > 0))
+      .catch(() => setFoundedClubs(false))
+  }, [authUser, authToken])
+  const groups = NAV_GROUPS.filter((g) => !g.staffOnly || (g.staffOnly && (isStaff || foundedClubs)))
 
   useEffect(() => {
     const el = listRef.current?.querySelector('[aria-current="page"]')

@@ -18,7 +18,9 @@ model User {
   passwordHash String // SHA-256 (demo) — production-da bcrypt olmalıdır
   name         String
   phone        String?
-  role         String   @default("user") // "user" | "psychologist" | "admin"
+  role         String   @default("user") // "user"|"psychologist"|"dietoloq"|"salon"|"satici"|"mekan"|"librarian"|"trainer"|"admin"
+  // Cinsiyyət — oxu dairələrinin gender qaydası üçün ("kisi" | "qadin")
+  gender       String?
   // Hesab e-poçtla doğrulanıbsa (OTP kod düzgün idi)
   emailVerified Boolean @default(false)
   createdAt    DateTime @default(now())
@@ -38,6 +40,15 @@ model User {
   plansAsDietitian DietMealPlan[] @relation("DietPlansByDietitian")
   plansAsClient    DietMealPlan[] @relation("DietPlansForClient")
   workUpdates WorkTaskUpdate[]
+  // ---- Yeni bölmələr (salon / market / kitabxana / dairələr / məkanlar) ----
+  gyms        GymSalon[]     @relation("GymOwner")
+  products    Product[]      @relation("ProductSeller")
+  ordersAsBuyer  ShopOrder[] @relation("OrderBuyer")
+  ordersAsSeller ShopOrder[] @relation("OrderSeller")
+  booksCreated Book[]        @relation("BookCreator")
+  clubsFounded ReadingClub[] @relation("ClubFounder")
+  clubRequests ClubRequest[]
+  places      ReadingPlace[] @relation("PlaceOwner")
 }
 
 // OTP kodları — e-poçt doğrulaması (girişin 2-ci mərhələsi)
@@ -320,6 +331,221 @@ model DietMealPlan {
 model SeedVersion {
   id      String  @id
   version Int
+}
+
+// ================= 4. SPOR SALONU (İdman bölməsi) =================
+// Salon sahibi (role: "salon") öz salonunu yaradır; BAŞ ADMİN onaylamadan
+// ictimai siyahıda GÖRÜNMƏZ. İşletme sənədi yalnız sahib + baş admin görür.
+model GymSalon {
+  id           String  @id @default(cuid())
+  ownerId      String
+  owner        User    @relation("GymOwner", fields: [ownerId], references: [id])
+
+  name         String
+  address      String
+  city         String  @default("Bakı")
+  workingHours String  @default("")
+  // Şəkillər — JSON massiv: [dataUrl, ...]
+  photos       String  @default("[]")
+  // Qiymətlər (₼): günlük / aylıq / illik
+  priceDaily   Float   @default(0)
+  priceMonthly Float   @default(0)
+  priceYearly  Float   @default(0)
+  // İşletme sənədi (dataUrl) — YALNIZ sahib və baş admin görür
+  documentUrl  String  @default("")
+  status       String  @default("pending") // pending|approved|rejected
+  rejectReason String  @default("")
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  equipment    SalonEquipment[]
+  trainers     SalonTrainer[]
+
+  @@index([ownerId])
+  @@index([status])
+}
+
+// Ekipmanlar: ad + sayı (sahib əlavə/redaktə/sil edir)
+model SalonEquipment {
+  id        String @id @default(cuid())
+  salonId   String
+  salon     GymSalon @relation(fields: [salonId], references: [id], onDelete: Cascade)
+  name      String
+  qty       Int    @default(1)
+}
+
+// Antrenörler — ayrı girişləri YOXDUR; sahib əlavə edir, sertifikatı yoxlayıb
+// ONAYLAYIR. Onaysız antrenör ictimai siyahıda görünməz.
+// Sertifikat (certificateUrl) YALNIZ sahib və baş admin görür.
+model SalonTrainer {
+  id             String @id @default(cuid())
+  salonId        String
+  salon          GymSalon @relation(fields: [salonId], references: [id], onDelete: Cascade)
+  name           String
+  specialty      String  @default("")
+  info           String  @default("")
+  photo          String  @default("")
+  certificateUrl String  @default("")
+  approved        Boolean @default(false)
+  createdAt      DateTime @default(now())
+}
+
+// ================= 5. ÜRÜN SATIŞI (satıcı və salon sahibi) =================
+model Product {
+  id          String  @id @default(cuid())
+  sellerId    String
+  seller      User    @relation("ProductSeller", fields: [sellerId], references: [id])
+
+  name        String
+  description String  @default("")
+  photo       String  @default("") // dataUrl
+  price       Float
+  stock       Int     @default(0)
+  active      Boolean @default(true)
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  orders      ShopOrder[]
+
+  @@index([sellerId])
+  @@index([active])
+}
+
+// Sifariş: statuslar → yeni → qebul → gonderildi → catdirildi; legv.
+// ÖDƏNİLMƏMİŞ sifariş (paid=false) satıcıya GİTMƏZ.
+// Ödəniş uğurlu olanda stok DÜŞÜR, ləğvdə GERİ QAYIDIR.
+// Kart məlumatı HEÇ YERDƏ saxlanmır (yalnız demo ödəniş referansı).
+model ShopOrder {
+  id          String  @id @default(cuid())
+  productId   String
+  product     Product @relation(fields: [productId], references: [id])
+  sellerId    String
+  seller      User    @relation("OrderSeller", fields: [sellerId], references: [id])
+  buyerId     String
+  buyer       User    @relation("OrderBuyer", fields: [buyerId], references: [id])
+
+  qty         Int
+  address     String
+  phone       String
+  total       Float // qty × bron anındaki qiymət
+  commission  Float @default(0) // platform komissiyası (5%)
+  status      String @default("yeni") // yeni|qebul|gonderildi|catdirildi|legv
+  paid        Boolean @default(false)
+  cancelNote  String  @default("")
+  cancelledBy String? // "buyer" | "seller"
+  paymentRef  String  @default("") // demo ödəniş referansı
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([buyerId, status])
+  @@index([sellerId, status])
+  @@index([productId])
+}
+
+// ================= 6. KÜTÜPHANE (baş admin + yarım admin) =================
+// "Paylaşım izni var" (sharePermission) onayı alınmadan kitab YAYINLANMAZ.
+// Kitab: ad, müəllif, üz qabığı, açıqlama, xülasə, PDF.
+model Book {
+  id             String  @id @default(cuid())
+  title          String
+  author         String
+  cover          String  @default("") // dataUrl / URL
+  description    String  @default("")
+  summary        String  @default("")
+  pdfUrl         String  @default("") // xarici link (istəyə bağlı)
+  pdfData        String  @default("") // yüklənmiş PDF (base64 dataUrl) — siyahıda GÖZDƏN KEÇİRİLMİR
+  sharePermission Boolean @default(false) // "Paylaşım izni var" — admin/yarım admin onayı
+
+  createdBy      String
+  creator        User    @relation("BookCreator", fields: [createdBy], references: [id])
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([sharePermission])
+}
+
+// ================= 7. OKUMA KULÜBÜ (oxu dairəsi) =================
+// Hər istifadəçi kulub yarada bilər; baş admin VEYA yarım admin onaylamadan görünməz.
+// Gender qaydası: herkes | qizlar | oglular — profil cinsiyyətinə görə yoxlanır.
+// Kontenjan dolandan sonra yeni müraciət QAPANIR.
+model ReadingClub {
+  id              String  @id @default(cuid())
+  founderId       String
+  founder         User    @relation("ClubFounder", fields: [founderId], references: [id])
+
+  title           String
+  topic           String  // mövzu (filtrlərdə istifadə olunur)
+  genre           String  // janr/tür
+  recommendedFor  String  @default("") // kimlərə tövsiyə olunur
+  bookTitle       String  @default("")
+  date            String  // YYYY-MM-DD
+  time            String  // HH:MM
+  isOnline        Boolean @default(false)
+  onlineLink      String  @default("")
+  placeText       String  @default("") // görüş yeri (sərbəst mətn)
+  placeId         String? // əlaqələndirilmiş oxu məkanı (istəyə bağlı)
+  quota           Int     @default(10)
+  genderPolicy    String  @default("herkes") // herkes|qizlar|oglular
+  status          String  @default("pending") // pending|approved|rejected
+  rejectReason    String  @default("")
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  requests        ClubRequest[]
+
+  @@index([status])
+  @@index([founderId])
+}
+
+// Kuluba müraciət / iştirak: status → pending|approved|rejected|left|removed
+model ClubRequest {
+  id        String  @id @default(cuid())
+  clubId    String
+  club      ReadingClub @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User    @relation(fields: [userId], references: [id])
+
+  status    String  @default("pending")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([clubId, userId])
+  @@index([userId, status])
+}
+
+// ================= 8. OKUMA MEKÂNI SAHİBİ =================
+// Sahib öz məkanını əlavə/redaktə/sil edir; baş admin onaylamadan görünməz.
+model ReadingPlace {
+  id           String  @id @default(cuid())
+  ownerId      String
+  owner        User    @relation("PlaceOwner", fields: [ownerId], references: [id])
+
+  name         String
+  address      String
+  city         String
+  district     String
+  workingHours String  @default("")
+  photos       String  @default("[]") // JSON massiv
+  mapUrl       String  @default("")
+  // İmkânlar — JSON massiv: ["sessiz-alan","wifi","priz","cay-kahve"]
+  amenities    String  @default("[]")
+  entryType    String  @default("pulsuz") // pulsuz|pultli
+  entryPrice   Float   @default(0)
+  phone        String  @default("")
+  social       String  @default("")
+  status       String  @default("pending") // pending|approved|rejected
+  rejectReason String  @default("")
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([ownerId])
+  @@index([status])
+  @@index([city, district])
 }
 
 // ---------- KÖHNƏ "MÜTƏXƏSSİS KABİNETİ" cədvəlləri SİLİNDİ (artıq istifadə olunmur) ----------

@@ -4,7 +4,8 @@ services:
   - type: web
     name: prelife
     runtime: node
-    buildCommand: npm ci && npm run build
+    # db push: sxem dəyişəndə bazanı (additive) sinxronlaşdırır — demo data qorunur
+    buildCommand: npm ci && npx prisma db push --skip-generate && npm run build
     startCommand: npm start
     envVars:
       - key: NODE_VERSION

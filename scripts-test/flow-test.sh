@@ -339,14 +339,14 @@ print('ok' if roles=={'dietoloq','all'} else 'wrong:'+str(roles))")
 DIET_PSY=$(curl -s -o /dev/null -w "%{http_code}" $BASE/api/psy/sessions -H "Authorization: Bearer $DIET_TOKEN")
 [ "$DIET_PSY" = "403" ] && ok "Dietoloq psixoloq API-na GİRMƏZ (403) — gizlilik" || bad "Dietoloq psixoloq API: HTTP $DIET_PSY"
 
-# İdman mütəxəssisi
+# Salon sahibi (İdman bölməsi — yeni spec: demo.idman artıq salon rolundadır)
 TRAINER_TOKEN=$(login_demo demo.idman@prelife.az 'Idman123!')
 TRAINER_TASKS=$(curl -s $BASE/api/work -H "Authorization: Bearer $TRAINER_TOKEN" | python3 -c "
 import sys,json
 ts=json.load(sys.stdin)['tasks']
 roles=set(t['role'] for t in ts)
-print('ok' if roles=={'trainer','all'} else 'wrong:'+str(roles))")
-[ "$TRAINER_TASKS" = "ok" ] && ok "İdman mütəxəssisi YALNIZ trainer+all vəzifələri görür" || bad "Trainer filtri: $TRAINER_TASKS"
+print('ok' if roles=={'salon','all'} else 'wrong:'+str(roles))")
+[ "$TRAINER_TASKS" = "ok" ] && ok "Salon sahibi YALNIZ salon+all vəzifələri görür" || bad "Salon filtri: $TRAINER_TASKS"
 
 # Kitablar kuratoru
 LIB_TOKEN=$(login_demo demo.kitab@prelife.az 'Kitab123!')

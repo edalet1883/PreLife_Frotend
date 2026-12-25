@@ -134,12 +134,13 @@ async function main() {
 
   // ---- HƏR BÖLMƏNİN DEMO YETKİLİ HESABLARI (idempotent — HƏR run-da təmin olunur) ----
   // Hər sayt bölməsinin yetkilisi üçün ayrıca demo hesab. Bu rolları da yalnız
-  // baş admin verir/geri alır; panelə girəndə "Vəzifələrim" + "Bildirişlər" görür.
-  // (Psixoloq demo hesabı yuxarıdakı demo.psixoloq-dur — tam panel ilə.)
+  // baş admin verir/geri alır. (Psixoloq demo hesabı yuxarıdadır — tam panel ilə.)
   const DEMO_STAFF = [
     { name: 'Demo Dietoloq', email: 'demo.dietoloq@prelife.az', password: 'Dietolog123!', role: 'dietoloq', icon: '🥗' },
-    { name: 'Demo İdman Mütəxəssisi', email: 'demo.idman@prelife.az', password: 'Idman123!', role: 'trainer', icon: '🏋️' },
-    { name: 'Demo Kitab Kuratoru', email: 'demo.kitab@prelife.az', password: 'Kitab123!', role: 'librarian', icon: '📚' },
+    { name: 'Demo Salon Sahibi', email: 'demo.idman@prelife.az', password: 'Idman123!', role: 'salon', icon: '🏋️' },
+    { name: 'Demo Satıcı', email: 'demo.satici@prelife.az', password: 'Satici123!', role: 'satici', icon: '🛒' },
+    { name: 'Demo Yarım Admin', email: 'demo.kitab@prelife.az', password: 'Kitab123!', role: 'librarian', icon: '📚' },
+    { name: 'Demo Məkan Sahibi', email: 'demo.mekan@prelife.az', password: 'Mekan123!', role: 'mekan', icon: '📖' },
   ]
   for (const s of DEMO_STAFF) {
     await db.user.upsert({
@@ -149,6 +150,9 @@ async function main() {
     })
     console.log(`  ${s.icon} ${s.name} — ${s.email} / ${s.password}`)
   }
+
+  // Köhnə "İdman mütəxəssisi" (trainer) demo hesabı artıq salon sahibidir —
+  // yeni spesifikasiyaya görə antrenorların ayrı girişi YOXDUR (yuxarıda dəyişdirildi).
 
   // ---- DİETOLOQ SİSTEMİ (hər run-da idempotent) ----
   // 6 seed dietoloqu (data.ts-dəki kartlara uyğun) + demo.dietoloq profili.
@@ -276,8 +280,9 @@ async function main() {
     // (Demo müştəri burada upsert olunur ki, İLK build-də də demo məzmun hazır olsun.)
     const demoClient = await db.user.upsert({
       where: { email: 'demo@prelife.az' },
-      create: { name: 'Demo Müştəri', email: 'demo@prelife.az', passwordHash: hash('Demo123!'), role: 'user', emailVerified: true },
-      update: {}, // parol/rol yenilənmir — yalnız mövcudluğu təmin olunur
+      // gender: oxu dairələrinin qaydaları üçün profildə seçilir (demo başlanğıcı)
+      create: { name: 'Demo Müştəri', email: 'demo@prelife.az', passwordHash: hash('Demo123!'), role: 'user', emailVerified: true, gender: 'kisi' },
+      update: {}, // parol/rol/cinsiyyət yenilənmir — yalnız mövcudluğu təmin olunur
     })
     if (demoClient) {
       const hasDietSession = await db.session.findFirst({
@@ -339,6 +344,258 @@ async function main() {
       }
     }
   }
+
+  // ================= 4–8 BÖLMƏLƏRİN DEMO MEZMUNU (idempotent) =================
+  // Hər element YALNIZ mövcud deyilsə yaradılır — istifadəçi redaktələri qorunur.
+  console.log('  --- Bölmə 4–8 demo məzmunu ---')
+
+  // Kiçik nümunə PDF generatoru (ASCII mətn — Helvetica/WinAnsi təhlükəsiz)
+  function makePdf(title) {
+    const esc = String(title).replace(/[^A-Za-z0-9 ,.\-()]/g, '').replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)')
+    const stream = `BT /F1 22 Tf 60 760 Td (${esc}) Tj ET\nBT /F1 12 Tf 60 730 Td (PreLife Kitabxana - numune PDF. Kitabin tam versiyasi yuklenecek.) Tj ET`
+    const objs = [
+      '<< /Type /Catalog /Pages 2 0 R >>',
+      '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+      '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+      `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+      '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+    ]
+    let out = '%PDF-1.4\n'
+    const offsets = []
+    objs.forEach((o, i) => { offsets.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n` })
+    const xref = out.length
+    out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`
+    offsets.forEach((o) => { out += `${String(o).padStart(10, '0')} 00000 n \n` })
+    out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`
+    return 'data:application/pdf;base64,' + Buffer.from(out, 'latin1').toString('base64')
+  }
+
+  const salonOwner = await db.user.findUnique({ where: { email: 'demo.idman@prelife.az' } })
+  const saticiUser = await db.user.findUnique({ where: { email: 'demo.satici@prelife.az' } })
+  const mekanOwner = await db.user.findUnique({ where: { email: 'demo.mekan@prelife.az' } } )
+  const librarianUser = await db.user.findUnique({ where: { email: 'demo.kitab@prelife.az' } })
+
+  // Demo müştəri — cinsiyyəti seçilib (oxu dairələrinin gender qaydası üçün)
+  const demoClient2 = await db.user.upsert({
+    where: { email: 'demo@prelife.az' },
+    create: { name: 'Demo Müştəri', email: 'demo@prelife.az', passwordHash: hash('Demo123!'), role: 'user', emailVerified: true, gender: 'kisi' },
+    update: {}, // parol/rol/cinsiyyət yenilənmir — yalnız mövcudluq
+  })
+
+  // İki demo oxucu (adi istifadəçi) — klub təsisçisi/iştirakçı rolları üçün
+  const ayla = await db.user.upsert({
+    where: { email: 'ayla.oxucu@gmail.com' },
+    create: { name: 'Ayla Səfərova', email: 'ayla.oxucu@gmail.com', passwordHash: hash('Oxucu123!'), role: 'user', emailVerified: true, gender: 'qadin' },
+    update: {},
+  })
+  const elvin = await db.user.upsert({
+    where: { email: 'elvin.oxucu@gmail.com' },
+    create: { name: 'Elvin Əlizadə', email: 'elvin.oxucu@gmail.com', passwordHash: hash('Oxucu123!'), role: 'user', emailVerified: true, gender: 'kisi' },
+    update: {},
+  })
+
+  // ---------- 8. OXU MƏKANLARI (demo.mekan) ----------
+  if (mekanOwner) {
+    let p1 = await db.readingPlace.findFirst({ where: { ownerId: mekanOwner.id, name: 'Səhifə Kitab Kafesi' } })
+    if (!p1) {
+      p1 = await db.readingPlace.create({ data: {
+        ownerId: mekanOwner.id, name: 'Səhifə Kitab Kafesi',
+        address: 'Nəriman Nərimanov küç. 15', city: 'Bakı', district: 'Nəsimi',
+        workingHours: 'B.e.–Şən: 09:00–22:00, Baz: 10:00–20:00',
+        photos: JSON.stringify(['/images/venue-1.jpg', '/images/venue-2.jpg']),
+        mapUrl: 'https://maps.google.com/?q=Bak%C4%B1+kitab+kafe',
+        amenities: JSON.stringify(['sessiz-alan', 'wifi', 'priz', 'cay-kahve']),
+        entryType: 'pulsuz', entryPrice: 0, phone: '+994 50 111 22 33',
+        social: 'https://instagram.com/sehife.kitab',
+        status: 'approved',
+      } })
+      console.log('  📖 Məkan (approved): Səhifə Kitab Kafesi')
+    }
+    const p2exists = await db.readingPlace.findFirst({ where: { ownerId: mekanOwner.id, name: 'Kitab Künçəsi' } })
+    if (!p2exists) {
+      await db.readingPlace.create({ data: {
+        ownerId: mekanOwner.id, name: 'Kitab Künçəsi',
+        address: 'Əhməd Rəcəbli küç. 42', city: 'Bakı', district: 'Yasamal',
+        workingHours: 'B.e.–Cüm: 10:00–21:00',
+        photos: JSON.stringify(['/images/venue-3.jpg']),
+        mapUrl: 'https://maps.google.com/?q=Yasamal+oxu+mekani',
+        amenities: JSON.stringify(['wifi', 'priz']),
+        entryType: 'pultli', entryPrice: 5, phone: '+994 55 444 55 66',
+        social: 'https://instagram.com/kitab.kuncesi',
+        status: 'pending', // baş admin onayını gözləyir — admin panelində görünür
+      } })
+      console.log('  📖 Məkan (pending): Kitab Künçəsi — admin onayında')
+    }
+  }
+
+  // ---------- 4. SPOR SALONU (demo.idman — salon sahibi) ----------
+  if (salonOwner) {
+    let s1 = await db.gymSalon.findFirst({ where: { ownerId: salonOwner.id, name: 'Titan Gym Bakı' } })
+    if (!s1) {
+      s1 = await db.gymSalon.create({ data: {
+        ownerId: salonOwner.id, name: 'Titan Gym Bakı',
+        address: 'Bakı şəh., Nərimanov r-nu, Əhməd Rəcəbli küç. 28', city: 'Bakı',
+        workingHours: 'B.e.–Şən: 07:00–23:00, Baz: 09:00–20:00',
+        photos: JSON.stringify(['/images/gym-1.jpg', '/images/gym-2.jpg']),
+        priceDaily: 15, priceMonthly: 80, priceYearly: 700,
+        documentUrl: makePdf('Titan Gym Bakı - isletme senedi (numune)'),
+        status: 'approved',
+      } })
+      for (const [name, qty] of [['Treadmill (qaçış yolu)', 4], ['Halter dəsti', 6], ['Skamya', 3], ['Kettlebell', 8], ['Kabel maşını', 2]]) {
+        await db.salonEquipment.create({ data: { salonId: s1.id, name, qty } })
+      }
+      await db.salonTrainer.create({ data: {
+        salonId: s1.id, name: 'Rəcəb Quliyev', specialty: 'Fitnes və güc',
+        info: '7 il təcrübə — kütlə və zəiflik proqramları', photo: '',
+        certificateUrl: makePdf('Receb Quliyev - fitnes sertifikati (numune)'), approved: true,
+      } })
+      await db.salonTrainer.create({ data: {
+        salonId: s1.id, name: 'Aysel Məmmədova', specialty: 'Yoga və genişlənmə',
+        info: '5 il təcrübə — həftə 3 qrup dərsi', photo: '',
+        certificateUrl: makePdf('Aysel Memmedova - yoga sertifikati (numune)'), approved: false, // sahib onayını gözləyir
+      } })
+      console.log('  🏋️ Salon (approved): Titan Gym Bakı — 5 ekipman, 2 antrenor (1 onaylı)')
+    }
+    const s2exists = await db.gymSalon.findFirst({ where: { ownerId: salonOwner.id, name: 'Nərimanov Fitness Club' } })
+    if (!s2exists) {
+      await db.gymSalon.create({ data: {
+        ownerId: salonOwner.id, name: 'Nərimanov Fitness Club',
+        address: 'Bakı şəh., Nərimanov m., Süleyman Rəhimov küç. 8', city: 'Bakı',
+        workingHours: 'B.e.–Baz: 08:00–22:00',
+        photos: JSON.stringify(['/images/gym-3.jpg']),
+        priceDaily: 12, priceMonthly: 65, priceYearly: 550,
+        documentUrl: makePdf('Nerimanov Fitness - isletme senedi (numune)'),
+        status: 'pending', // baş admin onayını gözləyir
+      } })
+      console.log('  🏋️ Salon (pending): Nərimanov Fitness Club — admin onayında')
+    }
+  }
+
+  // ---------- 5. ÜRÜN SATIŞI (demo.satici + salon sahibi) ----------
+  const PRODUCTS = [
+    { seller: saticiUser, name: 'Whey Zülaf 1 kq', desc: '24q zülal/xidmət — çörək və vanil ətirli', photo: '/images/sup-whey.jpg', price: 45, stock: 12 },
+    { seller: saticiUser, name: 'Kreatin Monohidrat 300q', desc: 'Güc və kütlə üçün — 60 xidmət', photo: '/images/sup-creatine.jpg', price: 28, stock: 8 },
+    { seller: saticiUser, name: 'İdman Şüşəsi 750 ml', desc: 'BPA-free, iki qapaqlı', photo: '/images/acc-bottle.jpg', price: 12, stock: 30 },
+    { seller: saticiUser, name: 'Yoga Matı 6mm', desc: 'Qeyri-sürüşkən, daşıma qurşağı ilə', photo: '/images/eq-mat.jpg', price: 18, stock: 15 },
+    { seller: salonOwner, name: 'İdman Əlcəyi', desc: 'Barbell üçün dəri əlcək — Titan Gym məhsulu', photo: '/images/acc-gloves.jpg', price: 9, stock: 20 },
+    { seller: salonOwner, name: 'Dəri Kəmər', desc: 'Ağır çəki üçün bədən kəməri', photo: '/images/acc-belt.jpg', price: 22, stock: 10 },
+  ]
+  const productIds = {}
+  for (const p of PRODUCTS) {
+    if (!p.seller) continue
+    let row = await db.product.findFirst({ where: { sellerId: p.seller.id, name: p.name } })
+    if (!row) {
+      row = await db.product.create({ data: { sellerId: p.seller.id, name: p.name, description: p.desc, photo: p.photo, price: p.price, stock: p.stock } })
+      console.log(`  🛒 Məhsul: ${p.name} — ${p.price} ₼ (${p.stock} ədəd)`)
+    }
+    productIds[p.name] = row.id
+  }
+
+  // Demo sifarişlər — yalnız alıcının HEÇ bir sifarişi yoxdursa yaradılır
+  if (demoClient2 && Object.keys(productIds).length) {
+    const hasOrders = await db.shopOrder.count({ where: { buyerId: demoClient2.id } })
+    if (hasOrders === 0) {
+      const ORDER_ROWS = [
+        { p: 'Whey Zülaf 1 kq', qty: 1, status: 'catdirildi', paid: true },
+        { p: 'Kreatin Monohidrat 300q', qty: 2, status: 'gonderildi', paid: true },
+        { p: 'İdman Şüşəsi 750 ml', qty: 1, status: 'qebul', paid: true },
+        { p: 'Yoga Matı 6mm', qty: 1, status: 'yeni', paid: true },
+        { p: 'Dəri Kəmər', qty: 1, status: 'legv', paid: false, cancelledBy: 'buyer' },
+        { p: 'İdman Əlcəyi', qty: 2, status: 'yeni', paid: false }, // ödənilməmiş — satıcıya GETMİR
+      ]
+      for (const o of ORDER_ROWS) {
+        const pid = productIds[o.p]
+        if (!pid) continue
+        const prod = await db.product.findUnique({ where: { id: pid } })
+        const total = Math.round(prod.price * o.qty * 100) / 100
+        await db.shopOrder.create({ data: {
+          productId: pid, sellerId: prod.sellerId, buyerId: demoClient2.id,
+          qty: o.qty, address: 'Bakı şəh., Nəsimi r-nu, Xaqani küç. 12, m. 45', phone: '+994 50 123 45 67',
+          total, commission: Math.round(total * 5) / 100,
+          status: o.status, paid: o.paid, cancelledBy: o.cancelledBy ?? null,
+          cancelNote: o.status === 'legv' ? 'Alıcı tərəfindən ləğv edildi — ödəniş geri qaytarıldı' : '',
+          paymentRef: o.paid ? 'DEMO-SEED' : '',
+        } })
+      }
+      console.log('  🛒 6 demo sifariş yaradıldı (ödənilmiş/ləğv/ödənilməmiş statuslarla)')
+    }
+  }
+
+  // ---------- 6. KÜTÜPHANE (baş admin + yarım admin) ----------
+  const BOOKS = [
+    { t: 'Atomic Illər', a: 'James Clear', c: '/images/book-atomic.jpg', d: 'Kiçik vərdişlərin böyük nəticələri.', s: 'Gündəlik 1% yaxşılaşma ilə ağılabatan nəticələr. Vərdiş döngələri, identiklik və mühit dizaynı — dəyişikliyi davamlı edən sistem.', sh: true },
+    { t: 'Dərin İş', a: 'Cal Newport', c: '/images/book-deep.jpg', d: 'Diqqət dağınıqlığı dövründə konsentrasiya sənəti.', s: 'Dərin fokus saatları quraraq peşəkar dəyər yaradın; bildirişləri və multitaskinqi necə aradan qaldırmaq olar.', sh: true },
+    { t: 'Düşün, Sürətli və Yavaş', a: 'Daniel Kahneman', c: '/images/book-thinking.jpg', d: 'İki düşüncə sistemi haqqında.', s: 'Sistem 1 (sürətli, intuitiv) və Sistem 2 (yavaş, məntiqi) — qərarlarımızda harada səhv edirik və bunu necə düzəldirik.', sh: true },
+    { t: 'Blink: Anlıq Qərarlar', a: 'Malcolm Gladwell', c: '/images/book-bls.jpg', d: 'İlk iki saniyədə düşüncənin gücü.', s: 'İntuisiya nə vaxt işləyir, nə vaxt aldadır — ekspert qərarlarının arxasındaki elmodlaşdırılmış müşahidə.', sh: true },
+    { t: 'Məni Ağrıda Bilməzsən', a: 'David Goggins', c: '/images/book-goggins.jpg', d: 'Zehnin sərhədlərindən kənara çıxmaq.', s: 'Orta hesabla istifadə etdiyimiz zehin gücünün %40-ı. Diskomforta alışmaq və "zehin qalereyasını" qırmaq.', sh: true },
+    { t: 'Niyə Yatırsınız', a: 'Matthew Walker', c: '/images/book-sleep.jpg', d: 'Yuxunun elmı — hər gecə harada itirdiyimizi göstərən kitab.', s: 'Yuxu yaddaş, immunitet və öyrənməni necə qurur. 21-ci əsrin ən çox məhəl qoyulmayan sağlamlıq sütunu.', sh: false }, // "Paylaşım izni" gözləyir
+  ]
+  for (const b of BOOKS) {
+    const exists = await db.book.findFirst({ where: { title: b.t } })
+    if (!exists) {
+      const creator = librarianUser ?? (await db.user.findUnique({ where: { email: 'admin@prelife.az' } }))
+      await db.book.create({ data: {
+        title: b.t, author: b.a, cover: b.c, description: b.d, summary: b.s,
+        pdfData: makePdf(b.t.replace(/[^A-Za-z0-9 ,.\-()]/g, '')),
+        sharePermission: b.sh, createdBy: creator?.id ?? 'seed',
+      } })
+    }
+  }
+  console.log(`  📚 ${BOOKS.length} kitab (${BOOKS.filter((b) => b.sh).length} onaylı, 1 "paylaşım izni" gözləyir)`)
+
+  // ---------- 7. OXU KULUBLARI ----------
+  const approvedPlace = await db.readingPlace.findFirst({ where: { name: 'Səhifə Kitab Kafesi' } })
+  const d5 = nextDays(5)[0]
+  const d7 = nextDays(7)[0]
+  const d10 = nextDays(10)[0]
+
+  // Kulub 1 — demo müştəri təsisçi, ONAYLI, hamı üçün, oxu məkanı ilə əlaqəli
+  let c1 = await db.readingClub.findFirst({ where: { founderId: demoClient2.id, title: 'Səbir və Hikmət' } })
+  if (!c1 && demoClient2) {
+    c1 = await db.readingClub.create({ data: {
+      founderId: demoClient2.id, title: 'Səbir və Hikmət',
+      topic: 'Şəxsi inkişaf', genre: 'Psixologiya',
+      recommendedFor: 'Vərdiş qurmaq istəyən hər kəs', bookTitle: 'Atomic Illər',
+      date: d7, time: '18:00', isOnline: false, onlineLink: '',
+      placeText: 'Səhifə Kitab Kafesi (Nəsimi)', placeId: approvedPlace?.id ?? null,
+      quota: 10, genderPolicy: 'herkes', status: 'approved',
+    } })
+    await db.clubRequest.create({ data: { clubId: c1.id, userId: demoClient2.id, status: 'approved' } })
+    if (ayla) await db.clubRequest.create({ data: { clubId: c1.id, userId: ayla.id, status: 'approved' } })
+    if (elvin) await db.clubRequest.create({ data: { clubId: c1.id, userId: elvin.id, status: 'pending' } }) // təsisçi qəbul etsin deyə gözləyir
+    console.log('  📗 Kulub (approved): Səbir və Hikmət — demo müştəri təsisçi')
+  }
+
+  // Kulub 2 — ayla təsisçi, ONAYLI, YALNIZ QIZLAR (gender qaydası demo)
+  let c2 = await db.readingClub.findFirst({ where: { founderId: ayla?.id, title: 'Qadın Qüvvəsi' } })
+  if (!c2 && ayla) {
+    c2 = await db.readingClub.create({ data: {
+      founderId: ayla.id, title: 'Qadın Qüvvəsi',
+      topic: 'Motivasiya', genre: 'Xatirə',
+      recommendedFor: 'Qadınlar', bookTitle: 'Məni Ağrıda Bilməzsən',
+      date: d5, time: '17:00', isOnline: true, onlineLink: 'https://meet.google.com/demo-qadin-quvvesi',
+      placeText: '', placeId: null,
+      quota: 6, genderPolicy: 'qizlar', status: 'approved',
+    } })
+    await db.clubRequest.create({ data: { clubId: c2.id, userId: ayla.id, status: 'approved' } })
+    console.log('  📗 Kulub (approved, yalnız qızlar): Qadın Qüvvəsi — Ayla təsisçi')
+  }
+
+  // Kulub 3 — elvin təsisçi, PENDING (admin/yarım admin onaylasın deyə gözləyir)
+  const c3exists = await db.readingClub.findFirst({ where: { founderId: elvin?.id, title: 'Gənc Liderlər Dairəsi' } })
+  if (!c3exists && elvin) {
+    const c3 = await db.readingClub.create({ data: {
+      founderId: elvin.id, title: 'Gənc Liderlər Dairəsi',
+      topic: 'Liderlik', genre: 'Biznes',
+      recommendedFor: 'Karyeraya yeni başlayanlar', bookTitle: 'Dərin İş',
+      date: d10, time: '19:00', isOnline: false, onlineLink: '',
+      placeText: 'Mərkəzi Şəhər Kitabxanası (İçərişəhər)', placeId: null,
+      quota: 12, genderPolicy: 'oglular', status: 'pending',
+    } })
+    await db.clubRequest.create({ data: { clubId: c3.id, userId: elvin.id, status: 'approved' } })
+    console.log('  📗 Kulub (pending): Gənc Liderlər Dairəsi — onay gözləyir')
+  }
+  // ================= 4–8 BÖLMƏ DEMO MEZMUNU SONU =================
 
   // ---- TƏQVİM TOP-UP: gələcək 7 gün üçün boş slotlar ----
   // Hər build/deploy-da icra olunur; yalnız mütəxəssisin (psixoloq + dietoloq)

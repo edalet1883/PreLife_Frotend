@@ -1,16 +1,42 @@
 'use client'
 
-import { Moon, Sun, UserRound, Zap, LogOut, BadgeCheck } from 'lucide-react'
+import { useState } from 'react'
+import { Check, Loader2, Moon, Sun, UserRound, Zap, LogOut, BadgeCheck } from 'lucide-react'
 import { ViewHeader } from '@/components/prelife/view-shell'
 import { usePreLife } from '@/lib/store'
+import { apiJson, authHeaders } from '@/lib/client-upload'
+import { useToast } from '@/hooks/use-toast'
+import { roleLabel } from '@/lib/roles'
+
+const inputCls = 'w-full rounded-[12px] border border-[var(--line-strong)] bg-[var(--surface)] px-3.5 py-2.5 text-[14px] text-[var(--ink)] outline-none transition-colors placeholder:text-[var(--muted)] focus:border-[var(--accent)]'
 
 export default function AyarlarView() {
   const { dark, setDark, noAnim, setNoAnim } = usePreLife()
   const authUser = usePreLife((s) => s.authUser)
   const authToken = usePreLife((s) => s.authToken)
   const logout = usePreLife((s) => s.logout)
+  const setAuth = usePreLife((s) => s.setAuth)
+  const { toast } = useToast()
+  const [name, setName] = useState(authUser?.name ?? '')
+  const [phone, setPhone] = useState(authUser?.phone ?? '')
+  const [gender, setGender] = useState(authUser?.gender ?? '')
+  const [busy, setBusy] = useState(false)
 
-  const ROLE_LABEL = authUser?.role === 'admin' ? 'Baş admin' : authUser?.role === 'psychologist' ? 'Psixoloq' : 'İstifadəçi'
+  const ROLE_LABEL = roleLabel(authUser?.role)
+
+  const saveProfile = async () => {
+    if (!authToken || !authUser) return
+    setBusy(true)
+    try {
+      const d = await apiJson<{ me: { id: string; name: string; email: string; role: string; gender: string | null; phone: string | null; emailVerified: boolean } }>('/api/my/profile', {
+        method: 'PATCH', headers: authHeaders(authToken),
+        body: JSON.stringify({ name, phone, gender: gender || null }),
+      })
+      // Store-da istifadəçini yenilə (gender oxu dairələrində istifadə olunur)
+      setAuth({ ...authUser, name: d.me.name, phone: d.me.phone, gender: d.me.gender }, authToken)
+      toast({ title: 'Profil yadda saxlanıldı ✓' })
+    } catch (e) { toast({ title: 'Xəta', description: (e as Error).message }) } finally { setBusy(false) }
+  }
 
   return (
     <div>
@@ -57,6 +83,36 @@ export default function AyarlarView() {
             </button>
           )}
         </div>
+
+        {/* Profil redaktəsi — ad, telefon, CİNSİYYƏT (oxu dairələrinin gender qaydası) */}
+        {authUser && (
+          <div className="pl-card p-5">
+            <p className="pl-eyebrow"><i aria-hidden="true" />Profil məlumatları</p>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <label className="block">
+                <span className="mb-1 block text-[12px] font-semibold uppercase tracking-wide text-[var(--muted)]">Ad</span>
+                <input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-[12px] font-semibold uppercase tracking-wide text-[var(--muted)]">Telefon</span>
+                <input className={inputCls} inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+994 50 000 00 00" />
+              </label>
+            </div>
+            <div className="mt-3">
+              <p className="mb-1.5 text-[12px] font-semibold uppercase tracking-wide text-[var(--muted)]">
+                Cinsiyyət — qızlar/oğlanlar kulublarına müraciət üçün vacibdir
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                <button type="button" data-active={gender === 'kisi'} onClick={() => setGender('kisi')} className="filter">Kişi</button>
+                <button type="button" data-active={gender === 'qadin'} onClick={() => setGender('qadin')} className="filter">Qadın</button>
+                <button type="button" data-active={!gender} onClick={() => setGender('')} className="filter">Seçilməyib</button>
+              </div>
+            </div>
+            <button type="button" disabled={busy} onClick={saveProfile} className="mt-4 inline-flex items-center gap-2 rounded-full bg-[var(--deep)] px-5 py-2.5 text-[14px] font-semibold text-[var(--deep-ink)] hover:opacity-90 disabled:opacity-50">
+              {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Check className="size-4" aria-hidden="true" />} Yadda saxla
+            </button>
+          </div>
+        )}
 
         {/* Parametrlər */}
         <div className="pl-card p-2">

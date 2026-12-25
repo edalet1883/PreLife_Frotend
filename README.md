@@ -9,7 +9,12 @@
 - **Psixoloq kataloqu** — yalnız baş admin onaylı profillər; alan, format, dil, qiymət, yaş grubu və terapiya növünə görə filtrlər; boş saatdan bron, Google Takvimə əlavə
 - **Dietoloq kataloqu** — psixoloq axını ilə eyni; uzmanlıq filtrləri (kilo vermə, kilo alma, sporcu beslenmesi, çocuk beslenmesi), format və qiymətə görə axtarış; ilk görüş firstPrice qiyməti ilə
 - **Danışan anketi + yemək planı** — müştəri öz hesabında anketini doldurur (boy, kilo, yaş, hədəf, alerjilər, xəstəliklər); dietoloq gün və öyün bazında plan yazır (kaloriya ilə) — plan danışanın hesabında görünür. GİZLİLİK: anket və planı YALNIZ danışanın özü və ÖZ dietoloqu görür — başqa dietoloqlar və hətta baş admin belə BAXA BİLMƏZ (server tərəfində qorunur)
-- **Baş admin paneli** — istifadəçi axtarışı, yetkili rollarını ver / geri al (psixoloq, dietoloq, idman mütəxəssisi, kitablar kuratoru), diplom doğrulamaları, vəzifə idarəsi (YALNIZ toplam seans sayı — gizlilik qaydası)
+- **Baş admin paneli** — istifadəçi axtarışı, yetkili rollarını ver / geri al (psixoloq, dietoloq, salon sahibi, satıcı, yarım admin, məkan sahibi), diplom doğrulamaları, SALON / MƏKAN / KULUB ONAYLARI (işletme sənədlərini və antrenor sertifikatlarını da görür), vəzifə idarəsi (YALNIZ toplam seans sayı — gizlilik qaydası)
+- **Idman — 4. SPOR SALONU SAHİBİ** — salon yarat/redaktə (işletme sənədi yüklə; baş admin onaylamadan görünməz), günlük/aylıq/illik qiymətlər, ekipmanlar (ad + sayı: əlavə/redaktə/sil), antrenorlar (ayrı girişi YOXDUR; sertifikatı yüklə, yoxla, ONAYLA — onaysız görünməz; sertifikatı yalnız sahib və baş admin görür)
+- **Market — 5. ÜRÜN SATIŞI** — məhsullar (ad, şəkil, qiymət, stok); alıcı: adet + ünvan + telefon yazır və KARTLA ödəyir (indilik DEMO provayder — test kartı: 4242 4242 4242 4242, kart məlumatı saxlanmır); statuslar: yeni → qəbul → göndərildi → teslim, ləğv (iade + stok geri). Ödənilməmiş sifariş satıcıya GETMİR; stok 0 olanda sifariş alınmır; satıcı satışlarını, 5% komissiyanı və alacağını görür. Salom sahibi də məhsul sata bilir
+- **Kitablar — 6. KİTABXANA** — baş admin + YARIM ADMİN (yalnız kitabxana + kulub onayları görür); kitab: ad, müəllif, üz qabığı, açıqlama, xülasə, PDF; “Paylaşım izni var” onayı olmadan yayımlanmır; istifadəçi oxuyur və ya endirir (satış/ödünç yoxdur)
+- **Kitablar — 7. OXU KULUBLARI** — hər istifadəçi kulub yarada bilər (ad, mövzu, tür, kimlərə tövsiyə, kitab, tarix, saat, yer VEYA online link, kontenjan, iştirak: hamı/qızlar/oğlanlar); baş admin VEYA yarım admin onaylamadan görünməz; gender qaydası profil cinsiyyətinə görə yoxlanılır (Ayarlar); onaydan sonra təsisçiyə yalnız O kulub üçün panel açılır: müraciətləri qəbul/rədd, iştirakçıları gör, çıxar; kontenjan dolunca qeydiyyat bağlanır; mövzu və tür üzrə filtre
+- **Kitablar — 8. OXU MƏKANLARI** — məkan sahibi öz məkanını əlavə/redaktə/sil (baş admin onaylamadan görünməz); şəhər/rayon filtri, imkânlar (sessiz alan, Wi-Fi, priz, çay-kahve), ödənişsiz/ödənişli giriş, xəritə, sosial media; məkandakı onaylı kulub görüşləri göstərilir; rezervasyon yoxdur
 - **Idman** — proqramlar, məşqlər (video ilə), zallar, seanslar, gündəlik plan
 - **Qidalanma** — qida planları, reseptlər, bugünkü menyu, dietoloqlar
 - **Psixologiya** — psixoloqlar, seanslar, nefes məşqləri, əhval portalı (TDB videoları)
@@ -21,18 +26,23 @@
 
 | Bölmə / rol | E-poçt | Parol |
 |-----|--------|-------|
-| 👑 Baş admin (idarəetmə) | `admin@prelife.az` | `Admin123!` |
+| 👑 Baş admin (idarəetmə + onaylar) | `admin@prelife.az` | `Admin123!` |
 | 🧠 Psixologiya — demo psixoloq (TAM panel) | `demo.psixoloq@prelife.az` | `Psixolog123!` |
 | 🥗 Qidalanma — demo dietoloq (TAM panel) | `demo.dietoloq@prelife.az` | `Dietolog123!` |
+| 🏋️ İdman — demo SALON SAHİBİ (salon + ekipman + antrenor + market) | `demo.idman@prelife.az` | `Idman123!` |
+| 🛒 Market — demo SATICI (məhsullar + sifarişlər + hesabat) | `demo.satici@prelife.az` | `Satici123!` |
+| 📚 Kitablar — demo YARIM ADMİN (kitabxana + kulub onayları) | `demo.kitab@prelife.az` | `Kitab123!` |
+| 📖 Kitablar — demo MƏKAN SAHİBİ | `demo.mekan@prelife.az` | `Mekan123!` |
 | 🥗 Dietoloq (6 nəfər, kataloq üçün) | `nurlan.diet@gmail.com` … `revan.diet@gmail.com` | `Dietolog123!` |
-| 🏋️ İdman — demo idman mütəxəssisi | `demo.idman@prelife.az` | `Idman123!` |
-| 📚 Kitablar — demo kitab kuratoru | `demo.kitab@prelife.az` | `Kitab123!` |
 | 🧠 Psixoloq (8 nəfər, kataloq üçün) | `aysu.psix@gmail.com` … `kamran.psix@gmail.com` | `Psixolog123!` |
-| 👤 Adi müştəri (bütün bölümlər) | `demo@prelife.az` | `Demo123!` |
+| 👤 Adi müştəri (alıcı + “Səbir və Hikmət” kulubunun TƏSİSÇİSİ) | `demo@prelife.az` | `Demo123!` |
+| 📗 Oxucular (kulub təsisçisi/iştirakçı demo) | `ayla.oxucu@gmail.com` / `elvin.oxucu@gmail.com` | `Oxucu123!` |
 
-> Yetkili rolları (psixoloq, dietoloq, idman mütəxəssisi, kitablar kuratoru) yalnız baş admin verir və geri alır: **Öz İşim → İstifadəçilər**. Psixoloqun / dietoloqun doğrulaması (diplom/sertifikat) onaylanana qədər profil kataloqda görünmür və görüş qəbul edilmir. Rol verilən kimi “Öz İşim” bölməsi avtomatik açılır.
+> Yetkili rolları (psixoloq, dietoloq, salon sahibi, satıcı, yarım admin, məkan sahibi) yalnız baş admin verir və geri alır: **Öz İşim → İstifadəçilər**. Kulub təsisçisi rol isə adi istifadəçiyə də açılır — onaylı kulubu olduqda “Öz İşim → Kulublarım” paneli görünür.
 >
-> Tam axın testləri: `bash scripts-test/flow-test.sh` (psixoloq axını, 50 test) və `bash scripts-test/diet-flow-test.sh` (dietoloq axını: kataloq → bron → anket → yemək planı → gizlilik → gəlir → 24 saat qaydası, 45 test). Server adresi: `BASE=http://localhost:3000`.
+> Tam axın testləri: `bash scripts-test/flow-test.sh` (psixoloq axını, 50 test), `bash scripts-test/diet-flow-test.sh` (dietoloq axını, 45 test) və `bash scripts-test/sections45678-test.sh` (salon + market + kitabxana + kulub + məkan, 73 test). Server adresi: `BASE=http://localhost:3000`. Qeyd: axın testləri bazaya test məlumatı yazır — sonradan təmiz baza üçün `rm db/custom.db && bun run db:push && node prisma/seed.mjs`.
+>
+> **Ödənişlər hazırda DEMO rejimindədir** (test kartı: 4242 4242 4242 4242). Real ödəniş provayderi (Stripe, lokal bank EPOS və s.) seçilənə qədər heç bir real ödəniş aparılmır; kart məlumatı heç yerdə saxlanmır.
 
 ## Texnologiyalar
 
@@ -71,7 +81,7 @@ Sayt `http://localhost:3000` ünvanında açılacaq.
 Repoda `render.yaml` hazırdır — Render-da **New → Web Service** → GitHub repo-nu seçin, qalan parametrlər avtomatik tətbiq olunacaq:
 
 - **Runtime:** Node (24)
-- **Build:** `npm ci && npm run build`
+- **Build:** `npm ci && npx prisma db push --skip-generate && npm run build`
 - **Start:** `npm start` (standalone server: `node .next/standalone/server.js`)
 
 Əl ilə yaradılmış service üçün Render dashboard-da eyni Build/Start əmrlərini təyin edin və `NODE_VERSION=24` əlavə edin.

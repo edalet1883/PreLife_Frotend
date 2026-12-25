@@ -27,6 +27,12 @@ import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
 import { isStaffRole, roleLabel, STAFF_ROLES } from '@/lib/roles'
 import { DietProfileTab, DietSurveysTab, DietPlansTab } from './oz-diet-extras'
+import { SalonInfoTab, EquipmentTab, TrainersTab } from './oz-gym-extras'
+import { MyProductsTab, SellerOrdersTab, SalesStatsTab } from './oz-shop-extras'
+import { LibraryTab } from './oz-library-extras'
+import { FounderClubsTab, hasFoundedClubs } from './oz-clubs-extras'
+import { MyPlacesTab } from './oz-places-extras'
+import { AdminGymsTab, AdminClubsTab, AdminPlacesTab } from './oz-admin-extras'
 
 // ---------- API növləri ----------
 
@@ -140,8 +146,12 @@ const STATUS_TONE: Record<string, string> = {
 
 type PsyTab = 'sessions' | 'calendar' | 'clients' | 'income' | 'profile' | 'verify' | 'notifications' | 'tasks'
 type DietTab = 'sessions' | 'calendar' | 'clients' | 'income' | 'plans' | 'surveys' | 'profile' | 'verify' | 'notifications' | 'tasks'
-type AdminTab = 'users' | 'approvals' | 'tasks' | 'overview'
+type AdminTab = 'users' | 'approvals' | 'gyms' | 'places' | 'clubs' | 'tasks' | 'overview'
 type StaffTab = 'notifications' | 'tasks'
+type SalonTab = 'salon' | 'equipment' | 'trainers' | 'products' | 'orders' | 'stats' | 'notifications' | 'tasks'
+type SaticiTab = 'products' | 'orders' | 'stats' | 'notifications' | 'tasks'
+type MekanTab = 'places' | 'notifications' | 'tasks'
+type LibTab = 'library' | 'clubs' | 'notifications' | 'tasks'
 
 const PSY_TABS: { id: PsyTab; label: string; icon: React.ReactNode }[] = [
   { id: 'sessions', label: 'Seanslar', icon: <CalendarCheck className="size-3.5" /> },
@@ -179,8 +189,47 @@ const STAFF_TABS: { id: StaffTab; label: string; icon: React.ReactNode }[] = [
 const ADMIN_TABS: { id: AdminTab; label: string; icon: React.ReactNode }[] = [
   { id: 'users', label: 'İstifadəçilər', icon: <Users className="size-3.5" /> },
   { id: 'approvals', label: 'Doğrulamalar', icon: <BadgeCheck className="size-3.5" /> },
+  { id: 'gyms', label: 'Salonlar', icon: <TrendingUp className="size-3.5" /> },
+  { id: 'places', label: 'Məkanlar', icon: <TrendingUp className="size-3.5" /> },
+  { id: 'clubs', label: 'Kulublar', icon: <TrendingUp className="size-3.5" /> },
   { id: 'tasks', label: 'Vəzifə idarəsi', icon: <ClipboardList className="size-3.5" /> },
   { id: 'overview', label: 'Statistika', icon: <TrendingUp className="size-3.5" /> },
+]
+
+// SALON SAHİBİ — salon + ekipman + antrenor + market (bölmə 4 + 5)
+const SALON_TABS: { id: SalonTab; label: string; icon: React.ReactNode }[] = [
+  { id: 'salon', label: 'Salonum', icon: <Apple className="size-3.5" /> },
+  { id: 'equipment', label: 'Ekipmanlar', icon: <Apple className="size-3.5" /> },
+  { id: 'trainers', label: 'Antrenorlar', icon: <Apple className="size-3.5" /> },
+  { id: 'products', label: 'Məhsullarım', icon: <Apple className="size-3.5" /> },
+  { id: 'orders', label: 'Sifarişlər', icon: <Apple className="size-3.5" /> },
+  { id: 'stats', label: 'Satış hesabatı', icon: <Apple className="size-3.5" /> },
+  { id: 'notifications', label: 'Bildirişlər', icon: <Bell className="size-3.5" /> },
+  { id: 'tasks', label: 'Vəzifələrim', icon: <ClipboardList className="size-3.5" /> },
+]
+
+// SATICI — market (bölmə 5)
+const SATICI_TABS: { id: SaticiTab; label: string; icon: React.ReactNode }[] = [
+  { id: 'products', label: 'Məhsullarım', icon: <Apple className="size-3.5" /> },
+  { id: 'orders', label: 'Sifarişlər', icon: <Apple className="size-3.5" /> },
+  { id: 'stats', label: 'Satış hesabatı', icon: <Apple className="size-3.5" /> },
+  { id: 'notifications', label: 'Bildirişlər', icon: <Bell className="size-3.5" /> },
+  { id: 'tasks', label: 'Vəzifələrim', icon: <ClipboardList className="size-3.5" /> },
+]
+
+// OXU MƏKÂNI SAHİBİ (bölmə 8)
+const MEKAN_TABS: { id: MekanTab; label: string; icon: React.ReactNode }[] = [
+  { id: 'places', label: 'Məkanlarım', icon: <Apple className="size-3.5" /> },
+  { id: 'notifications', label: 'Bildirişlər', icon: <Bell className="size-3.5" /> },
+  { id: 'tasks', label: 'Vəzifələrim', icon: <ClipboardList className="size-3.5" /> },
+]
+
+// YARIM ADMİN — kitabxana + kulub onayları (bölmə 6 + 7)
+const LIB_TABS: { id: LibTab; label: string; icon: React.ReactNode }[] = [
+  { id: 'library', label: 'Kitabxana', icon: <Apple className="size-3.5" /> },
+  { id: 'clubs', label: 'Kulub onayları', icon: <Apple className="size-3.5" /> },
+  { id: 'notifications', label: 'Bildirişlər', icon: <Bell className="size-3.5" /> },
+  { id: 'tasks', label: 'Vəzifələrim', icon: <ClipboardList className="size-3.5" /> },
 ]
 
 /** Rolun panel tab siyahısı (admin → admin, psixoloq/dietoloq → tam, digərləri → ümumi). */
@@ -188,6 +237,10 @@ function tabsForRole(role?: string | null) {
   if (role === 'admin') return ADMIN_TABS
   if (role === 'psychologist') return PSY_TABS
   if (role === 'dietoloq') return DIET_TABS
+  if (role === 'salon') return SALON_TABS
+  if (role === 'satici') return SATICI_TABS
+  if (role === 'mekan') return MEKAN_TABS
+  if (role === 'librarian') return LIB_TABS
   return STAFF_TABS
 }
 
@@ -1630,10 +1683,18 @@ export default function OzIsimView() {
   const ozTab = usePreLife((s) => s.ozTab)
   const setOzTab = usePreLife((s) => s.setOzTab)
   const [psyVerified, setPsyVerified] = useState<boolean | null>(null)
+  // Adi istifadəçinin kulubu varsa (təsisçi) — kiçik kulub paneli görünür
+  const [hasClubs, setHasClubs] = useState<boolean | null>(null)
 
   useEffect(() => {
     setPsyVerified(authUser?.psyVerified ?? authUser?.dietVerified ?? null)
   }, [authUser?.psyVerified, authUser?.dietVerified])
+
+  useEffect(() => {
+    if (!authUser || !authToken) return
+    if (isStaffRole(authUser.role)) { setHasClubs(false); return }
+    hasFoundedClubs(authToken).then(setHasClubs)
+  }, [authUser, authToken])
 
   // Rol dəyişəndə (məs. baş admin girəndə 'sessions' etibarsızdır) tabı rolun
   // ilk bölməsinə qaytar — sidebar vurğusu ilə panel arasında uyğunsuzluq qalmasın
@@ -1659,8 +1720,29 @@ export default function OzIsimView() {
       </div>
     )
   }
-  // GİZLİLİK/QAPU: adi istifadəçi panelə GİRMƏZ — server tərəfdə də 403 verilir
+  // GİZLİLİK/QAPU: adi istifadəçi panelə girməz — AMMA kulub təsisçisiydisə
+  // onaylanmış kulubu üçün kiçik panel açılır (bölmə 7: "onaydan sonra kurucuya
+  // yalnız o kulüp için panel açılır"). Server tərəfdə də qorunur.
   if (!isStaffRole(authUser.role)) {
+    if (hasClubs) {
+      return (
+        <div>
+          <ViewHeader eyebrow="PreLife · Kulub təsisçisi" title="Öz İşim — Kulublarım" sub="Onaylanmış kulubunuz üçün idarə paneli" right={
+            <button
+              type="button"
+              onClick={async () => {
+                if (authToken) await fetch('/api/auth/me', { method: 'POST', headers: { Authorization: `Bearer ${authToken}` } }).catch(() => {})
+                logout()
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line-strong)] bg-[var(--surface)] px-3.5 py-2 text-[13px] font-semibold text-[var(--muted)] shadow-[var(--shadow-1)] transition-colors hover:text-[var(--ink)]"
+            >
+              <LogOut className="size-3.5" aria-hidden="true" /> Çıxış
+            </button>
+          } />
+          <FounderClubsTab token={authToken} />
+        </div>
+      )
+    }
     return (
       <div>
         <ViewHeader eyebrow="PreLife · Yetkili paneli" title="Öz İşim" sub="Yetkililər və baş admin paneli" />
@@ -1672,11 +1754,15 @@ export default function OzIsimView() {
   const isAdmin = authUser.role === 'admin'
   const isPsy = authUser.role === 'psychologist'
   const isDiet = authUser.role === 'dietoloq'
+  const isSalon = authUser.role === 'salon'
+  const isSatici = authUser.role === 'satici'
+  const isMekan = authUser.role === 'mekan'
+  const isLibrarian = authUser.role === 'librarian'
   // API baza yolu: psixoloq → /api/psy, dietoloq → /api/diet (ümumi tablar eynidir)
   const base = isDiet ? '/api/diet' : '/api/psy'
   const tabs = tabsForRole(authUser.role)
-  const activeTab = tabs.some((t) => t.id === ozTab) ? (ozTab as PsyTab | DietTab | AdminTab | StaffTab) : tabs[0].id
-  const setTab = (t: PsyTab | DietTab | AdminTab | StaffTab) => setOzTab(t as string)
+  const activeTab = tabs.some((t) => t.id === ozTab) ? (ozTab as PsyTab | DietTab | AdminTab | StaffTab | SalonTab | SaticiTab | MekanTab | LibTab) : tabs[0].id
+  const setTab = (t: PsyTab | DietTab | AdminTab | StaffTab | SalonTab | SaticiTab | MekanTab | LibTab) => setOzTab(t as string)
 
   return (
     <div>
@@ -1729,6 +1815,9 @@ export default function OzIsimView() {
         {isAdmin ? (
           activeTab === 'users' ? <AdminUsersTab token={authToken} />
           : activeTab === 'approvals' ? <AdminApprovalsTab token={authToken} />
+          : activeTab === 'gyms' ? <AdminGymsTab token={authToken} />
+          : activeTab === 'places' ? <AdminPlacesTab token={authToken} />
+          : activeTab === 'clubs' ? <AdminClubsTab token={authToken} />
           : activeTab === 'tasks' ? <AdminTasksTab token={authToken} />
           : <AdminOverviewTab token={authToken} />
         ) : isPsy ? (
@@ -1752,8 +1841,36 @@ export default function OzIsimView() {
           : activeTab === 'surveys' ? <DietSurveysTab token={authToken} />
           : activeTab === 'notifications' ? <NotificationsTab token={authToken} onRead={() => setUnread(0)} />
           : <TasksTab token={authToken} />
+        ) : isSalon ? (
+          // SALON SAHİBİ — salon + ekipman + antrenor + market (bölmə 4 + 5)
+          activeTab === 'salon' ? <SalonInfoTab token={authToken} />
+          : activeTab === 'equipment' ? <EquipmentTab token={authToken} />
+          : activeTab === 'trainers' ? <TrainersTab token={authToken} />
+          : activeTab === 'products' ? <MyProductsTab token={authToken} />
+          : activeTab === 'orders' ? <SellerOrdersTab token={authToken} onChanged={refreshUnread} />
+          : activeTab === 'stats' ? <SalesStatsTab token={authToken} />
+          : activeTab === 'notifications' ? <NotificationsTab token={authToken} onRead={() => setUnread(0)} />
+          : <TasksTab token={authToken} />
+        ) : isSatici ? (
+          // SATICI — market (bölmə 5)
+          activeTab === 'products' ? <MyProductsTab token={authToken} />
+          : activeTab === 'orders' ? <SellerOrdersTab token={authToken} onChanged={refreshUnread} />
+          : activeTab === 'stats' ? <SalesStatsTab token={authToken} />
+          : activeTab === 'notifications' ? <NotificationsTab token={authToken} onRead={() => setUnread(0)} />
+          : <TasksTab token={authToken} />
+        ) : isMekan ? (
+          // OXU MƏKÂNI SAHİBİ (bölmə 8)
+          activeTab === 'places' ? <MyPlacesTab token={authToken} />
+          : activeTab === 'notifications' ? <NotificationsTab token={authToken} onRead={() => setUnread(0)} />
+          : <TasksTab token={authToken} />
+        ) : isLibrarian ? (
+          // YARIM ADMİN — kitabxana + kulub onayları (bölmə 6 + 7)
+          activeTab === 'library' ? <LibraryTab token={authToken} />
+          : activeTab === 'clubs' ? <AdminClubsTab token={authToken} />
+          : activeTab === 'notifications' ? <NotificationsTab token={authToken} onRead={() => setUnread(0)} />
+          : <TasksTab token={authToken} />
         ) : (
-          // İdman / kitablar — ümumi yetkili tabları
+          // İdman / köhnə trainer — ümumi yetkili tabları
           activeTab === 'tasks' ? <TasksTab token={authToken} />
           : <NotificationsTab token={authToken} onRead={() => setUnread(0)} />
         )}

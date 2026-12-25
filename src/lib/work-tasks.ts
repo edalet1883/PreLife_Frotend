@@ -3,11 +3,11 @@
 // vəziyyət üçün bir dəfə yazılır. Yeni dəst lazım olanda VERSION-i artır.
 import { db } from '@/lib/db'
 
-export const WORK_TASKS_VERSION = 3
+export const WORK_TASKS_VERSION = 4
 
 export interface WorkTaskSeed {
   id: string
-  role: 'psychologist' | 'dietoloq' | 'trainer' | 'librarian' | 'all'
+  role: 'psychologist' | 'dietoloq' | 'trainer' | 'librarian' | 'salon' | 'satici' | 'mekan' | 'all'
   title: string
   description: string
   priority: 'low' | 'normal' | 'high'
@@ -100,6 +100,54 @@ export const WORK_TASK_SEEDS: WorkTaskSeed[] = [
     title: 'Oxu dairələrinin təqvimini yenilə',
     description:
       'Oxu dairələri və oxu məkanları haqqında məlumatları aktual saxla, yeni qrupları əlavə et.',
+    priority: 'low',
+  },
+  {
+    id: 'salon-01',
+    role: 'salon',
+    title: 'Salon məlumatlarını aktual saxla',
+    description:
+      'Qiymətlər (günlük/aylıq/illik), çalışma saatları və fotoğrafları dəyişəndə "Salonum" bölməsində dərhal yenilə.',
+    priority: 'normal',
+  },
+  {
+    id: 'salon-02',
+    role: 'salon',
+    title: 'Antrenor sertifikatlarını dərhal yoxla',
+    description:
+      'Yeni antrenor əlavə edəndə sertifikatını açıb yoxla və "Onayla" — onaysız antrenor saytda görünmür.',
+    priority: 'high',
+  },
+  {
+    id: 'satici-01',
+    role: 'satici',
+    title: 'Ödənilmiş sifarişləri 24 saatda qəbul et',
+    description:
+      '"Sifarişlər" bölməsindən yeni ödənilmiş sifarişləri qəbul et, yola sal və statusu izlə — alıcı bildirişi avtomatik alır.',
+    priority: 'high',
+  },
+  {
+    id: 'satici-02',
+    role: 'satici',
+    title: 'Stokları izlə',
+    description:
+      'Stok 0 olanda sifariş alınmır — anbarı "Məhsullarım" bölməsindən vaxtında yenilə.',
+    priority: 'normal',
+  },
+  {
+    id: 'mekan-01',
+    role: 'mekan',
+    title: 'Məkan məlumatlarını yenilə',
+    description:
+      'Çalışma saatları, imkânlar (Wi-Fi, priz, çay-kahve) və fotoğrafları aktual saxla — oxucular filtre edəndə düzgün tapmalıdır.',
+    priority: 'normal',
+  },
+  {
+    id: 'mekan-02',
+    role: 'mekan',
+    title: 'Məkanındakı kulub görüşlərini izlə',
+    description:
+      'Məkanında keçirilən oxu dairəsi görüşlərini izlə — gecə düşməsin, saatlar uyğun olsun.',
     priority: 'low',
   },
   {

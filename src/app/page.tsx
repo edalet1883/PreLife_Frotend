@@ -29,6 +29,7 @@ const PlanView = dynamic(() => import('@/components/prelife/views/plan-view'), {
 const InkisafView = dynamic(() => import('@/components/prelife/views/inkisaf-view'), { loading: () => ViewSkeleton, ssr: false })
 const ShopView = dynamic(() => import('@/components/prelife/views/shop-view'), { loading: () => ViewSkeleton, ssr: false })
 const ZallarView = dynamic(() => import('@/components/prelife/views/zallar-view'), { loading: () => ViewSkeleton, ssr: false })
+const MarketView = dynamic(() => import('@/components/prelife/views/market-view'), { loading: () => ViewSkeleton, ssr: false })
 const BugunkiMenuView = dynamic(() => import('@/components/prelife/views/bugunki-menu-view'), { loading: () => ViewSkeleton, ssr: false })
 const QidaPlanlariView = dynamic(() => import('@/components/prelife/views/qida-planlari-view'), { loading: () => ViewSkeleton, ssr: false })
 const ReseptlerView = dynamic(() => import('@/components/prelife/views/reseptler-view'), { loading: () => ViewSkeleton, ssr: false })
@@ -128,6 +129,7 @@ export default function Page() {
           {view === 'aksesuarlar' && <ShopView config="accessories" />}
           {view === 'alerler' && <ShopView config="equipment" />}
           {view === 'zallar' && <ZallarView />}
+          {view === 'market' && <MarketView />}
           {view === 'bugunki-menu' && <BugunkiMenuView />}
           {view === 'qida-planlari' && <QidaPlanlariView />}
           {view === 'reseptler' && <ReseptlerView />}

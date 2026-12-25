@@ -9,6 +9,7 @@ export type ViewId =
   | 'aksesuarlar'
   | 'zallar'
   | 'alerler'
+  | 'market'
   | 'bugunki-menu'
   | 'qida-planlari'
   | 'reseptler'
@@ -84,8 +85,12 @@ export interface AuthUser {
   id: string
   name: string
   email: string
-  role: 'user' | 'psychologist' | 'dietoloq' | 'trainer' | 'librarian' | 'admin'
+  role: 'user' | 'psychologist' | 'dietoloq' | 'salon' | 'satici' | 'mekan' | 'librarian' | 'trainer' | 'admin'
   emailVerified: boolean
+  /** Telefon (istəyə görə) */
+  phone?: string | null
+  /** Cinsiyyət — oxu dairələrinin gender qaydası üçün ("kisi" | "qadin" | null) */
+  gender?: string | null
   /** Psixoloq doğrulaması (rol psychologist olduqda lazımdır) */
   psyVerified?: boolean
   /** Dietoloq doğrulaması (rol dietoloq olduqda lazımdır) */
