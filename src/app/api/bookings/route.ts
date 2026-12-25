@@ -30,7 +30,8 @@ export async function POST(req: NextRequest) {
   }
 
   const profile = await db.psyProfile.findUnique({ where: { id: profileId }, include: { user: true } })
-  if (!profile || !profile.verified) {
+  // ROL + DOĞRULAMA: yalnız aktiv rolu və admin onayı olan psixoloqdan bron alınır
+  if (!profile || !profile.verified || profile.user.role !== 'psychologist') {
     return NextResponse.json({ error: 'Psixoloq hal-hazırda seans qəbul etmir' }, { status: 404 })
   }
 

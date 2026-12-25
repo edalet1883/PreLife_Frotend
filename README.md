@@ -4,12 +4,28 @@
 
 ## Imkanlar
 
+- **Giriş sistemi (OTP)** — bütün sayt bölümləri yalnız doğrulamadan sonra görünür: parol → e-poçta 6 rəqəmli kod → sayt açılır (SMTP qoşulmayınca demo rejimi: kod ekranda göstərilir)
+- **Öz İşim (yetkililer üçün)** — yalnız psixoloq və baş admin görünür: seanslar, təqvim, müştərilər, gəlir, profil, doğrulama, bildirişlər, vəzifələr
+- **Psixoloq kataloqu** — yalnız baş admin onaylı profillər; alan, format, dil, qiymət, yaş grubu və terapiya növünə görə filtrlər; boş saatdan bron, Google Takvimə əlavə
+- **Baş admin paneli** — istifadəçi axtarışı, psixoloq rolunu ver / geri al, diplom doğrulamaları, vəzifə idarəsi (YALNIZ toplam seans sayı — gizlilik qaydası)
 - **Idman** — proqramlar, məşqlər (video ilə), zallar, seanslar, gündəlik plan
 - **Qidalanma** — qida planları, reseptlər, bugünkü menyu, dietoloqlar
 - **Psixologiya** — psixoloqlar, seanslar, nefes məşqləri, əhval portalı (TDB videoları)
 - **Kitablar** — seçilmiş kitablar, oxu dairələri, oxu məkanları
 - **Abunəlik & Market** — abunəlik planları, market, kolleksiyalar
 - **Ayarlar** — açıq / tünd tema, animasiyalı atmosfer şəkilləri, AI köməkçi
+
+### Demo hesablar (seed)
+
+| Rol | E-poçt | Parol |
+|-----|--------|-------|
+| Baş admin | `admin@prelife.az` | `Admin123!` |
+| Psixoloq (8 nəfər) | `aysu.psix@gmail.com` … `kamran.psix@gmail.com` | `Psixolog123!` |
+| Adi müştəri | `demo@prelife.az` | `Demo123!` |
+
+> Psixoloq rolunu yalnız baş admin verir: **Öz İşim → İstifadəçilər → “Psixoloq et”**. Doğrulama (diplom/sertifikat) onaylanana qədər profil kataloqda görünmür və seans qəbul edilmir.
+>
+> Tam axın testi: `bash scripts-test/flow-test.sh` (server adresi: `BASE=http://localhost:3000`).
 
 ## Texnologiyalar
 

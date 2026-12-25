@@ -15,14 +15,14 @@ export async function GET(req: NextRequest) {
     include: { psychologist: { select: { id: true, name: true } }, },
   })
 
-  const profileByUser = new Map<string, { photo: string; title: string }>()
+  const profileByUser = new Map<string, { photo: string; title: string; durationMin: number }>()
   const psyIds = Array.from(new Set(sessions.map((s) => s.psychologistId)))
   if (psyIds.length) {
     const profiles = await db.psyProfile.findMany({
       where: { userId: { in: psyIds } },
-      select: { userId: true, photo: true, title: true },
+      select: { userId: true, photo: true, title: true, durationMin: true },
     })
-    for (const p of profiles) profileByUser.set(p.userId, { photo: p.photo, title: p.title })
+    for (const p of profiles) profileByUser.set(p.userId, { photo: p.photo, title: p.title, durationMin: p.durationMin })
   }
 
   return NextResponse.json({
@@ -40,6 +40,8 @@ export async function GET(req: NextRequest) {
       psyName: s.psychologist.name,
       psyPhoto: profileByUser.get(s.psychologistId)?.photo ?? '',
       psyTitle: profileByUser.get(s.psychologistId)?.title ?? '',
+      // Seans müddəti — psixoloqun profilindən (Google Takvim bitiş vaxtı üçün)
+      durationMin: profileByUser.get(s.psychologistId)?.durationMin ?? 50,
     })),
   })
 }

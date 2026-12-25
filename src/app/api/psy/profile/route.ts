@@ -42,8 +42,12 @@ export async function PATCH(req: NextRequest) {
 
   const data: Record<string, string | number | null> = {}
 
-  // Foto — yalnız /images/... yolu (kartlarda istifadə olunur)
-  if (typeof body.photo === 'string' && /^\/images\/[\w.-]+$/.test(body.photo)) data.photo = body.photo
+  // Foto — /images/... yolu (alt qovluqlar daxil) VƏYA boş string (şəkli sil → baş hərflər avatarı)
+  if (typeof body.photo === 'string') {
+    const v = body.photo.trim()
+    if (v === '') data.photo = ''
+    else if (/^\/images\/[\w\/.-]+$/.test(v)) data.photo = v
+  }
   if (typeof body.title === 'string' && body.title.trim()) data.title = body.title.trim().slice(0, 80)
   if (typeof body.price === 'number' && body.price >= 0 && body.price <= 2000) data.price = Math.round(body.price)
   if (typeof body.firstPrice === 'number' && body.firstPrice >= 0 && body.firstPrice <= 2000) data.firstPrice = Math.round(body.firstPrice)
@@ -65,8 +69,8 @@ export async function PATCH(req: NextRequest) {
   for (const f of ['instagram', 'whatsapp', 'linkedin', 'youtube', 'web'] as const) {
     if (typeof body[f] === 'string') {
       const v = (body[f] as string).trim().slice(0, 300)
-      // boş string → sahəni null etmək üçün update-ə ayrıca yazılır
-      if (v) data[f] = v
+      // boş string → sahəni SİL (null); dolu dəyər → yenilə
+      data[f] = v || null
     }
   }
 

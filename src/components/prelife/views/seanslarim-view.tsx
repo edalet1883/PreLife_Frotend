@@ -12,6 +12,7 @@ import {
   TriangleAlert, User, Video, MapPin,
 } from 'lucide-react'
 import { ViewHeader, TipNote } from '@/components/prelife/view-shell'
+import { InitialsAvatar } from '@/components/prelife/initials-avatar'
 import { dateKey, usePreLife } from '@/lib/store'
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
@@ -32,6 +33,8 @@ interface MySession {
   psyName: string
   psyPhoto: string
   psyTitle: string
+  /** Seans müddəti (psixoloqun profilindən) */
+  durationMin: number
 }
 
 const MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avqust', 'sentyabr', 'oktyabr', 'noyabr', 'dekabr']
@@ -50,11 +53,11 @@ function hoursLeft(date: string, time: string): number {
 
 /** Google Takvim linki — qəbul edilmiş seansı bir kliklə əlavə et */
 function gcalUrl(s: MySession): string {
-  // Yerli vaxtla başlanğıc/bitmə (Google TZ-parametrlərindən asılı olmayaraq düz düşür)
+  // Yerli vaxtla başlanğıc/bitmə — müddət psixoloqun profilindən götürülür
   const [y, m, d] = s.date.split('-').map(Number)
   const [h, mi] = s.time.split(':').map(Number)
   const start = new Date(y, m - 1, d, h, mi)
-  const end = new Date(start.getTime() + 50 * 60000)
+  const end = new Date(start.getTime() + (s.durationMin || 50) * 60000)
   const p = (x: number) => String(x).padStart(2, '0')
   const fmt = (dt: Date) => `${dt.getFullYear()}${p(dt.getMonth() + 1)}${p(dt.getDate())}T${p(dt.getHours())}${p(dt.getMinutes())}00`
   const params = new URLSearchParams({
@@ -87,10 +90,14 @@ function SessionCard({ s, onCancel, busy }: { s: MySession; onCancel: (s: MySess
   return (
     <article className="pl-card p-4 sm:p-5">
       <div className="flex flex-col gap-4 sm:flex-row">
-        {/* Portret */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={s.psyPhoto || '/images/psixoloqlar/aysu.jpg'} alt="" aria-hidden="true"
-          className="size-16 shrink-0 rounded-[14px] object-cover object-top" />
+        {/* Portret — şəkil yoxdursa baş hərflər */}
+        {s.psyPhoto ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={s.psyPhoto} alt="" aria-hidden="true"
+            className="size-16 shrink-0 rounded-[14px] object-cover object-top" />
+        ) : (
+          <InitialsAvatar name={s.psyName} size="lg" className="!h-16 !w-16 rounded-[14px]" />
+        )}
 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -113,7 +120,7 @@ function SessionCard({ s, onCancel, busy }: { s: MySession; onCancel: (s: MySess
             </span>
             <span className="flex items-center gap-1.5">
               <Clock className="size-4 text-[var(--accent)]" aria-hidden="true" />
-              {s.time} · ~50 dəq
+              {s.time} · ~{s.durationMin || 50} dəq
             </span>
             <span className="flex items-center gap-1.5">
               <User className="size-4 text-[var(--accent)]" aria-hidden="true" />

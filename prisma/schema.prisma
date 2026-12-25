@@ -68,7 +68,7 @@ model PsyProfile {
   userId    String  @unique
   user      User    @relation(fields: [userId], references: [id])
 
-  photo     String  @default("/images/psixoloqlar/aysu.jpg") // avatar
+  photo     String  @default("") // avatar (boşsa kartda baş hərflər göstərilir)
   title     String  @default("Psixoloq") // unvan (məs. "Kliniki psixoloq")
   // Hakkında / təhsil / sertifikalar (sərbəst mətn)
   about     String  @default("")
@@ -141,7 +141,10 @@ model Session {
   cancelReason String?
   cancelledBy String? // "client" | "psychologist"
 
-  @@unique([psychologistId, date, time, status]) // dolu saatı qoru — eyni vaxta 2 seans yox
+  // DOLU SAAT QORUMASI: aktiv (pending/accepted) seanslara partial unique index
+  // (seed.mjs-də raw SQL ilə yaradılır: idx_session_active_slot).
+  // Köhnə @@unique(..., status) SİLİNDİ — eyni saatda ikiqat ləğvdə 500 xətası verirdi.
+  @@index([psychologistId, date, time])
   @@index([psychologistId, date])
   @@index([clientId, date])
   @@index([psychologistId, status])
@@ -214,81 +217,5 @@ model SeedVersion {
   version Int
 }
 
-// ---------- KÖHNƏ cədvəllər (dietoloq kabineti hələ istifadə edir — migrasiya sonrası silinəcək) ----------
-model Specialist {
-  id        String   @id
-  email     String   @unique
-  password  String
-  name      String
-  role      String
-  title     String
-  photo     String
-  price     Int
-  meetLink  String?
-  isAdmin   Boolean  @default(false)
-  createdAt DateTime @default(now())
-  sessions  Session_Old[]
-  tokens    Token[]
-  blocked   BlockedSlot[]
-  logs      SessionLog[]
-  workTaskUpdates WorkTaskUpdate_Old[]
-}
-
-model Session_Old {
-  id           String   @id @default(cuid())
-  specialistId String
-  specialist   Specialist @relation(fields: [specialistId], references: [id])
-  clientName   String
-  clientEmail  String
-  clientPhone  String?
-  date         String
-  time         String
-  topic        String
-  note         String?
-  price        Int
-  status       String   @default("pending")
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-  decidedAt    DateTime?
-  doneAt       DateTime?
-  cancelReason String?
-}
-
-model BlockedSlot {
-  id           String   @id @default(cuid())
-  specialistId String
-  specialist   Specialist @relation(fields: [specialistId], references: [id])
-  date         String
-  time         String
-  reason       String?
-  createdAt    DateTime @default(now())
-}
-
-model SessionLog {
-  id           String   @id @default(cuid())
-  specialistId String
-  specialist   Specialist @relation(fields: [specialistId], references: [id])
-  sessionId    String?
-  action       String
-  detail       String
-  createdAt    DateTime @default(now())
-}
-
-model Token {
-  id           String   @id @default(cuid())
-  specialistId String
-  specialist   Specialist @relation(fields: [specialistId], references: [id])
-  token        String   @unique
-  createdAt   DateTime @default(now())
-  expiresAt    DateTime
-}
-
-model WorkTaskUpdate_Old {
-  id          String   @id @default(cuid())
-  taskId      String
-  specialistId String
-  specialist  Specialist @relation(fields: [specialistId], references: [id])
-  note        String?
-  done        Boolean  @default(false)
-  createdAt   DateTime @default(now())
-}
+// ---------- KÖHNƏ "MÜTƏXƏSSİS KABİNETİ" cədvəlləri SİLİNDİ (artıq istifadə olunmur) ----------
+// Specialist / Session_Old / BlockedSlot / SessionLog / Token / WorkTaskUpdate_Old

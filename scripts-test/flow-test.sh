@@ -4,12 +4,13 @@
 #       qəbul → müştəri bildirişi → gəlir → dolu saat qoruması → 24 saat qaydası →
 #       gizlilik yoxlamaları (başqa istifadəçinin seansı görünmür, user panele girməz)
 set -u
-BASE="http://localhost:3200"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+PROJ="$(cd "$SCRIPT_DIR/.." && pwd)"
+BASE="${BASE:-http://localhost:3000}"
 PASS=0; FAIL=0
 
 
 # OTP kodunu bazadan oxu (ən son istifadə olunmamış kod)
-PROJ=/home/z/my-project/prelife
 getotp() {
   DATABASE_URL="file:$PROJ/db/custom.db" node "$PROJ/scripts-test/getotp.js" "$1" 2>/dev/null
 }
@@ -215,6 +216,101 @@ ok "Doğrulama onayı verildi"
 OTHER_PSY=$(curl -s $BASE/api/psy/profile -H "Authorization: Bearer $OTHER_TOKEN")
 OPVER=$(echo "$OTHER_PSY" | python3 -c "import sys,json;print(json.load(sys.stdin).get('profile',{}).get('verified'))")
 [ "$OPVER" = "True" ] && ok "Yeni psixoloq öz profilinde verified görür" || bad "Profil verified deyil: $OPVER"
+
+# ---- 11. Admin vəzifə idarəsi (Öz İşim vəzifələri) ----
+say "11. Admin vəzifə idarəsi (/api/admin/tasks)"
+TASK=$(curl -s -X POST $BASE/api/admin/tasks -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $ATOKEN" \
+  -d '{"role":"psychologist","title":"Axın testi vəzifəsi","description":"Bu vəzifə test üçün yaradılıb və sonrada silinəcək","priority":"high"}')
+TASK_ID=$(echo "$TASK" | python3 -c "import sys,json;print(json.load(sys.stdin).get('task',{}).get('id',''))" 2>/dev/null)
+[ -n "$TASK_ID" ] && ok "Vəzifə yaradıldı: $TASK_ID" || bad "Vəzifə yaradılmadı: $TASK"
+
+# Psixoloq vəzifəni Öz İşim-də görür
+PSY_TASKS=$(curl -s $BASE/api/work -H "Authorization: Bearer $PSY_TOKEN" | python3 -c "
+import sys,json
+d=json.load(sys.stdin)
+print('yes' if any(t['id']=='$TASK_ID' for t in d.get('tasks',[])) else 'no')")
+[ "$PSY_TASKS" = "yes" ] && ok "Psixoloq yeni vəzifəni görür" || bad "Vəzifə psixoloqda görünmür"
+
+# Adi istifadəçi vəzifələri görə bilməz → 403
+W403=$(curl -s -o /dev/null -w "%{http_code}" $BASE/api/work -H "Authorization: Bearer $CLIENT_TOKEN")
+[ "$W403" = "403" ] && ok "Adi istifadəçi vəzifələri görə bilməz (403)" || bad "403 gözlənilirdi: $W403"
+
+# Psixoloq vəzifə yarada bilməz → 403
+PT403=$(curl -s -o /dev/null -w "%{http_code}" -X POST $BASE/api/admin/tasks -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $PSY_TOKEN" -d '{"role":"psychologist","title":"Qadağan","description":"Psixoloq yarada bilməz"}')
+[ "$PT403" = "403" ] && ok "Psixoloq vəzifə YARADA BİLMƏZ (403)" || bad "Psixoloq üçün 403 gözlənilirdi: $PT403"
+
+# Sil
+DELT=$(curl -s -o /dev/null -w "%{http_code}" -X DELETE "$BASE/api/admin/tasks/$TASK_ID" -H "Authorization: Bearer $ATOKEN")
+[ "$DELT" = "200" ] && ok "Vəzifə silindi" || bad "Silinmədi: HTTP $DELT"
+
+# ---- 12. Onaydan sonra kataloqda görünmə, rol geri alınanda yox olma ----
+say "12. Rol geri alınması → kataloqdan yox olur"
+# other@test.az verified=true alıb → kataloqda görünməli (COUNT+1)
+CAT_AFTER_APPROVE=$(curl -s "$BASE/api/psychologists" | python3 -c "import sys,json;print(len(json.load(sys.stdin)['psychologists']))")
+[ "$CAT_AFTER_APPROVE" = "$((COUNT+1))" ] && ok "Onaylanan yeni psixoloq kataloqda göründü ($((COUNT+1)))" || bad "Onaydan sonra gözlənilən $((COUNT+1)), gəldi: $CAT_AFTER_APPROVE"
+
+REVOKE=$(curl -s -X PATCH $BASE/api/admin/users -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $ATOKEN" -d "{\"id\":\"$OTHER_ID\",\"role\":\"user\"}")
+RROLE=$(echo "$REVOKE" | python3 -c "import sys,json;print(json.load(sys.stdin).get('user',{}).get('role',''))")
+[ "$RROLE" = "user" ] && ok "Rol geri alındı: other → user" || bad "Rol geri alınmadı: $REVOKE"
+
+CAT_AFTER_REVOKE=$(curl -s "$BASE/api/psychologists" | python3 -c "import sys,json;print(len(json.load(sys.stdin)['psychologists']))")
+[ "$CAT_AFTER_REVOKE" = "$COUNT" ] && ok "Rol geri alınan psixoloq kataloqdan YOX OLDU ($COUNT)" || bad "Gözlənilən $COUNT, gəldi: $CAT_AFTER_REVOKE"
+
+# ---- 13. İkiqat ləğv artıq 500 VERMİR ----
+say "13. Eyni saatda ikiqat ləğv (köhnə unique-index bug-ı)"
+SLOTS2=$(curl -s "$BASE/api/psychologists/$PSY_ID/slots?date=$FUTURE")
+FREE2=$(echo "$SLOTS2" | python3 -c "import sys,json;f=[s['time'] for s in json.load(sys.stdin)['slots'] if s['free']];print(f[0] if f else '')")
+if [ -n "$FREE2" ] && [ "$FREE2" != "$FREE_TIME" ]; then
+  B1=$(curl -s -X POST $BASE/api/bookings -H "Content-Type: application/json" \
+    -H "Authorization: Bearer $CLIENT_TOKEN" \
+    -d "{\"profileId\":\"$PSY_ID\",\"date\":\"$FUTURE\",\"time\":\"$FREE2\",\"topic\":\"Stress\",\"format\":\"online\"}")
+  S1=$(echo "$B1" | python3 -c "import sys,json;print(json.load(sys.stdin).get('session',{}).get('id',''))" 2>/dev/null)
+  curl -s -X PATCH "$BASE/api/psy/sessions/$S1/decide" -H "Content-Type: application/json" \
+    -H "Authorization: Bearer $PSY_TOKEN" -d '{"decision":"accept"}' > /dev/null
+  C1=$(curl -s -o /dev/null -w "%{http_code}" -X PATCH "$BASE/api/psy/sessions/$S1/decide" -H "Content-Type: application/json" \
+    -H "Authorization: Bearer $PSY_TOKEN" -d '{"decision":"cancel"}')
+  [ "$C1" = "200" ] && ok "1-ci seans ləğv edildi (200)" || bad "1-ci ləğv: HTTP $C1"
+  # Eyni slot yenidən bron → qəbul → ləğv (əvvəl 500 verirdi)
+  B2=$(curl -s -X POST $BASE/api/bookings -H "Content-Type: application/json" \
+    -H "Authorization: Bearer $CLIENT_TOKEN" \
+    -d "{\"profileId\":\"$PSY_ID\",\"date\":\"$FUTURE\",\"time\":\"$FREE2\",\"topic\":\"Yuxu\",\"format\":\"online\"}")
+  S2=$(echo "$B2" | python3 -c "import sys,json;print(json.load(sys.stdin).get('session',{}).get('id',''))" 2>/dev/null)
+  if [ -n "$S2" ]; then
+    curl -s -X PATCH "$BASE/api/psy/sessions/$S2/decide" -H "Content-Type: application/json" \
+      -H "Authorization: Bearer $PSY_TOKEN" -d '{"decision":"accept"}' > /dev/null
+    C2=$(curl -s -o /dev/null -w "%{http_code}" -X PATCH "$BASE/api/psy/sessions/$S2/decide" -H "Content-Type: application/json" \
+      -H "Authorization: Bearer $PSY_TOKEN" -d '{"decision":"cancel"}')
+    [ "$C2" = "200" ] && ok "Eyni saatda 2-ci ləğv artıq 500 DEYİL (200) ✓" || bad "2-ci ləğv: HTTP $C2 (bug davam edir!)"
+  else
+    bad "Ləğvdən sonra slot geri açılmadı: $B2"
+  fi
+else
+  echo "  (başqa boş slot yoxdur — keçildi)"
+fi
+
+# ---- 14. Profil redaktəsi: foto + sosial silmə + müddət ----
+say "14. Profil redaktəsi (foto / sosial / müddət)"
+PHOTO=$(curl -s -X PATCH $BASE/api/psy/profile -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $PSY_TOKEN" \
+  -d '{"photo":"/images/psixoloqlar/leyla.jpg"}' | python3 -c "import sys,json;print(json.load(sys.stdin).get('profile',{}).get('photo',''))" 2>/dev/null)
+[ "$PHOTO" = "/images/psixoloqlar/leyla.jpg" ] && ok "Foto alt-qovluq yolu ilə yeniləndi" || bad "Foto yenilənmədi: $PHOTO"
+
+SOCIAL=$(curl -s -X PATCH $BASE/api/psy/profile -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $PSY_TOKEN" -d '{"instagram":""}' | python3 -c "import sys,json;print(json.load(sys.stdin).get('profile',{}).get('instagram'))")
+[ "$SOCIAL" = "None" ] && ok "Instagram silindi (null) — sosial linklər təmizlənə bilir" || bad "Instagram silinmədi: $SOCIAL"
+
+DUR=$(curl -s $BASE/api/my/sessions -H "Authorization: Bearer $CLIENT_TOKEN" | python3 -c "
+import sys,json
+d=json.load(sys.stdin)['sessions']
+print('yes' if all('durationMin' in s for s in d) else 'no')")
+[ "$DUR" = "yes" ] && ok "Seanslarda müddət (durationMin) göndərilir — Google Takvim düzgün bitiş vaxtı qoyur" || bad "durationMin yoxdur"
+
+# Test üçün dəyişənləri geri qaytar
+ curl -s -X PATCH $BASE/api/psy/profile -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $PSY_TOKEN" -d '{"photo":"/images/psixoloqlar/aysu.jpg","instagram":"https://instagram.com/aysu.psixologiya"}' > /dev/null
 
 # ---- Nəticə ----
 echo ""

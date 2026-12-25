@@ -18,7 +18,9 @@ export async function GET(req: NextRequest) {
   const therapy = sp.get('therapy') ?? ''
 
   const profiles = await db.psyProfile.findMany({
-    where: { verified: true },
+    // ROL YOXLAMASI: psixoloq rolu geri alınılan istifadəçinin profili
+    // verified=true olsa belə kataloqda GÖRÜNMƏR.
+    where: { verified: true, user: { role: 'psychologist' } },
     include: { user: { select: { id: true, name: true } } },
     orderBy: { price: 'asc' },
   })

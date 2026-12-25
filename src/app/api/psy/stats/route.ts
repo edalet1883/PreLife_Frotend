@@ -32,12 +32,12 @@ export async function GET(req: NextRequest) {
   const doneSessions = sessions.filter((s) => s.status === 'done')
   const sumDone = (arr: { price: number }[]) => arr.reduce((a, s) => a + s.price, 0)
 
-  // Gün: bu gün bitmiş; Həftə: son 7 gün; Ay: son 30 gün (bitmə tarixinə görə)
-  const dayAgo = new Date(now.getTime() - 1 * 86400000)
+  // Gün: BU GÜN təqvim günü bitmiş (00:00-dan etibarən); Həftə: son 7 gün; Ay: son 30 gün
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate())
   const weekAgo = new Date(now.getTime() - 7 * 86400000)
   const monthAgo = new Date(now.getTime() - 30 * 86400000)
   const income = {
-    day: sumDone(doneSessions.filter((s) => (s.doneAt ?? s.createdAt) >= dayAgo)),
+    day: sumDone(doneSessions.filter((s) => (s.doneAt ?? s.createdAt) >= todayStart)),
     week: sumDone(doneSessions.filter((s) => (s.doneAt ?? s.createdAt) >= weekAgo)),
     month: sumDone(doneSessions.filter((s) => (s.doneAt ?? s.createdAt) >= monthAgo)),
     total: sumDone(doneSessions),

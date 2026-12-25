@@ -15,6 +15,7 @@ import {
   Search, Trash2, TrendingUp, Upload, UserRound, Users, Wallet,
 } from 'lucide-react'
 import { ViewHeader, TipNote } from '@/components/prelife/view-shell'
+import { InitialsAvatar } from '@/components/prelife/initials-avatar'
 import { dateKey, usePreLife, type AuthUser } from '@/lib/store'
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
@@ -185,6 +186,7 @@ function ProfileTab({ token, onVerified }: { token: string; onVerified: (v: bool
   const [saving, setSaving] = useState(false)
 
   // Form sahələri
+  const [photo, setPhoto] = useState('')
   const [title, setTitle] = useState('')
   const [about, setAbout] = useState('')
   const [education, setEducation] = useState('')
@@ -202,6 +204,8 @@ function ProfileTab({ token, onVerified }: { token: string; onVerified: (v: bool
   const [instagram, setInstagram] = useState('')
   const [whatsapp, setWhatsapp] = useState('')
   const [linkedin, setLinkedin] = useState('')
+  const [youtube, setYoutube] = useState('')
+  const [web, setWeb] = useState('')
   const [phone, setPhone] = useState('')
   const [verified, setVerified] = useState(false)
 
@@ -212,8 +216,10 @@ function ProfileTab({ token, onVerified }: { token: string; onVerified: (v: bool
       const j = await r.json()
       if (!r.ok) throw new Error(j.error)
       const p = j.profile as PsyProfileData
+      const me = j.me as { phone?: string | null } | undefined
       setVerified(p.verified)
       onVerified(p.verified)
+      setPhoto(p.photo || '')
       setTitle(p.title || '')
       setAbout(p.about || '')
       setEducation(p.education || '')
@@ -231,6 +237,10 @@ function ProfileTab({ token, onVerified }: { token: string; onVerified: (v: bool
       setInstagram(p.instagram || '')
       setWhatsapp(p.whatsapp || '')
       setLinkedin(p.linkedin || '')
+      setYoutube(p.youtube || '')
+      setWeb(p.web || '')
+      // telefon User cədvəlindədir — me-dən oxunur
+      setPhone(me?.phone || '')
     } catch {
       // profil yoxdursa boş form göstərilir
     } finally {
@@ -247,11 +257,13 @@ function ProfileTab({ token, onVerified }: { token: string; onVerified: (v: bool
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({
+          photo,
           title, about, education, certificates, tags, methods, ageGroups,
           therapyFormat, sessionFormat, address, languages,
           price, firstPrice, durationMin,
-          instagram: instagram || undefined, whatsapp: whatsapp || undefined, linkedin: linkedin || undefined,
-          phone: phone || undefined,
+          // sosial sahələr həmişə göndərilir ki, boşaldılanda silinə bilsin
+          instagram, whatsapp, linkedin, youtube, web,
+          phone: phone || '',
         }),
       })
       const j = await r.json()
@@ -270,6 +282,18 @@ function ProfileTab({ token, onVerified }: { token: string; onVerified: (v: bool
 
   if (loading) return <div className="pl-card p-6 text-center text-[14px] text-[var(--muted)]">Yüklənir...</div>
 
+  // Hazır portfolio şəkilləri (bütün psixoloqlar üçün icazəli)
+  const PHOTOS = [
+    '/images/psixoloqlar/aysu.jpg',
+    '/images/psixoloqlar/resad.jpg',
+    '/images/psixoloqlar/leyla.jpg',
+    '/images/psixoloqlar/tural.jpg',
+    '/images/psixoloqlar/nermin.jpg',
+    '/images/psixoloqlar/elshad.jpg',
+    '/images/psixoloqlar/gunel.jpg',
+    '/images/psixoloqlar/kamran.jpg',
+  ]
+
   return (
     <div className="space-y-4">
       {!verified && (
@@ -286,7 +310,29 @@ function ProfileTab({ token, onVerified }: { token: string; onVerified: (v: bool
       )}
 
       <div className="pl-card p-5">
-        <p className={labelCls}>Unvan</p>
+        {/* Foto seçimi */}
+        <p className={labelCls}>Foto</p>
+        <div className="mt-2 flex items-center gap-2 overflow-x-auto pb-1">
+          {/* Şəkilsiz — baş hərflər avatarı */}
+          <button type="button" onClick={() => setPhoto('')} aria-label="Şəklsiz (baş hərflər)"
+            className={cn('flex size-14 shrink-0 items-center justify-center rounded-full border-2 transition-colors',
+              photo === '' ? 'border-[var(--accent)] bg-[var(--accent)]/10' : 'border-[var(--line)] opacity-70 hover:opacity-100')}>
+            <InitialsAvatar name="Şəkilsiz" size="sm" className="!h-9 !w-9 !text-[12px]" />
+          </button>
+          {PHOTOS.map((ph) => (
+            <button key={ph} type="button" onClick={() => setPhoto(ph)} aria-label={`Şəkil: ${ph.split('/').pop()}`}
+              className={cn('size-14 shrink-0 overflow-hidden rounded-full border-2 transition-colors',
+                photo === ph ? 'border-[var(--accent)]' : 'border-[var(--line)] opacity-70 hover:opacity-100')}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={ph} alt="" className="h-full w-full object-cover object-top" />
+            </button>
+          ))}
+        </div>
+        <p className="mt-1.5 text-[12px] leading-relaxed text-[var(--muted)]">
+          Hazır portretlərdən birini seç və ya "şəkilsiz" burax — kartda adının baş hərfləri göstərilir.
+        </p>
+
+        <p className={cn(labelCls, 'mt-4')}>Unvan</p>
         <input value={title} onChange={(e) => setTitle(e.target.value)} className={cn(inputCls, 'mt-1.5')} placeholder="Məs. Kliniki psixoloq" />
 
         <p className={cn(labelCls, 'mt-4')}>Hakkında</p>
@@ -373,6 +419,14 @@ function ProfileTab({ token, onVerified }: { token: string; onVerified: (v: bool
           <div>
             <p className={labelCls}>LinkedIn</p>
             <input value={linkedin} onChange={(e) => setLinkedin(e.target.value)} className={cn(inputCls, 'mt-1.5')} placeholder="https://linkedin.com/in/..." />
+          </div>
+          <div>
+            <p className={labelCls}>YouTube</p>
+            <input value={youtube} onChange={(e) => setYoutube(e.target.value)} className={cn(inputCls, 'mt-1.5')} placeholder="https://youtube.com/@..." />
+          </div>
+          <div>
+            <p className={labelCls}>Vebsayt</p>
+            <input value={web} onChange={(e) => setWeb(e.target.value)} className={cn(inputCls, 'mt-1.5')} placeholder="https://..." />
           </div>
           <div>
             <p className={labelCls}>Telefon (profildə görünür)</p>

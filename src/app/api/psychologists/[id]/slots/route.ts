@@ -14,8 +14,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     return NextResponse.json({ error: 'Tarix (YYYY-MM-DD) tələb olunur' }, { status: 400 })
   }
 
-  const profile = await db.psyProfile.findUnique({ where: { id }, select: { verified: true, userId: true } })
-  if (!profile || !profile.verified) {
+  const profile = await db.psyProfile.findUnique({
+    where: { id },
+    select: { verified: true, userId: true, user: { select: { role: true } } },
+  })
+  // ROL YOXLAMASI: rol geri alınılan psixoloqun saatları da gizli qalır
+  if (!profile || !profile.verified || profile.user.role !== 'psychologist') {
     return NextResponse.json({ error: 'Psixoloq tapılmadı' }, { status: 404 })
   }
 

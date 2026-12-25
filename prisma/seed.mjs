@@ -79,6 +79,39 @@ function nextDays(n) {
 async function main() {
   console.log('seed başlayır...')
 
+  // ---- DOLU SAAT QORUMASI: aktiv seanslara partial unique index ----
+  // Eyni (psixoloq, gün, saat)-da YALNIZ BİR aktiv (pending/accepted) seans ola bilər.
+  // Ləğv edilmiş (cancelled) və bitmiş (done) seanslar bu qorumanı pozmadığı üçün
+  // eyni saatda ikinci ləğv artıq 500 xətası VERMİR (köhnə @@unique(..., status) bug-ı).
+  try {
+    await db.$executeRawUnsafe(
+      'CREATE UNIQUE INDEX IF NOT EXISTS idx_session_active_slot ON "Session" ("psychologistId", date, time) WHERE status IN (\'pending\', \'accepted\')'
+    )
+    console.log('  ✓ idx_session_active_slot (partial unique) hazır')
+  } catch (e) {
+    console.log('  ! partial unique index yaradılmadı (mövcud dublikatlar?):', e.message)
+  }
+
+  // ---- TƏQVİM TOP-UP: gələcək 7 gün üçün boş slotlar ----
+  // Hər build/deploy-da icra olunur; yalnız psixoloqun həmin gündə HEÇ BİR
+  // slotu yoxdursa 10:00–19:00 boş slotlar yaradır (mövcud slotlara,
+  // "dolu" işarələrinə və bronslara TOXMUR) — kataloq heç vaxt boş qalmır.
+  const psyUsers = await db.user.findMany({ where: { role: 'psychologist' }, select: { id: true } })
+  const next7 = nextDays(7)
+  let topped = 0
+  for (const u of psyUsers) {
+    for (const date of next7) {
+      const has = await db.calendarSlot.findFirst({ where: { userId: u.id, date }, select: { id: true } })
+      if (!has) {
+        for (let h = 10; h <= 19; h++) {
+          await db.calendarSlot.create({ data: { userId: u.id, date, time: `${String(h).padStart(2, '0')}:00`, busy: false } })
+        }
+        topped++
+      }
+    }
+  }
+  if (topped) console.log(`  📅 ${topped} psixoloq-gün üçün boş saatlar əlavə olundu`)
+
   // DB-də artıq İSTİFADƏÇİ varsa seed tamamlanmış sayılır — build-də təkrar
   // yazılmır. Bu, hər deploy-da psixoloqların təqvim/bron/seans məlumatlarını
   // qoruyur (seed yalnız ilk açılışda boş bazaya yazılır).
@@ -88,9 +121,6 @@ async function main() {
     await db.$disconnect()
     return
   }
-
-  // Köhnə Specialist demo hesablarını təmizlə (artıq istifadə olunmur)
-  await db.specialist.deleteMany({})
 
   // Baş admin
   const admin = await db.user.upsert({

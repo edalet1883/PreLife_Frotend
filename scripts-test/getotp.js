@@ -1,6 +1,7 @@
 // Test köməkçisi — bazadan ən son istifadə olunmamış OTP kodunu oxuyur.
 // İstifadə: node scripts-test/getotp.js <email>
-const { PrismaClient } = require('/home/z/my-project/prelife/node_modules/@prisma/client')
+// (Modul yolu skriptin yerindən həll olunur — repo-nun node_modules qovluğundan)
+const { PrismaClient } = require('@prisma/client')
 const db = new PrismaClient()
 
 async function main() {

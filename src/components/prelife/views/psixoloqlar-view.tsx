@@ -12,6 +12,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { BadgeCheck, CalendarCheck, Clock, Filter, Globe, MapPin, Search, Video, X } from 'lucide-react'
 import { ViewHeader, SectionHead, TipNote } from '@/components/prelife/view-shell'
+import { InitialsAvatar } from '@/components/prelife/initials-avatar'
 import { usePreLife } from '@/lib/store'
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
@@ -149,8 +150,12 @@ function BookingModal({ p, onClose, onBooked }: { p: PsyCard; onClose: () => voi
       <div className="pl-modal-pop relative z-10 max-h-[88dvh] w-full max-w-[560px] overflow-y-auto overscroll-contain rounded-[20px] border border-[var(--line)] bg-[var(--bg)] shadow-2xl">
         {/* Başlıq */}
         <div className="sticky top-0 z-10 flex items-center gap-3 border-b border-[var(--line)] bg-[var(--bg)]/95 px-5 py-4 backdrop-blur-sm">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={p.photo} alt="" aria-hidden="true" className="size-11 shrink-0 rounded-full object-cover object-top" />
+          {p.photo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={p.photo} alt="" aria-hidden="true" className="size-11 shrink-0 rounded-full object-cover object-top" />
+          ) : (
+            <InitialsAvatar name={p.name} size="sm" className="!h-11 !w-11" />
+          )}
           <div className="min-w-0 flex-1">
             <h3 className="truncate text-[15.5px] font-semibold text-[var(--ink)]">{p.name}</h3>
             <p className="truncate text-[13px] text-[var(--muted)]">
@@ -276,9 +281,16 @@ function PsyCardView({ p, onBook }: { p: PsyCard; onBook: (p: PsyCard) => void }
   return (
     <article className="pl-card flex flex-col p-0">
       <div className="relative aspect-[4/3] overflow-hidden rounded-t-[var(--r-lg)] bg-[var(--deep)]">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={p.photo} alt={`${p.name} — ${p.title}`} loading="lazy" decoding="async"
-          className="h-full w-full object-cover object-top" />
+        {p.photo ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={p.photo} alt={`${p.name} — ${p.title}`} loading="lazy" decoding="async"
+            className="h-full w-full object-cover object-top" />
+        ) : (
+          /* Şəkil seçilməyibsə — baş hərflər avatarı */
+          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[var(--tint)] to-[var(--raised)]">
+            <InitialsAvatar name={p.name} size="lg" className="!h-20 !w-20 !text-[26px]" />
+          </div>
+        )}
         <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/45 to-transparent" aria-hidden="true" />
         <div className="absolute bottom-2.5 left-3 flex items-center gap-2">
           <span className="rounded-full bg-black/55 px-2.5 py-1 text-[13px] font-bold text-white backdrop-blur-sm">
@@ -361,6 +373,7 @@ export default function PsixoloqlarView() {
 
   // Filtrlər
   const [q, setQ] = useState('')
+  const [qDebounced, setQDebounced] = useState('')
   const [tag, setTag] = useState<string | null>(null)
   const [format, setFormat] = useState<'' | 'online' | 'inperson'>('')
   const [therapy, setTherapy] = useState<'' | 'individual' | 'couple'>('')
@@ -375,7 +388,7 @@ export default function PsixoloqlarView() {
     setLoading(true)
     setFailed(false)
     const params = new URLSearchParams()
-    if (q) params.set('q', q)
+    if (qDebounced) params.set('q', qDebounced)
     if (tag) params.set('tag', tag)
     if (format) params.set('format', format)
     if (therapy) params.set('therapy', therapy)
@@ -389,17 +402,15 @@ export default function PsixoloqlarView() {
       .then((j) => setList(j.psychologists ?? []))
       .catch(() => setFailed(true))
       .finally(() => setLoading(false))
-  }, [q, tag, format, therapy, age, lang, maxPrice])
+  }, [qDebounced, tag, format, therapy, age, lang, maxPrice])
 
   useEffect(() => { load() }, [load, reloadKey])
 
-  // Debounce axtarış
-  const [qDebounced, setQDebounced] = useState('')
+  // Debounce axtarış — hər hərf üçün yox, 250ms sonra sorğu gedir
   useEffect(() => {
-    const t = setTimeout(() => setQ(q), 250)
+    const t = setTimeout(() => setQDebounced(q), 250)
     return () => clearTimeout(t)
   }, [q])
-  useEffect(() => { setQDebounced(qDebounced) }, [qDebounced])
 
   const allTags = useMemo(() => {
     const set = new Set<string>()
