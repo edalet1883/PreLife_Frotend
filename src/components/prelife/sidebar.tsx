@@ -13,6 +13,7 @@ import {
   UserRound, BriefcaseBusiness, Bell, LogOut,
 } from 'lucide-react'
 import { WEEK_PLAN, todayDayIndex } from '@/lib/data'
+import { isStaffRole, roleLabel } from '@/lib/roles'
 
 interface NavGroup {
   id: string
@@ -28,7 +29,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     id: 'oz-isim',
     label: 'Öz İşim',
-    hint: 'Psixoloq paneli',
+    hint: 'Yetkili paneli',
     icon: <BriefcaseBusiness className="h-4 w-4" aria-hidden="true" />,
     items: [{ id: 'oz-isim', label: 'Panelim' }],
     staffOnly: true,
@@ -108,7 +109,7 @@ export function isStaffView(v: ViewId): boolean {
 }
 
 // ---------- "Öz İşim" alt-bölmələri — rolə görə (panelin tab-ları ilə eyni) ----------
-// Psixoloq qrupu açılanda altında bunlar görünür; klik panelin həmin tabına keçir.
+// Qrup açılanda altında bunlar görünür; klik panelin həmin tabına keçir.
 const OZ_PSY_ITEMS: { tab: string; label: string }[] = [
   { tab: 'sessions', label: 'Seanslar' },
   { tab: 'calendar', label: 'Təqvim' },
@@ -119,6 +120,12 @@ const OZ_PSY_ITEMS: { tab: string; label: string }[] = [
   { tab: 'notifications', label: 'Bildirişlər' },
   { tab: 'tasks', label: 'Vəzifələrim' },
 ]
+// Digər yetkililər (dietoloq / idman / kitablar) — ümumi hissələr;
+// rolun öz bölmələri sonradakı spec-lərlə əlavə olunacaq.
+const OZ_STAFF_ITEMS: { tab: string; label: string }[] = [
+  { tab: 'notifications', label: 'Bildirişlər' },
+  { tab: 'tasks', label: 'Vəzifələrim' },
+]
 // Baş admin qrupu açılanda öz panel bölmələrini görür
 const OZ_ADMIN_ITEMS: { tab: string; label: string }[] = [
   { tab: 'users', label: 'İstifadəçilər' },
@@ -126,6 +133,13 @@ const OZ_ADMIN_ITEMS: { tab: string; label: string }[] = [
   { tab: 'tasks', label: 'Vəzifə idarəsi' },
   { tab: 'overview', label: 'Statistika' },
 ]
+
+/** Rolun "Öz İşim" alt-bölmə siyahısı. */
+function ozItemsOfRole(role?: string | null) {
+  if (role === 'admin') return OZ_ADMIN_ITEMS
+  if (role === 'psychologist') return OZ_PSY_ITEMS
+  return OZ_STAFF_ITEMS
+}
 
 /** Bugünkü məşq və su widget-ları (bildirişlər) — kompakt */
 function Notifications() {
@@ -191,7 +205,7 @@ function UserBlock({ onNavigate }: { onNavigate?: () => void }) {
 
   if (!authUser) return null
 
-  const ROLE_LABEL = authUser.role === 'admin' ? 'Baş admin' : authUser.role === 'psychologist' ? 'Psixoloq' : 'İstifadəçi'
+  const ROLE_LABEL = roleLabel(authUser.role)
 
   return (
     <div className="flex items-center gap-3 px-5">
@@ -208,7 +222,7 @@ function UserBlock({ onNavigate }: { onNavigate?: () => void }) {
         </span>
       </div>
       <div className="flex shrink-0 items-center gap-1">
-        {(authUser.role === 'psychologist' || authUser.role === 'admin') && (
+        {isStaffRole(authUser.role) && (
           <button
             onClick={() => { setView('oz-isim'); onNavigate?.() }}
             aria-label={`Öz İşim${unread ? ` — ${unread} oxunmamış bildiriş` : ''}`}
@@ -243,7 +257,8 @@ function UserBlock({ onNavigate }: { onNavigate?: () => void }) {
 /**
  * Sidemenu məzmunu.
  * - Notion üslubunda akkordeon: eyni anda yalnız bir bölmə açıq olur.
- * - "Öz İşim" yalnız giriş etmiş psixoloq/admin roluna görünür.
+ * - "Öz İşim" yalnız giriş etmiş yetkililər görür (psixoloq, dietoloq,
+ *   idman mütəxəssisi, kitablar kuratoru və baş admin).
  */
 function NavContent({ onNavigate, variant = 'desktop' }: { onNavigate?: () => void; variant?: 'desktop' | 'mobile' }) {
   const { view, setView, setSidebarOpen, dark, setDark } = usePreLife()
@@ -254,8 +269,9 @@ function NavContent({ onNavigate, variant = 'desktop' }: { onNavigate?: () => vo
   const [manualClosed, setManualClosed] = useState(false)
   const listRef = useRef<HTMLUListElement>(null)
   const openGroup = manualClosed ? null : activeGroup
-  // "Öz İşim" yalnız psixoloq/admin rolundadır
-  const isStaff = authUser?.role === 'psychologist' || authUser?.role === 'admin'
+  // "Öz İşim" yalnız yetkili rollarındadır (psixoloq / dietoloq / trainer /
+  // librarian / admin) — rol reyestri src/lib/roles.ts-dədir
+  const isStaff = isStaffRole(authUser?.role)
   const groups = NAV_GROUPS.filter((g) => !g.staffOnly || (g.staffOnly && isStaff))
 
   useEffect(() => {
@@ -349,7 +365,7 @@ function NavContent({ onNavigate, variant = 'desktop' }: { onNavigate?: () => vo
                       <span className="block text-[15px] font-semibold leading-tight">{g.label}</span>
                       <span className="block truncate text-[12px] text-[var(--muted)]">
                         {g.id === 'oz-isim'
-                          ? (authUser?.role === 'admin' ? 'Baş admin paneli' : 'Psixoloq paneli')
+                          ? `${roleLabel(authUser?.role)} paneli`
                           : g.hint}
                       </span>
                     </span>
@@ -362,7 +378,7 @@ function NavContent({ onNavigate, variant = 'desktop' }: { onNavigate?: () => vo
                     <ul className="mb-1 ml-[22px] mt-0.5 space-y-0.5 border-l border-[var(--line)] pl-3">
                       {/* "Öz İşim" qrupu — alt-bölmələr rolə görə (panel tabları) */}
                       {g.id === 'oz-isim'
-                        ? (authUser?.role === 'admin' ? OZ_ADMIN_ITEMS : OZ_PSY_ITEMS).map((it) => {
+                        ? ozItemsOfRole(authUser?.role).map((it) => {
                             const ozActive = view === 'oz-isim' && ozTab === it.tab
                             return (
                               <li key={it.tab}>
@@ -488,7 +504,7 @@ export function MobileTopBar() {
         <Logo size="sm" />
       </button>
       <div className="flex items-center gap-2">
-        {authUser && (authUser.role === 'psychologist' || authUser.role === 'admin') && (
+        {authUser && isStaffRole(authUser.role) && (
           <button
             onClick={() => setViewFn('oz-isim')}
             aria-label={`Öz İşim${unread ? ` — ${unread} oxunmamış` : ''}`}

@@ -128,6 +128,24 @@ async function main() {
   })
   if (demoProfile) console.log('  🧪 Demo Psixoloq — demo.psixoloq@prelife.az / Psixolog123! (verified)')
 
+  // ---- HƏR BÖLMƏNİN DEMO YETKİLİ HESABLARI (idempotent — HƏR run-da təmin olunur) ----
+  // Hər sayt bölməsinin yetkilisi üçün ayrıca demo hesab. Bu rolları da yalnız
+  // baş admin verir/geri alır; panelə girəndə "Vəzifələrim" + "Bildirişlər" görür.
+  // (Psixoloq demo hesabı yuxarıdakı demo.psixoloq-dur — tam panel ilə.)
+  const DEMO_STAFF = [
+    { name: 'Demo Dietoloq', email: 'demo.dietoloq@prelife.az', password: 'Dietolog123!', role: 'dietoloq', icon: '🥗' },
+    { name: 'Demo İdman Mütəxəssisi', email: 'demo.idman@prelife.az', password: 'Idman123!', role: 'trainer', icon: '🏋️' },
+    { name: 'Demo Kitab Kuratoru', email: 'demo.kitab@prelife.az', password: 'Kitab123!', role: 'librarian', icon: '📚' },
+  ]
+  for (const s of DEMO_STAFF) {
+    await db.user.upsert({
+      where: { email: s.email },
+      create: { name: s.name, email: s.email, passwordHash: hash(s.password), role: s.role, emailVerified: true },
+      update: { passwordHash: hash(s.password), role: s.role, emailVerified: true },
+    })
+    console.log(`  ${s.icon} ${s.name} — ${s.email} / ${s.password}`)
+  }
+
   // ---- TƏQVİM TOP-UP: gələcək 7 gün üçün boş slotlar ----
   // Hər build/deploy-da icra olunur; yalnız psixoloqun həmin gündə HEÇ BİR
   // slotu yoxdursa 10:00–19:00 boş slotlar yaradır (mövcud slotlara,
@@ -148,12 +166,13 @@ async function main() {
   }
   if (topped) console.log(`  📅 ${topped} psixoloq-gün üçün boş saatlar əlavə olundu`)
 
-  // DB-də artıq İSTİFADƏÇİ varsa seed tamamlanmış sayılır — build-də təkrar
+  // İLKİN SEED artıq YAZILIBSA tamamlanmış sayılır — build/deploy-da təkrar
   // yazılmır. Bu, hər deploy-da psixoloqların təqvim/bron/seans məlumatlarını
-  // qoruyur (seed yalnız ilk açılışda boş bazaya yazılır).
-  const userCount = await db.user.count()
-  if (userCount > 0) {
-    console.log(`  bazada ${userCount} istifadəçi var — seed ötür (məlumatlar qorunur)`)
+  // qoruyur (ilkin seed YALNIZ marker olmayan boş/ilk bazaya yazılır).
+  // Qeyd: demo hesablar və təqvim top-up yuxarıda hər run-da icra olunur.
+  const seeded = await db.seedVersion.findUnique({ where: { id: 'main-seed' } })
+  if (seeded) {
+    console.log('  ilkin seed artıq yazılıb — istifadəçi məlumatları qorunur')
     await db.$disconnect()
     return
   }
@@ -226,6 +245,13 @@ async function main() {
     update: { passwordHash: hash('Demo123!'), emailVerified: true },
   })
   console.log('  👤 Demo Müştəri — demo@prelife.az / Demo123!')
+
+  // İlkin seed bitdi — marker yaz (növbəti build-lərdə məlumatlar qorunur)
+  await db.seedVersion.upsert({
+    where: { id: 'main-seed' },
+    create: { id: 'main-seed', version: 1 },
+    update: { version: 1 },
+  })
 
   await db.$disconnect()
   console.log('seed bitdi')

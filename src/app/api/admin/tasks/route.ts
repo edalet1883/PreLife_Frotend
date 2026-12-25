@@ -1,12 +1,12 @@
 // POST /api/admin/tasks — baş admin yeni "Öz İşim" vəzifəsi yaradır.
 //   Gövdə: { role, title, description, priority? }
-//   • role: "psychologist" | "dietoloq" | "all" — hansı yetkili üçün
+//   • role: "psychologist" | "dietoloq" | "trainer" | "librarian" | "all" — hansı yetkili üçün
 //   • Yalnız baş admin yarada bilər (requireAdmin).
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { requireAdmin } from '@/lib/auth'
 
-const ROLES = ['psychologist', 'dietoloq', 'all']
+const ROLES = ['psychologist', 'dietoloq', 'trainer', 'librarian', 'all']
 const PRIORITIES = ['low', 'normal', 'high']
 
 export async function POST(req: NextRequest) {
@@ -20,7 +20,7 @@ export async function POST(req: NextRequest) {
   const priority = String(body?.priority ?? 'normal')
 
   if (!ROLES.includes(role)) {
-    return NextResponse.json({ error: 'Rol yanlışdır (psychologist / dietoloq / all)' }, { status: 400 })
+    return NextResponse.json({ error: 'Rol yanlışdır (psychologist / dietoloq / trainer / librarian / all)' }, { status: 400 })
   }
   if (title.length < 3) {
     return NextResponse.json({ error: 'Vəzifənin adı ən azı 3 simvol olmalıdır' }, { status: 400 })

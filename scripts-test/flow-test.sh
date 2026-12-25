@@ -312,6 +312,79 @@ print('yes' if all('durationMin' in s for s in d) else 'no')")
  curl -s -X PATCH $BASE/api/psy/profile -H "Content-Type: application/json" \
   -H "Authorization: Bearer $PSY_TOKEN" -d '{"photo":"/images/psixoloqlar/aysu.jpg","instagram":"https://instagram.com/aysu.psixologiya"}' > /dev/null
 
+# ---- 15. Hər bölmənin demo yetkili hesabları ----
+say "15. Demo yetkili hesabları (dietoloq / idman / kitablar)"
+
+# Login köməkçisi: e-poçt + parol → token (OTP demo rejimi: devCode qaytarır)
+login_demo() {
+  local EMAIL="$1" PASS="$2"
+  local CODE TOKEN
+  CODE=$(curl -s -X POST $BASE/api/auth/login -H "Content-Type: application/json" \
+    -d "{\"email\":\"$EMAIL\",\"password\":\"$PASS\"}" | python3 -c "import sys,json;print(json.load(sys.stdin).get('devCode',''))" 2>/dev/null)
+  [ -z "$CODE" ] && CODE=$(getotp "$EMAIL")
+  TOKEN=$(curl -s -X POST $BASE/api/auth/verify -H "Content-Type: application/json" \
+    -d "{\"email\":\"$EMAIL\",\"code\":\"$CODE\"}" | python3 -c "import sys,json;print(json.load(sys.stdin).get('token',''))" 2>/dev/null)
+  echo "$TOKEN"
+}
+
+# Dietoloq: öz vəzifələri + "all", psixoloq vəzifələri YOX; psixoloq API-na 403
+DIET_TOKEN=$(login_demo demo.dietoloq@prelife.az 'Dietolog123!')
+[ -n "$DIET_TOKEN" ] && ok "Demo Dietoloq girişi (demo.dietoloq@prelife.az)" || bad "Dietoloq girişi alınmadı"
+DIET_TASKS=$(curl -s $BASE/api/work -H "Authorization: Bearer $DIET_TOKEN" | python3 -c "
+import sys,json
+ts=json.load(sys.stdin)['tasks']
+roles=set(t['role'] for t in ts)
+print('ok' if roles=={'dietoloq','all'} else 'wrong:'+str(roles))")
+[ "$DIET_TASKS" = "ok" ] && ok "Dietoloq YALNIZ dietoloq+all vəzifələri görür" || bad "Dietoloq vəzifə filtri: $DIET_TASKS"
+DIET_PSY=$(curl -s -o /dev/null -w "%{http_code}" $BASE/api/psy/sessions -H "Authorization: Bearer $DIET_TOKEN")
+[ "$DIET_PSY" = "403" ] && ok "Dietoloq psixoloq API-na GİRMƏZ (403) — gizlilik" || bad "Dietoloq psixoloq API: HTTP $DIET_PSY"
+
+# İdman mütəxəssisi
+TRAINER_TOKEN=$(login_demo demo.idman@prelife.az 'Idman123!')
+TRAINER_TASKS=$(curl -s $BASE/api/work -H "Authorization: Bearer $TRAINER_TOKEN" | python3 -c "
+import sys,json
+ts=json.load(sys.stdin)['tasks']
+roles=set(t['role'] for t in ts)
+print('ok' if roles=={'trainer','all'} else 'wrong:'+str(roles))")
+[ "$TRAINER_TASKS" = "ok" ] && ok "İdman mütəxəssisi YALNIZ trainer+all vəzifələri görür" || bad "Trainer filtri: $TRAINER_TASKS"
+
+# Kitablar kuratoru
+LIB_TOKEN=$(login_demo demo.kitab@prelife.az 'Kitab123!')
+LIB_TASKS=$(curl -s $BASE/api/work -H "Authorization: Bearer $LIB_TOKEN" | python3 -c "
+import sys,json
+ts=json.load(sys.stdin)['tasks']
+roles=set(t['role'] for t in ts)
+print('ok' if roles=={'librarian','all'} else 'wrong:'+str(roles))")
+[ "$LIB_TASKS" = "ok" ] && ok "Kitablar kuratoru YALNIZ librarian+all vəzifələri görür" || bad "Librarian filtri: $LIB_TASKS"
+
+# Admin yeni rolları verib geri ala bilir
+say "16. Admin yeni rolları verir / geri alır"
+# Qeyd: OTHER_TOKEN (other@test.az) artıq mövcuddur — yenidən OTP istəməyə
+# ehtiyac yoxdur (60 saniyəlik limit var); rol CANLI yoxlanır: token eyni, rol dəyişir
+NEWROLE=$(curl -s -X PATCH $BASE/api/admin/users -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $ATOKEN" -d "{\"id\":\"$OTHER_ID\",\"role\":\"trainer\"}" \
+  | python3 -c "import sys,json;print(json.load(sys.stdin).get('user',{}).get('role',''))" 2>/dev/null)
+[ "$NEWROLE" = "trainer" ] && ok "Admin 'trainer' rolunu verdi" || bad "trainer rol verilmədi: $NEWROLE"
+OT_WORK=$(curl -s -o /dev/null -w "%{http_code}" $BASE/api/work -H "Authorization: Bearer $OTHER_TOKEN")
+[ "$OT_WORK" = "200" ] && ok "Yeni trainer /api/work-a daxil olur (eyni token, yeni rol)" || bad "trainer /api/work: HTTP $OT_WORK"
+OT_TASKS=$(curl -s $BASE/api/work -H "Authorization: Bearer $OTHER_TOKEN" | python3 -c "
+import sys,json
+ts=json.load(sys.stdin)['tasks']
+roles=set(t['role'] for t in ts)
+print('ok' if roles=={'trainer','all'} else 'wrong:'+str(roles))")
+[ "$OT_TASKS" = "ok" ] && ok "Yeni trainer YALNIZ trainer+all vəzifələri görür" || bad "Trainer filtri: $OT_TASKS"
+BACK=$(curl -s -X PATCH $BASE/api/admin/users -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $ATOKEN" -d "{\"id\":\"$OTHER_ID\",\"role\":\"user\"}" \
+  | python3 -c "import sys,json;print(json.load(sys.stdin).get('user',{}).get('role',''))" 2>/dev/null)
+[ "$BACK" = "user" ] && ok "Rol geri alındı (trainer → user)" || bad "Rol geri alınmadı: $BACK"
+OT_WORK2=$(curl -s -o /dev/null -w "%{http_code}" $BASE/api/work -H "Authorization: Bearer $OTHER_TOKEN")
+[ "$OT_WORK2" = "403" ] && ok "Rol geri alınan istifadəçi /api/work-a GİRMƏZ (403)" || bad "Rol geri alındıqdan sonra: HTTP $OT_WORK2"
+
+# Yanlış rol dəyəri rədd edilməli
+BADROLE=$(curl -s -o /dev/null -w "%{http_code}" -X PATCH $BASE/api/admin/users -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $ATOKEN" -d "{\"id\":\"$OTHER_ID\",\"role\":\"superadmin\"}")
+[ "$BADROLE" = "400" ] && ok "Bilinməyən rol rədd edildi (400)" || bad "Bilinməyən rol: HTTP $BADROLE"
+
 # ---- Nəticə ----
 echo ""
 echo "══════════════════════════"

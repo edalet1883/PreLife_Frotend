@@ -1,5 +1,6 @@
 // GET /api/work — "Öz İşim" vəzifələri.
-//   • Psixoloq: öz rolunun vəzifələri + öz gedişatı (dietoloq rolları da qəbul edilir).
+//   • Yetkililər (psixoloq / dietoloq / trainer / librarian): öz rolunun
+//     vəzifələri + "all" vəzifələri + öz gedişatı.
 //   • Baş admin: bütün vəzifələr (nəzarət) + admin tabları üçün məlumat.
 //   • Adi istifadəçi (rol "user"): 403 — panel görünmür.
 import { NextRequest, NextResponse } from 'next/server'
@@ -10,7 +11,7 @@ import { ensureWorkTasksSeeded, roleTasksFilter } from '@/lib/work-tasks'
 export async function GET(req: NextRequest) {
   const me = await authUser(req)
   if (!me) return NextResponse.json({ error: 'Bu bölmə yalnız yetkililər üçündür' }, { status: 401 })
-  if (me.role === 'user') return NextResponse.json({ error: 'Bu bölmə yalnız psixoloqlar üçündür' }, { status: 403 })
+  if (me.role === 'user') return NextResponse.json({ error: 'Bu bölmə yalnız yetkililər üçündür' }, { status: 403 })
 
   try {
     await ensureWorkTasksSeeded()

@@ -3,12 +3,14 @@
 //        rol, doğrulama vəziyyəti, TOPLAM seans sayı (baş admin yalnız bunu görür —
 //        kimin hansı psixoloqdan randevu aldığını YOX).
 //   PATCH — { id, role?, verified? }  rol ver / geri al; psixoloq onayı.
-//        • role: "user" | "psychologist" — psixoloq rolunu yalnız admin verir.
+//        • role: "user" | "psychologist" | "dietoloq" | "trainer" | "librarian"
+//          — yetkili rolları yalnız admin verir (hər bölmənin yetkilisi).
 //        • verified: true/false — psixoloqun profilinin görünməsi və seans qəbulu.
 //        • admin rolunu yalnız öz hesabı daşıyır (başqa admin təyin etmək olmaz).
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { requireAdmin } from '@/lib/auth'
+import { STAFF_ROLES } from '@/lib/roles'
 
 export async function GET(req: NextRequest) {
   const me = await requireAdmin(req)
@@ -64,8 +66,9 @@ export async function PATCH(req: NextRequest) {
   // Rol ver / geri al
   if (body.role !== undefined) {
     const role = String(body.role)
-    if (!['user', 'psychologist'].includes(role)) {
-      return NextResponse.json({ error: 'Rol "user" və ya "psychologist" ola bilər' }, { status: 400 })
+    const allowed = ['user', ...STAFF_ROLES]
+    if (!allowed.includes(role)) {
+      return NextResponse.json({ error: 'Rol yanlışdır (user / psychologist / dietoloq / trainer / librarian)' }, { status: 400 })
     }
     data.role = role
     if (role === 'psychologist') {

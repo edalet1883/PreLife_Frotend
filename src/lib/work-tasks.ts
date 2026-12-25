@@ -3,11 +3,11 @@
 // vəziyyət üçün bir dəfə yazılır. Yeni dəst lazım olanda VERSION-i artır.
 import { db } from '@/lib/db'
 
-export const WORK_TASKS_VERSION = 2
+export const WORK_TASKS_VERSION = 3
 
 export interface WorkTaskSeed {
   id: string
-  role: 'psychologist' | 'dietoloq' | 'all'
+  role: 'psychologist' | 'dietoloq' | 'trainer' | 'librarian' | 'all'
   title: string
   description: string
   priority: 'low' | 'normal' | 'high'
@@ -61,6 +61,46 @@ export const WORK_TASK_SEEDS: WorkTaskSeed[] = [
     description:
       'Müştərilərdən gələn qida planı istəklərini 24 saat içində cavablandır.',
     priority: 'high',
+  },
+  {
+    id: 'diet-02',
+    role: 'dietoloq',
+    title: 'Həftəlik menyunu əvvəlcədən hazırla',
+    description:
+      '"Bugünkü menyu" bölməsi üçün gələn həftənin menyunu əvvəlcədən tərtib et və reseptlərlə uyğunlaşdır.',
+    priority: 'normal',
+  },
+  {
+    id: 'trainer-01',
+    role: 'trainer',
+    title: 'Həftəlik idman planını yenilə',
+    description:
+      '"Plan" bölməsindəki həftəlik məşq planını hər bazar ertəsi yenilə — set sayları və çəkilər aktual olsun.',
+    priority: 'high',
+  },
+  {
+    id: 'trainer-02',
+    role: 'trainer',
+    title: 'Məşq videolarını və zalları yoxla',
+    description:
+      'Məşq videolarının işlədiyini və zal məlumatlarının (ünvan, saatlar) düzgünlüyünü ayda bir dəfə yoxla.',
+    priority: 'normal',
+  },
+  {
+    id: 'lib-01',
+    role: 'librarian',
+    title: 'Yeni kitab xülasələrini əlavə et',
+    description:
+      'Ayda 2-3 yeni seçilmiş kitab və onun qısa xülasəsini "Seçilmiş kitablar" bölməsinə əlavə et.',
+    priority: 'normal',
+  },
+  {
+    id: 'lib-02',
+    role: 'librarian',
+    title: 'Oxu dairələrinin təqvimini yenilə',
+    description:
+      'Oxu dairələri və oxu məkanları haqqında məlumatları aktual saxla, yeni qrupları əlavə et.',
+    priority: 'low',
   },
   {
     id: 'all-01',

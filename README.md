@@ -5,9 +5,9 @@
 ## Imkanlar
 
 - **Giriş sistemi (OTP)** — bütün sayt bölümləri yalnız doğrulamadan sonra görünür: parol → e-poçta 6 rəqəmli kod → sayt açılır (SMTP qoşulmayınca demo rejimi: kod ekranda göstərilir)
-- **Öz İşim (yetkililer üçün)** — yalnız psixoloq və baş admin görünür: seanslar, təqvim, müştərilər, gəlir, profil, doğrulama, bildirişlər, vəzifələr
+- **Öz İşim (yetkililer üçün)** — yalnız yetkili rollar və baş admin görür. Psixoloq: seanslar, təqvim, müştərilər, gəlir, profil, doğrulama, bildirişlər, vəzifələr. Dietoloq / idman mütəxəssisi / kitablar kuratoru: bildirişlər + adminin təyin etdiyi vəzifələr (rolların öz bölmələri addım-addım əlavə olunur)
 - **Psixoloq kataloqu** — yalnız baş admin onaylı profillər; alan, format, dil, qiymət, yaş grubu və terapiya növünə görə filtrlər; boş saatdan bron, Google Takvimə əlavə
-- **Baş admin paneli** — istifadəçi axtarışı, psixoloq rolunu ver / geri al, diplom doğrulamaları, vəzifə idarəsi (YALNIZ toplam seans sayı — gizlilik qaydası)
+- **Baş admin paneli** — istifadəçi axtarışı, yetkili rollarını ver / geri al (psixoloq, dietoloq, idman mütəxəssisi, kitablar kuratoru), diplom doğrulamaları, vəzifə idarəsi (YALNIZ toplam seans sayı — gizlilik qaydası)
 - **Idman** — proqramlar, məşqlər (video ilə), zallar, seanslar, gündəlik plan
 - **Qidalanma** — qida planları, reseptlər, bugünkü menyu, dietoloqlar
 - **Psixologiya** — psixoloqlar, seanslar, nefes məşqləri, əhval portalı (TDB videoları)
@@ -15,16 +15,19 @@
 - **Abunəlik & Market** — abunəlik planları, market, kolleksiyalar
 - **Ayarlar** — açıq / tünd tema, animasiyalı atmosfer şəkilləri, AI köməkçi
 
-### Demo hesablar (seed)
+### Demo hesablar (seed) — hər bölmə üçün ayrıca
 
-| Rol | E-poçt | Parol |
+| Bölmə / rol | E-poçt | Parol |
 |-----|--------|-------|
-| Baş admin | `admin@prelife.az` | `Admin123!` |
-| **Demo psixoloq (panel üçün)** | `demo.psixoloq@prelife.az` | `Psixolog123!` |
-| Psixoloq (8 nəfər) | `aysu.psix@gmail.com` … `kamran.psix@gmail.com` | `Psixolog123!` |
-| Adi müştəri | `demo@prelife.az` | `Demo123!` |
+| 👑 Baş admin (idarəetmə) | `admin@prelife.az` | `Admin123!` |
+| 🧠 Psixologiya — demo psixoloq (TAM panel) | `demo.psixoloq@prelife.az` | `Psixolog123!` |
+| 🥗 Qidalanma — demo dietoloq | `demo.dietoloq@prelife.az` | `Dietolog123!` |
+| 🏋️ İdman — demo idman mütəxəssisi | `demo.idman@prelife.az` | `Idman123!` |
+| 📚 Kitablar — demo kitab kuratoru | `demo.kitab@prelife.az` | `Kitab123!` |
+| 🧠 Psixoloq (8 nəfər, kataloq üçün) | `aysu.psix@gmail.com` … `kamran.psix@gmail.com` | `Psixolog123!` |
+| 👤 Adi müştəri (bütün bölümlər) | `demo@prelife.az` | `Demo123!` |
 
-> Psixoloq rolunu yalnız baş admin verir: **Öz İşim → İstifadəçilər → “Psixoloq et”**. Doğrulama (diplom/sertifikat) onaylanana qədər profil kataloqda görünmür və seans qəbul edilmir.
+> Yetkili rolları (psixoloq, dietoloq, idman mütəxəssisi, kitablar kuratoru) yalnız baş admin verir və geri alır: **Öz İşim → İstifadəçilər**. Psixoloqun doğrulaması (diplom/sertifikat) onaylanana qədər profil kataloqda görünmür və seans qəbul edilmir. Rol verilən kimi “Öz İşim” bölməsi avtomatik açılır.
 >
 > Tam axın testi: `bash scripts-test/flow-test.sh` (server adresi: `BASE=http://localhost:3000`).
 

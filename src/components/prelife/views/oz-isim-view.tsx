@@ -1,12 +1,15 @@
 'use client'
 
-// "Öz İşim" — psixoloqun şəxsi iş paneli (yeni User-əsaslı sistem).
-// Yalnız giriş etmiş psixoloq VƏ baş admin görür:
-//   PSİXOLOQ tabları: Seanslar · Təqvim · Müştərilər · Gəlir · Profil ·
-//                     Doğrulama · Bildirişlər · Vəzifələrim
-//   ADMİN tabları:    İstifadəçilər (axtarış, rol ver/al) · Doğrulamalar ·
-//                     Vəzifə idarəsi · Statistika (YALNIZ toplam seans sayı)
-// Hər psixoloq YALNIZ öz məlumatlarını görür — server tərəfdə təmin olunur.
+// "Öz İşim" — yetkililərin şəxsi iş paneli (User-əsaslı sistem).
+// Yalnız giriş etmiş yetkililər və baş admin görür:
+//   PSİXOLOQ tabları:  Seanslar · Təqvim · Müştərilər · Gəlir · Profil ·
+//                      Doğrulama · Bildirişlər · Vəzifələrim
+//   DIGƏR YETKİLİLƏR (dietoloq / idman / kitablar):
+//                      Bildirişlər · Vəzifələrim (rolun öz bölmələri
+//                      sonradakı spec-lərlə əlavə olunacaq)
+//   ADMİN tabları:     İstifadəçilər (axtarış, rol ver/al) · Doğrulamalar ·
+//                      Vəzifə idarəsi · Statistika (YALNIZ toplam seans sayı)
+// Hər yetkili YALNIZ öz məlumatlarını görür — server tərəfdə təmin olunur.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -19,6 +22,7 @@ import { InitialsAvatar } from '@/components/prelife/initials-avatar'
 import { dateKey, usePreLife, type AuthUser } from '@/lib/store'
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
+import { isStaffRole, roleLabel, STAFF_ROLES } from '@/lib/roles'
 
 // ---------- API növləri ----------
 
@@ -131,6 +135,7 @@ const STATUS_TONE: Record<string, string> = {
 
 type PsyTab = 'sessions' | 'calendar' | 'clients' | 'income' | 'profile' | 'verify' | 'notifications' | 'tasks'
 type AdminTab = 'users' | 'approvals' | 'tasks' | 'overview'
+type StaffTab = 'notifications' | 'tasks'
 
 const PSY_TABS: { id: PsyTab; label: string; icon: React.ReactNode }[] = [
   { id: 'sessions', label: 'Seanslar', icon: <CalendarCheck className="size-3.5" /> },
@@ -143,12 +148,27 @@ const PSY_TABS: { id: PsyTab; label: string; icon: React.ReactNode }[] = [
   { id: 'tasks', label: 'Vəzifələrim', icon: <ClipboardList className="size-3.5" /> },
 ]
 
+// Dietoloq / idman mütəxəssisi / kitablar kuratoru — ümumi yetkili tabları.
+// Bu rolların öz bölmələri (müştərilər, planlar və s.) aid spec gələndə
+// PSY_TABS-qə bənzər şəkildə genişlənəcək.
+const STAFF_TABS: { id: StaffTab; label: string; icon: React.ReactNode }[] = [
+  { id: 'notifications', label: 'Bildirişlər', icon: <Bell className="size-3.5" /> },
+  { id: 'tasks', label: 'Vəzifələrim', icon: <ClipboardList className="size-3.5" /> },
+]
+
 const ADMIN_TABS: { id: AdminTab; label: string; icon: React.ReactNode }[] = [
   { id: 'users', label: 'İstifadəçilər', icon: <Users className="size-3.5" /> },
   { id: 'approvals', label: 'Doğrulamalar', icon: <BadgeCheck className="size-3.5" /> },
   { id: 'tasks', label: 'Vəzifə idarəsi', icon: <ClipboardList className="size-3.5" /> },
   { id: 'overview', label: 'Statistika', icon: <TrendingUp className="size-3.5" /> },
 ]
+
+/** Rolun panel tab siyahısı (admin → admin, psixoloq → tam, digərləri → ümumi). */
+function tabsForRole(role?: string | null) {
+  if (role === 'admin') return ADMIN_TABS
+  if (role === 'psychologist') return PSY_TABS
+  return STAFF_TABS
+}
 
 // ---------- Girişsiz / icazəsiz hal ----------
 
@@ -161,18 +181,18 @@ function LockedCard({ me }: { me: AuthUser | null }) {
             <LockKeyhole className="size-5" aria-hidden="true" />
           </div>
           <h2 className="mt-3 text-[18px] font-bold text-[var(--ink)]">
-            {me ? 'Bu bölmə yalnız psixoloqlar üçündür' : 'Bu bölmə giriş tələb edir'}
+            {me ? 'Bu bölmə yalnız yetkililər üçündür' : 'Bu bölmə giriş tələb edir'}
           </h2>
           <p className="mt-1 text-[13px] leading-relaxed text-[var(--muted)]">
             {me
-              ? 'Sizin hesabınız adi istifadəçidir. Psixoloq rolunu yalnız baş admin verir.'
-              : 'Giriş edəndən sonra psixoloq paneli burada açılır.'}
+              ? 'Sizin hesabınız adi istifadəçidir. Yetkili rolunu (psixoloq, dietoloq, idman mütəxəssisi, kitablar kuratoru) yalnız baş admin verir.'
+              : 'Giriş edəndən sonra yetkili paneli burada açılır.'}
           </p>
         </div>
       </div>
       <TipNote>
-        Psixoloq rolunu almaq üçün baş adminə müraciət edin. Rol verildikdə profil avtomatik yaranır
-        və bu panel açılır.
+        Yetkili rolü almaq üçün baş adminə müraciət edin. Rol verildikdə bu panel avtomatik açılır
+        və adminin təyin etdiyi vəzifələr burada görünür.
       </TipNote>
     </div>
   )
@@ -1162,7 +1182,8 @@ function AdminUsersTab({ token }: { token: string }) {
     }
   }
 
-  const ROLE_LABEL: Record<string, string> = { user: 'İstifadəçi', psychologist: 'Psixoloq', admin: 'Baş admin' }
+  // Rol etiketləri və tonlar — mərkəzi reyestr (src/lib/roles.ts)
+  const isStaff = (r: string) => (STAFF_ROLES as readonly string[]).includes(r)
 
   return (
     <div className="space-y-3">
@@ -1185,9 +1206,9 @@ function AdminUsersTab({ token }: { token: string }) {
                 <p className="text-[14px] font-bold text-[var(--ink)]">{u.name}</p>
                 <span className={cn('tag shrink-0',
                   u.role === 'admin' ? 'border-[var(--deep)]/40 bg-[var(--deep)]/10 text-[var(--deep)]' :
-                  u.role === 'psychologist' ? 'border-[var(--accent)]/40 bg-[var(--accent)]/10 text-[var(--accent)]' :
+                  isStaff(u.role) ? 'border-[var(--accent)]/40 bg-[var(--accent)]/10 text-[var(--accent)]' :
                   'border-[var(--line-strong)] text-[var(--muted)]')}>
-                  {ROLE_LABEL[u.role]}
+                  {roleLabel(u.role)}
                 </span>
                 {u.role === 'psychologist' && (
                   <span className={cn('tag shrink-0', u.psy?.verified
@@ -1202,18 +1223,21 @@ function AdminUsersTab({ token }: { token: string }) {
             </div>
 
             {u.role !== 'admin' && (
-              <div className="flex shrink-0 flex-wrap gap-1.5">
-                {u.role === 'user' ? (
-                  <button type="button" disabled={busy === u.id} onClick={() => patch(u.id, { role: 'psychologist' })}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)]/12 px-3.5 py-1.5 text-[12.5px] font-bold text-[var(--accent-text)] hover:bg-[var(--accent)]/20 disabled:opacity-50">
-                    <UserRound className="size-3.5" /> Psixoloq et
-                  </button>
-                ) : (
-                  <button type="button" disabled={busy === u.id} onClick={() => patch(u.id, { role: 'user' })}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[var(--raised)] px-3.5 py-1.5 text-[12.5px] font-semibold text-[var(--muted)] hover:text-[var(--ink)] disabled:opacity-50">
-                    <Ban className="size-3.5" /> Rolu geri al
-                  </button>
-                )}
+              <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                {/* ROL SEÇİMİ — yetkili rolları yalnız baş admin verir/geri alır */}
+                <select
+                  value={u.role}
+                  disabled={busy === u.id}
+                  onChange={(e) => { if (e.target.value !== u.role) patch(u.id, { role: e.target.value }) }}
+                  aria-label={`${u.name} — rolunu dəyiş`}
+                  title="Rol ver və ya geri al"
+                  className="rounded-full border border-[var(--line-strong)] bg-[var(--surface)] px-3 py-1.5 text-[12.5px] font-semibold text-[var(--ink)] outline-none focus:border-[var(--accent)] disabled:opacity-50"
+                >
+                  <option value="user">İstifadəçi (rolu geri al)</option>
+                  {STAFF_ROLES.map((r) => (
+                    <option key={r} value={r}>{roleLabel(r)}</option>
+                  ))}
+                </select>
                 {u.role === 'psychologist' && (
                   <button type="button" disabled={busy === u.id}
                     onClick={() => patch(u.id, { verified: !u.psy?.verified })}
@@ -1423,7 +1447,10 @@ function AdminTasksTab({ token }: { token: string }) {
   }
 
   const PRIORITY: Record<string, string> = { high: 'Yüksək', normal: 'Normal', low: 'Aşağı' }
-  const ROLE: Record<string, string> = { psychologist: 'Psixoloqlar', dietoloq: 'Dietoloqlar', all: 'Hamısı' }
+  const ROLE: Record<string, string> = {
+    psychologist: 'Psixoloqlar', dietoloq: 'Dietoloqlar', trainer: 'İdman mütəxəssisləri',
+    librarian: 'Kitablar kuratoru', all: 'Bütün yetkililər',
+  }
 
   return (
     <div className="space-y-4">
@@ -1436,6 +1463,8 @@ function AdminTasksTab({ token }: { token: string }) {
             className="rounded-[12px] border border-[var(--line)] bg-[var(--bg)] px-3.5 py-2.5 text-[14px] outline-none focus:border-[var(--accent)]">
             <option value="psychologist">Psixoloqlar üçün</option>
             <option value="dietoloq">Dietoloqlar üçün</option>
+            <option value="trainer">İdman mütəxəssisləri üçün</option>
+            <option value="librarian">Kitablar kuratoru üçün</option>
             <option value="all">Bütün yetkililər</option>
           </select>
           <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} placeholder="Ətraflı izah — nə etməli..."
@@ -1461,7 +1490,7 @@ function AdminTasksTab({ token }: { token: string }) {
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-[14.5px] font-bold">{t.title}</p>
                 <span className="tag border-[var(--line-strong)] text-[var(--muted)]">{PRIORITY[t.priority]}</span>
-                <span className="tag border-[var(--line-strong)] text-[var(--muted)]">{ROLE[t.role] ?? t.role}</span>
+                <span className="tag border-[var(--line-strong)] text-[var(--muted)]">{ROLE[t.role] ?? roleLabel(t.role)}</span>
               </div>
               <p className="mt-1 text-[13px] leading-relaxed text-[var(--muted)]">{t.description}</p>
               {t.updates.length > 0 && (
@@ -1548,7 +1577,7 @@ export default function OzIsimView() {
   // ilk bölməsinə qaytar — sidebar vurğusu ilə panel arasında uyğunsuzluq qalmasın
   useEffect(() => {
     if (!authUser) return
-    const t = authUser.role === 'admin' ? ADMIN_TABS : PSY_TABS
+    const t = tabsForRole(authUser.role)
     if (!t.some((x) => x.id === ozTab)) setOzTab(t[0].id)
   }, [authUser, ozTab, setOzTab])
 
@@ -1563,31 +1592,37 @@ export default function OzIsimView() {
   if (!authUser || !authToken) {
     return (
       <div>
-        <ViewHeader eyebrow="PreLife · Psixoloq paneli" title="Öz İşim" sub="Bu bölmə giriş tələb edir" />
+        <ViewHeader eyebrow="PreLife · Yetkili paneli" title="Öz İşim" sub="Bu bölmə giriş tələb edir" />
         <LockedCard me={null} />
       </div>
     )
   }
-  if (authUser.role === 'user') {
+  // GİZLİLİK/QAPU: adi istifadəçi panelə GİRMƏZ — server tərəfdə də 403 verilir
+  if (!isStaffRole(authUser.role)) {
     return (
       <div>
-        <ViewHeader eyebrow="PreLife · Psixoloq paneli" title="Öz İşim" sub="Psixoloq və admin paneli" />
+        <ViewHeader eyebrow="PreLife · Yetkili paneli" title="Öz İşim" sub="Yetkililər və baş admin paneli" />
         <LockedCard me={authUser} />
       </div>
     )
   }
 
   const isAdmin = authUser.role === 'admin'
-  const tabs = isAdmin ? ADMIN_TABS : PSY_TABS
-  const activeTab = tabs.some((t) => t.id === ozTab) ? (ozTab as PsyTab | AdminTab) : tabs[0].id
-  const setTab = (t: PsyTab | AdminTab) => setOzTab(t as string)
+  const isPsy = authUser.role === 'psychologist'
+  const tabs = tabsForRole(authUser.role)
+  const activeTab = tabs.some((t) => t.id === ozTab) ? (ozTab as PsyTab | AdminTab | StaffTab) : tabs[0].id
+  const setTab = (t: PsyTab | AdminTab | StaffTab) => setOzTab(t as string)
 
   return (
     <div>
       <ViewHeader
-        eyebrow={isAdmin ? 'PreLife · Baş admin' : 'PreLife · Psixoloq paneli'}
+        eyebrow={`PreLife · ${roleLabel(authUser.role)} paneli`}
         title={`Öz İşim — ${authUser.name.split(' ')[0]}`}
-        sub={isAdmin ? 'İstifadəçilər, doğrulamalar və vəzifələr — bir paneldə' : 'Profil, təqvim, seanslar və gəliriniz — yalnız sizin üçün'}
+        sub={isAdmin
+          ? 'İstifadəçilər, doğrulamalar və vəzifələr — bir paneldə'
+          : isPsy
+            ? 'Profil, təqvim, seanslar və gəliriniz — yalnız sizin üçün'
+            : 'Vəzifələriniz və bildirişləriniz — yalnız sizin üçün'}
         right={
           <button
             type="button"
@@ -1602,7 +1637,7 @@ export default function OzIsimView() {
         }
       />
 
-      {!isAdmin && psyVerified === false && activeTab !== 'verify' && (
+      {!isAdmin && isPsy && psyVerified === false && activeTab !== 'verify' && (
         <div className="pl-card mb-4 flex items-center gap-3 border-[var(--alert)]/40 p-4">
           <BadgeCheck className="size-5 shrink-0 text-[var(--alert)]" aria-hidden="true" />
           <p className="min-w-0 flex-1 text-[13px] leading-relaxed text-[var(--muted)]">
@@ -1629,7 +1664,7 @@ export default function OzIsimView() {
           : activeTab === 'approvals' ? <AdminApprovalsTab token={authToken} />
           : activeTab === 'tasks' ? <AdminTasksTab token={authToken} />
           : <AdminOverviewTab token={authToken} />
-        ) : (
+        ) : isPsy ? (
           activeTab === 'profile' ? <ProfileTab token={authToken} onVerified={setPsyVerified} />
           : activeTab === 'verify' ? <VerifyTab token={authToken} onVerified={setPsyVerified} />
           : activeTab === 'calendar' ? <CalendarTab token={authToken} />
@@ -1638,6 +1673,10 @@ export default function OzIsimView() {
           : activeTab === 'income' ? <ClientsIncomeTab token={authToken} mode="income" />
           : activeTab === 'notifications' ? <NotificationsTab token={authToken} onRead={() => setUnread(0)} />
           : <TasksTab token={authToken} />
+        ) : (
+          // Dietoloq / idman / kitablar — ümumi yetkili tabları
+          activeTab === 'tasks' ? <TasksTab token={authToken} />
+          : <NotificationsTab token={authToken} onRead={() => setUnread(0)} />
         )}
       </div>
     </div>
