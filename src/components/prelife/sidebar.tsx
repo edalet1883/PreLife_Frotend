@@ -120,7 +120,20 @@ const OZ_PSY_ITEMS: { tab: string; label: string }[] = [
   { tab: 'notifications', label: 'Bildirişlər' },
   { tab: 'tasks', label: 'Vəzifələrim' },
 ]
-// Digər yetkililər (dietoloq / idman / kitablar) — ümumi hissələr;
+// Dietoloq — psixoloq panelindəki hər şey + anketlər + yemək planları
+const OZ_DIET_ITEMS: { tab: string; label: string }[] = [
+  { tab: 'sessions', label: 'Seanslar' },
+  { tab: 'calendar', label: 'Təqvim' },
+  { tab: 'clients', label: 'Müştərilər' },
+  { tab: 'income', label: 'Gəlir' },
+  { tab: 'plans', label: 'Yemək planları' },
+  { tab: 'surveys', label: 'Anketlər' },
+  { tab: 'profile', label: 'Profil' },
+  { tab: 'verify', label: 'Doğrulama' },
+  { tab: 'notifications', label: 'Bildirişlər' },
+  { tab: 'tasks', label: 'Vəzifələrim' },
+]
+// Digər yetkililər (idman / kitablar) — ümumi hissələr;
 // rolun öz bölmələri sonradakı spec-lərlə əlavə olunacaq.
 const OZ_STAFF_ITEMS: { tab: string; label: string }[] = [
   { tab: 'notifications', label: 'Bildirişlər' },
@@ -138,6 +151,7 @@ const OZ_ADMIN_ITEMS: { tab: string; label: string }[] = [
 function ozItemsOfRole(role?: string | null) {
   if (role === 'admin') return OZ_ADMIN_ITEMS
   if (role === 'psychologist') return OZ_PSY_ITEMS
+  if (role === 'dietoloq') return OZ_DIET_ITEMS
   return OZ_STAFF_ITEMS
 }
 

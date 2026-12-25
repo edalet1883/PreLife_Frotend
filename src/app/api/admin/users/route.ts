@@ -1,12 +1,12 @@
 // /api/admin/users — BAŞ ADMIN üçün istifadəçi idarəsi.
 //   GET  ?q= — bütün istifadəçilər (axtarış: ad/e-poçt); hər sətirdə:
-//        rol, doğrulama vəziyyəti, TOPLAM seans sayı (baş admin yalnız bunu görür —
-//        kimin hansı psixoloqdan randevu aldığını YOX).
-//   PATCH — { id, role?, verified? }  rol ver / geri al; psixoloq onayı.
+//        rol, doğrulama vəziyyəti (psixoloq + dietoloq), TOPLAM seans sayı.
+//   PATCH — { id, role?, verified? }  rol ver / geri al; onay ver.
 //        • role: "user" | "psychologist" | "dietoloq" | "trainer" | "librarian"
 //          — yetkili rolları yalnız admin verir (hər bölmənin yetkilisi).
-//        • verified: true/false — psixoloqun profilinin görünməsi və seans qəbulu.
-//        • admin rolunu yalnız öz hesabı daşıyır (başqa admin təyin etmək olmaz).
+//        • verified: true/false — profilin görünməsi və görüş qəbulu
+//          (psixoloq → PsyProfile; dietoloq → DietProfile).
+//        • admin rolunu yalnız öz hesabı daşıyır.
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { requireAdmin } from '@/lib/auth'
@@ -24,6 +24,7 @@ export async function GET(req: NextRequest) {
     select: {
       id: true, name: true, email: true, phone: true, role: true, emailVerified: true, createdAt: true,
       psyProfile: { select: { id: true, verified: true, title: true } },
+      dietProfile: { select: { id: true, verified: true, title: true } },
       sessionsAsClient: { select: { id: true } },
       sessionsAsPsy: { select: { id: true } },
     },
@@ -42,6 +43,7 @@ export async function GET(req: NextRequest) {
       emailVerified: u.emailVerified,
       createdAt: u.createdAt,
       psy: u.psyProfile ? { verified: u.psyProfile.verified, title: u.psyProfile.title } : null,
+      diet: u.dietProfile ? { verified: u.dietProfile.verified, title: u.dietProfile.title } : null,
       totalSessions: u.sessionsAsClient.length + u.sessionsAsPsy.length, // baş admin üçün YALNIZ say
     })),
   })
@@ -75,24 +77,33 @@ export async function PATCH(req: NextRequest) {
       // Psixoloq olarkən profil yoxdursa — boş profil açılır
       await db.psyProfile.upsert({ where: { userId: id }, create: { userId: id }, update: {} })
     }
+    if (role === 'dietoloq') {
+      // Dietoloq olarkən profil yoxdursa — boş profil açılır
+      await db.dietProfile.upsert({ where: { userId: id }, create: { userId: id }, update: {} })
+    }
   }
 
-  // Psixoloq doğrulama onayı / geri alınması
+  // Doğrulama onayı / geri alınması (psixoloq → PsyProfile; dietoloq → DietProfile)
   if (body.verified !== undefined) {
-    if (target.role !== 'psychologist') {
-      return NextResponse.json({ error: 'Doğrulama yalnız psixoloqlar üçündür' }, { status: 400 })
+    if (target.role === 'psychologist') {
+      const profile = await db.psyProfile.findUnique({ where: { userId: id } })
+      if (!profile) return NextResponse.json({ error: 'Psixoloq profili tapılmadı' }, { status: 404 })
+      await db.psyProfile.update({ where: { userId: id }, data: { verified: Boolean(body.verified) } })
+    } else if (target.role === 'dietoloq') {
+      const profile = await db.dietProfile.findUnique({ where: { userId: id } })
+      if (!profile) return NextResponse.json({ error: 'Dietoloq profili tapılmadı' }, { status: 404 })
+      await db.dietProfile.update({ where: { userId: id }, data: { verified: Boolean(body.verified) } })
+    } else {
+      return NextResponse.json({ error: 'Doğrulama yalnız psixoloq və dietoloqlar üçündür' }, { status: 400 })
     }
-    const profile = await db.psyProfile.findUnique({ where: { userId: id } })
-    if (!profile) return NextResponse.json({ error: 'Psixoloq profili tapılmadı' }, { status: 404 })
-    await db.psyProfile.update({ where: { userId: id }, data: { verified: Boolean(body.verified) } })
 
-    // Psixoloqa bildiriş
+    // Mütəxəssisə bildiriş
     await db.notification.create({
       data: {
         userId: id,
         title: body.verified ? 'Profiliniz təsdiqləndi ✓' : 'Profil doğrulaması geri alındı',
         body: body.verified
-          ? 'Profiliniz artıq kataloqda görünür və seans qəbul edə bilərsiniz.'
+          ? 'Profiliniz artıq kataloqda görünür və görüş qəbul edə bilərsiniz.'
           : 'Profiliniz müvəqqəti gizlədilib — zəhmət olmasa sənədlərinizi yenidən yoxlayın.',
       },
     }).catch(() => {})
@@ -102,12 +113,13 @@ export async function PATCH(req: NextRequest) {
     await db.user.update({ where: { id }, data })
   }
 
-  const updated = await db.user.findUnique({ where: { id }, include: { psyProfile: true } })
+  const updated = await db.user.findUnique({ where: { id }, include: { psyProfile: true, dietProfile: true } })
   return NextResponse.json({
     ok: true,
     user: {
       id: updated!.id, name: updated!.name, email: updated!.email, role: updated!.role,
       psy: updated!.psyProfile ? { verified: updated!.psyProfile.verified, title: updated!.psyProfile.title } : null,
+      diet: updated!.dietProfile ? { verified: updated!.dietProfile.verified, title: updated!.dietProfile.title } : null,
     },
   })
 }

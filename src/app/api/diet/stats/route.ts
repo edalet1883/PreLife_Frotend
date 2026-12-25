@@ -1,0 +1,77 @@
+// GET /api/diet/stats — dietoloqun ÖZ statistikası və gəliri (psixoloq stats-ı kimi).
+//   • Görüş sayları statuslara görə; gəlir gün/həftə/ay — YALNIZ "done" görüşlərdən.
+//   • Müştərilər (danışanlar): ümumi / yeni / əski — yalnız diet görüşləri.
+import { NextRequest, NextResponse } from 'next/server'
+import { db } from '@/lib/db'
+import { requireDietitian } from '@/lib/auth'
+
+function dayKey(d = new Date()) {
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+}
+
+export async function GET(req: NextRequest) {
+  const me = await requireDietitian(req)
+  if (!me) return NextResponse.json({ error: 'Bu bölmə yalnız dietoloqlar üçündür' }, { status: 403 })
+
+  const sessions = await db.session.findMany({ where: { psychologistId: me.id, kind: 'diet' } })
+  const now = new Date()
+
+  const byStatus = {
+    pending: sessions.filter((s) => s.status === 'pending').length,
+    accepted: sessions.filter((s) => s.status === 'accepted').length,
+    cancelled: sessions.filter((s) => s.status === 'cancelled').length,
+    done: sessions.filter((s) => s.status === 'done').length,
+  }
+  const total = sessions.length
+
+  // Gəlir — yalnız TAMAMLANMIŞ görüşlərdən
+  const doneSessions = sessions.filter((s) => s.status === 'done')
+  const sumDone = (arr: { price: number }[]) => arr.reduce((a, s) => a + s.price, 0)
+
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  const weekAgo = new Date(now.getTime() - 7 * 86400000)
+  const monthAgo = new Date(now.getTime() - 30 * 86400000)
+  const income = {
+    day: sumDone(doneSessions.filter((s) => (s.doneAt ?? s.createdAt) >= todayStart)),
+    week: sumDone(doneSessions.filter((s) => (s.doneAt ?? s.createdAt) >= weekAgo)),
+    month: sumDone(doneSessions.filter((s) => (s.doneAt ?? s.createdAt) >= monthAgo)),
+    total: sumDone(doneSessions),
+  }
+
+  const clientIds = Array.from(new Set(sessions.map((s) => s.clientId)))
+  const newClients: string[] = []
+  const oldClients: string[] = []
+  for (const cid of clientIds) {
+    const mine = sessions.filter((s) => s.clientId === cid)
+    const first = mine.reduce((oldest, s) => (s.createdAt < oldest.createdAt ? s : oldest), mine[0])
+    if (first.createdAt >= monthAgo) newClients.push(cid)
+    else oldClients.push(cid)
+  }
+
+  const clients = await db.user.findMany({
+    where: { id: { in: clientIds } },
+    select: { id: true, name: true, email: true, phone: true },
+  })
+  const sessionsCountByClient: Record<string, number> = {}
+  for (const s of sessions) sessionsCountByClient[s.clientId] = (sessionsCountByClient[s.clientId] ?? 0) + 1
+
+  return NextResponse.json({
+    me,
+    status: byStatus,
+    total,
+    income,
+    clients: {
+      total: clientIds.length,
+      newCount: newClients.length,
+      oldCount: oldClients.length,
+      rows: clients.map((c) => ({
+        ...c,
+        sessions: sessionsCountByClient[c.id] ?? 0,
+        isNew: newClients.includes(c.id),
+      })),
+    },
+  })
+}
+
+export const dynamic = 'force-dynamic'

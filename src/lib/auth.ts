@@ -39,6 +39,13 @@ export async function requirePsychologist(req: NextRequest): Promise<AuthUser | 
   return me
 }
 
+/** Dietoloq rolunu tələb edir. */
+export async function requireDietitian(req: NextRequest): Promise<AuthUser | null> {
+  const me = await authUser(req)
+  if (!me || me.role !== 'dietoloq') return null
+  return me
+}
+
 /** Baş admin rolunu tələb edir. */
 export async function requireAdmin(req: NextRequest): Promise<AuthUser | null> {
   const me = await authUser(req)

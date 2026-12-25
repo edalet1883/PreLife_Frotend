@@ -1,10 +1,11 @@
 'use client'
 
-// Seanslarım — istifadəçinin ÖZ seansları (serverdən, /api/my/sessions).
-//   • Yalnız giriş etmiş istifadəçinin seansları — GİZLİLİK serverdə təmin olunur.
+// Seanslarım — istifadəçinin ÖZ görüşləri (serverdən, /api/my/sessions).
+//   • Yalnız giriş etmiş istifadəçinin görüşləri — GİZLİLİK serverdə təmin olunur.
+//   • Psixoloq SEANSI + dietoloq GÖRÜŞÜ (kind: "psy" | "diet") birlikdə görünür.
 //   • Statuslar: gözləyir / qəbul edilib / ləğv edilib / bitib.
-//   • Ləğv: yalnız seansa ≥24 saat qalıbsa (onay pəncərəsi ilə) — psixoloqa bildiriş gedir.
-//   • Qəbul edilən seansı Google Takvimə əlavə et linki.
+//   • Ləğv: yalnız görüşə ≥24 saat qalıbsa (onay pəncərəsi ilə) — mütəxəssisə bildiriş gedir.
+//   • Qəbul edilən görüşü Google Takvimə əlavə et linki.
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
@@ -21,6 +22,7 @@ import { cn } from '@/lib/utils'
 
 interface MySession {
   id: string
+  kind: string // "psy" | "diet"
   date: string
   time: string
   topic: string
@@ -33,7 +35,7 @@ interface MySession {
   psyName: string
   psyPhoto: string
   psyTitle: string
-  /** Seans müddəti (psixoloqun profilindən) */
+  /** Görüş müddəti (mütəxəssisin profilindən) */
   durationMin: number
 }
 
@@ -62,9 +64,9 @@ function gcalUrl(s: MySession): string {
   const fmt = (dt: Date) => `${dt.getFullYear()}${p(dt.getMonth() + 1)}${p(dt.getDate())}T${p(dt.getHours())}${p(dt.getMinutes())}00`
   const params = new URLSearchParams({
     action: 'TEMPLATE',
-    text: `Seans: ${s.psyName} — ${s.topic}`,
+    text: `${s.kind === 'diet' ? 'Görüş' : 'Seans'}: ${s.psyName} — ${s.topic}`,
     dates: `${fmt(start)}/${fmt(end)}`,
-    details: `PreLife seansı. Psixoloq: ${s.psyName} (${s.psyTitle}). Format: ${s.format === 'online' ? 'online' : 'yüz üzə'}. Qiymət: ${s.price} ₼`,
+    details: `PreLife ${s.kind === 'diet' ? 'görüşü' : 'seansı'}. ${s.kind === 'diet' ? 'Dietoloq' : 'Psixoloq'}: ${s.psyName} (${s.psyTitle}). Format: ${s.format === 'online' ? 'online' : 'yüz üzə'}. Qiymət: ${s.price} ₼`,
     location: s.format === 'online' ? 'Online' : 'PreLife ofis',
   })
   return `https://calendar.google.com/calendar/render?${params}`
@@ -103,6 +105,9 @@ function SessionCard({ s, onCancel, busy }: { s: MySession; onCancel: (s: MySess
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-[16px] font-semibold text-[var(--ink)]">{s.psyName}</p>
             <span className={cn('tag shrink-0', STATUS_TONE[s.status])}>{STATUS_LABEL[s.status]}</span>
+            {s.kind === 'diet' && (
+              <span className="tag shrink-0 border-[var(--good)]/40 bg-[var(--good)]/10 text-[var(--good)]">Diet görüşü</span>
+            )}
             <span className="tag shrink-0 border-[var(--line-strong)] text-[var(--muted)]">
               {s.format === 'online' ? (
                 <><Video className="mr-1 inline size-3" aria-hidden="true" />Online</>

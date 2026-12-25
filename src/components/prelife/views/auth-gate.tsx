@@ -115,7 +115,7 @@ export default function AuthGate() {
       fetch('/api/auth/me', { headers: { Authorization: `Bearer ${j.token}` }, cache: 'no-store' })
         .then((r2) => (r2.ok ? r2.json() : null))
         .then((d) => {
-          if (d?.me) setAuth({ ...d.me, psyVerified: d.psy?.verified, unread: d.unread ?? 0 }, j.token)
+          if (d?.me) setAuth({ ...d.me, psyVerified: d.psy?.verified, dietVerified: d.diet?.verified, unread: d.unread ?? 0 }, j.token)
         })
         .catch(() => {})
       setView('plan')
@@ -134,13 +134,13 @@ export default function AuthGate() {
   return (
     <div className="flex min-h-screen items-center justify-center px-4 py-10">
       <div className="w-full max-w-[440px]">
-        {/* Loqo */}
+        {/* Loqo + başlıq (loqo özü “PreLife” yazır — təkrar yox) */}
         <div className="flex flex-col items-center text-center">
           <Logo size="lg" />
-          <h1 className="mt-4 text-[24px] font-extrabold tracking-tight text-[var(--ink)]">
-            PreLife
-          </h1>
-          <p className="mt-1 max-w-[300px] text-[13.5px] leading-relaxed text-[var(--muted)]">
+          <p className="mt-2 text-[12.5px] font-bold uppercase tracking-[0.14em] text-[var(--muted)]">
+            İdman · Qidalanma · Psixologiya · Kitablar
+          </p>
+          <p className="mt-2 max-w-[300px] text-[13.5px] leading-relaxed text-[var(--muted)]">
             Davam etmək üçün hesabınıza giriş edin — e-poçtunuza gələn təsdiq kodu ilə.
           </p>
         </div>
@@ -298,7 +298,7 @@ export default function AuthGate() {
         </div>
 
         <p className="mt-4 text-center text-[11.5px] leading-relaxed text-[var(--muted)]">
-          Psixoloq rolunu yalnız baş admin verir. Adi qeydiyyat bütün istifadəçilər üçündür.
+          Psixoloq, dietoloq və digər yetkili rolları yalnız baş admin verir. Adi qeydiyyat bütün istifadəçilər üçündür.
         </p>
       </div>
     </div>

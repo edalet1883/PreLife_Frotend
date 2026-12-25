@@ -5,8 +5,10 @@
 ## Imkanlar
 
 - **Giriş sistemi (OTP)** — bütün sayt bölümləri yalnız doğrulamadan sonra görünür: parol → e-poçta 6 rəqəmli kod → sayt açılır (SMTP qoşulmayınca demo rejimi: kod ekranda göstərilir)
-- **Öz İşim (yetkililer üçün)** — yalnız yetkili rollar və baş admin görür. Psixoloq: seanslar, təqvim, müştərilər, gəlir, profil, doğrulama, bildirişlər, vəzifələr. Dietoloq / idman mütəxəssisi / kitablar kuratoru: bildirişlər + adminin təyin etdiyi vəzifələr (rolların öz bölmələri addım-addım əlavə olunur)
+- **Öz İşim (yetkililer üçün)** — yalnız yetkili rollar və baş admin görür. Psixoloq: seanslar, təqvim, müştərilər, gəlir, profil, doğrulama, bildirişlər, vəzifələr. Dietoloq: eyni tam panel + özəl tablar — danışan anketləri və gün-öyün bazında yemək planları. İdman mütəxəssisi / kitablar kuratoru: bildirişlər + adminin təyin etdiyi vəzifələr
 - **Psixoloq kataloqu** — yalnız baş admin onaylı profillər; alan, format, dil, qiymət, yaş grubu və terapiya növünə görə filtrlər; boş saatdan bron, Google Takvimə əlavə
+- **Dietoloq kataloqu** — psixoloq axını ilə eyni; uzmanlıq filtrləri (kilo vermə, kilo alma, sporcu beslenmesi, çocuk beslenmesi), format və qiymətə görə axtarış; ilk görüş firstPrice qiyməti ilə
+- **Danışan anketi + yemək planı** — müştəri öz hesabında anketini doldurur (boy, kilo, yaş, hədəf, alerjilər, xəstəliklər); dietoloq gün və öyün bazında plan yazır (kaloriya ilə) — plan danışanın hesabında görünür. GİZLİLİK: anket və planı YALNIZ danışanın özü və ÖZ dietoloqu görür — başqa dietoloqlar və hətta baş admin belə BAXA BİLMƏZ (server tərəfində qorunur)
 - **Baş admin paneli** — istifadəçi axtarışı, yetkili rollarını ver / geri al (psixoloq, dietoloq, idman mütəxəssisi, kitablar kuratoru), diplom doğrulamaları, vəzifə idarəsi (YALNIZ toplam seans sayı — gizlilik qaydası)
 - **Idman** — proqramlar, məşqlər (video ilə), zallar, seanslar, gündəlik plan
 - **Qidalanma** — qida planları, reseptlər, bugünkü menyu, dietoloqlar
@@ -21,15 +23,16 @@
 |-----|--------|-------|
 | 👑 Baş admin (idarəetmə) | `admin@prelife.az` | `Admin123!` |
 | 🧠 Psixologiya — demo psixoloq (TAM panel) | `demo.psixoloq@prelife.az` | `Psixolog123!` |
-| 🥗 Qidalanma — demo dietoloq | `demo.dietoloq@prelife.az` | `Dietolog123!` |
+| 🥗 Qidalanma — demo dietoloq (TAM panel) | `demo.dietoloq@prelife.az` | `Dietolog123!` |
+| 🥗 Dietoloq (6 nəfər, kataloq üçün) | `nurlan.diet@gmail.com` … `revan.diet@gmail.com` | `Dietolog123!` |
 | 🏋️ İdman — demo idman mütəxəssisi | `demo.idman@prelife.az` | `Idman123!` |
 | 📚 Kitablar — demo kitab kuratoru | `demo.kitab@prelife.az` | `Kitab123!` |
 | 🧠 Psixoloq (8 nəfər, kataloq üçün) | `aysu.psix@gmail.com` … `kamran.psix@gmail.com` | `Psixolog123!` |
 | 👤 Adi müştəri (bütün bölümlər) | `demo@prelife.az` | `Demo123!` |
 
-> Yetkili rolları (psixoloq, dietoloq, idman mütəxəssisi, kitablar kuratoru) yalnız baş admin verir və geri alır: **Öz İşim → İstifadəçilər**. Psixoloqun doğrulaması (diplom/sertifikat) onaylanana qədər profil kataloqda görünmür və seans qəbul edilmir. Rol verilən kimi “Öz İşim” bölməsi avtomatik açılır.
+> Yetkili rolları (psixoloq, dietoloq, idman mütəxəssisi, kitablar kuratoru) yalnız baş admin verir və geri alır: **Öz İşim → İstifadəçilər**. Psixoloqun / dietoloqun doğrulaması (diplom/sertifikat) onaylanana qədər profil kataloqda görünmür və görüş qəbul edilmir. Rol verilən kimi “Öz İşim” bölməsi avtomatik açılır.
 >
-> Tam axın testi: `bash scripts-test/flow-test.sh` (server adresi: `BASE=http://localhost:3000`).
+> Tam axın testləri: `bash scripts-test/flow-test.sh` (psixoloq axını, 50 test) və `bash scripts-test/diet-flow-test.sh` (dietoloq axını: kataloq → bron → anket → yemək planı → gizlilik → gəlir → 24 saat qaydası, 45 test). Server adresi: `BASE=http://localhost:3000`.
 
 ## Texnologiyalar
 

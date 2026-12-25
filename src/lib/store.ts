@@ -84,10 +84,12 @@ export interface AuthUser {
   id: string
   name: string
   email: string
-  role: 'user' | 'psychologist' | 'admin'
+  role: 'user' | 'psychologist' | 'dietoloq' | 'trainer' | 'librarian' | 'admin'
   emailVerified: boolean
   /** Psixoloq doğrulaması (rol psychologist olduqda lazımdır) */
   psyVerified?: boolean
+  /** Dietoloq doğrulaması (rol dietoloq olduqda lazımdır) */
+  dietVerified?: boolean
   /** Oxunmamış bildiriş sayı */
   unread?: number
 }

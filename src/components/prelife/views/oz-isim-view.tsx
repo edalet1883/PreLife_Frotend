@@ -4,16 +4,19 @@
 // Yalnız giriş etmiş yetkililər və baş admin görür:
 //   PSİXOLOQ tabları:  Seanslar · Təqvim · Müştərilər · Gəlir · Profil ·
 //                      Doğrulama · Bildirişlər · Vəzifələrim
-//   DIGƏR YETKİLİLƏR (dietoloq / idman / kitablar):
-//                      Bildirişlər · Vəzifələrim (rolun öz bölmələri
-//                      sonradakı spec-lərlə əlavə olunacaq)
-//   ADMİN tabları:     İstifadəçilər (axtarış, rol ver/al) · Doğrulamalar ·
-//                      Vəzifə idarəsi · Statistika (YALNIZ toplam seans sayı)
+//   DİETOLOQ tabları:  Seanslar · Təqvim · Müştərilər · Gəlir · Yemək planları ·
+//                      Anketlər · Profil · Doğrulama · Bildirişlər · Vəzifələrim
+//                      (psixoloq panelindəki hər şey eyni; yaş qrupu/terapi üsulları
+//                      yerinə uzmanlıq + danışan anketi + gün/öyün yemək planı)
+//   DIGƏR YETKİLİLƏR (idman / kitablar):
+//                      Bildirişlər · Vəzifələrim
+//   ADMİN tabları:     İstifadəçilər (axtarış, rol ver/al) · Doğrulamalar (psixoloq +
+//                      dietoloq) · Vəzifə idarəsi · Statistika (YALNIZ toplam seans sayı)
 // Hər yetkili YALNIZ öz məlumatlarını görür — server tərəfdə təmin olunur.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  BadgeCheck, Ban, Bell, CalendarCheck, CalendarClock, CalendarX2, Check,
+  Apple, BadgeCheck, Ban, Bell, CalendarCheck, CalendarClock, CalendarX2, Check,
   ClipboardList, FileText, Loader2, LockKeyhole, LogOut, Mail, Plus, RefreshCw,
   Search, Trash2, TrendingUp, Upload, UserRound, Users, Wallet,
 } from 'lucide-react'
@@ -23,6 +26,7 @@ import { dateKey, usePreLife, type AuthUser } from '@/lib/store'
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
 import { isStaffRole, roleLabel, STAFF_ROLES } from '@/lib/roles'
+import { DietProfileTab, DietSurveysTab, DietPlansTab } from './oz-diet-extras'
 
 // ---------- API növləri ----------
 
@@ -84,6 +88,7 @@ interface AdminUserRow {
   id: string; name: string; email: string; phone: string | null; role: string
   emailVerified: boolean; createdAt: string
   psy: { verified: boolean; title: string } | null
+  diet: { verified: boolean; title: string } | null
   totalSessions: number
 }
 
@@ -134,6 +139,7 @@ const STATUS_TONE: Record<string, string> = {
 // ---------- Tab konstantları ----------
 
 type PsyTab = 'sessions' | 'calendar' | 'clients' | 'income' | 'profile' | 'verify' | 'notifications' | 'tasks'
+type DietTab = 'sessions' | 'calendar' | 'clients' | 'income' | 'plans' | 'surveys' | 'profile' | 'verify' | 'notifications' | 'tasks'
 type AdminTab = 'users' | 'approvals' | 'tasks' | 'overview'
 type StaffTab = 'notifications' | 'tasks'
 
@@ -148,9 +154,23 @@ const PSY_TABS: { id: PsyTab; label: string; icon: React.ReactNode }[] = [
   { id: 'tasks', label: 'Vəzifələrim', icon: <ClipboardList className="size-3.5" /> },
 ]
 
-// Dietoloq / idman mütəxəssisi / kitablar kuratoru — ümumi yetkili tabları.
-// Bu rolların öz bölmələri (müştərilər, planlar və s.) aid spec gələndə
-// PSY_TABS-qə bənzər şəkildə genişlənəcək.
+// Dietoloq — psixoloq panelindəki HƏR ŞEY + anketlər və yemək planları
+// (uzmanlıq: kilo verme / kilo alma / sporcu / çocuk beslenmesi).
+const DIET_TABS: { id: DietTab; label: string; icon: React.ReactNode }[] = [
+  { id: 'sessions', label: 'Seanslar', icon: <CalendarCheck className="size-3.5" /> },
+  { id: 'calendar', label: 'Təqvim', icon: <CalendarClock className="size-3.5" /> },
+  { id: 'clients', label: 'Müştərilər', icon: <Users className="size-3.5" /> },
+  { id: 'income', label: 'Gəlir', icon: <Wallet className="size-3.5" /> },
+  { id: 'plans', label: 'Yemək planları', icon: <Apple className="size-3.5" /> },
+  { id: 'surveys', label: 'Anketlər', icon: <ClipboardList className="size-3.5" /> },
+  { id: 'profile', label: 'Profil', icon: <UserRound className="size-3.5" /> },
+  { id: 'verify', label: 'Doğrulama', icon: <BadgeCheck className="size-3.5" /> },
+  { id: 'notifications', label: 'Bildirişlər', icon: <Bell className="size-3.5" /> },
+  { id: 'tasks', label: 'Vəzifələrim', icon: <ClipboardList className="size-3.5" /> },
+]
+
+// İdman mütəxəssisi / kitablar kuratoru — ümumi yetkili tabları.
+// Bu rolların öz bölmələri sonradakı spec-lərlə əlavə olunacaq.
 const STAFF_TABS: { id: StaffTab; label: string; icon: React.ReactNode }[] = [
   { id: 'notifications', label: 'Bildirişlər', icon: <Bell className="size-3.5" /> },
   { id: 'tasks', label: 'Vəzifələrim', icon: <ClipboardList className="size-3.5" /> },
@@ -163,10 +183,11 @@ const ADMIN_TABS: { id: AdminTab; label: string; icon: React.ReactNode }[] = [
   { id: 'overview', label: 'Statistika', icon: <TrendingUp className="size-3.5" /> },
 ]
 
-/** Rolun panel tab siyahısı (admin → admin, psixoloq → tam, digərləri → ümumi). */
+/** Rolun panel tab siyahısı (admin → admin, psixoloq/dietoloq → tam, digərləri → ümumi). */
 function tabsForRole(role?: string | null) {
   if (role === 'admin') return ADMIN_TABS
   if (role === 'psychologist') return PSY_TABS
+  if (role === 'dietoloq') return DIET_TABS
   return STAFF_TABS
 }
 
@@ -464,9 +485,9 @@ function ProfileTab({ token, onVerified }: { token: string; onVerified: (v: bool
   )
 }
 
-// ---------- Doğrulama tabı (diplom yükləmə) ----------
+// ---------- Doğrulama tabı (diplom yükləmə — psixoloq + dietoloq) ----------
 
-function VerifyTab({ token, onVerified }: { token: string; onVerified: (v: boolean) => void }) {
+function VerifyTab({ token, base, onVerified }: { token: string; base: string; onVerified: (v: boolean) => void }) {
   const { toast } = useToast()
   const [docs, setDocs] = useState<PsyDocInfo[]>([])
   const [verified, setVerified] = useState(false)
@@ -477,7 +498,7 @@ function VerifyTab({ token, onVerified }: { token: string; onVerified: (v: boole
 
   const load = useCallback(async () => {
     try {
-      const r = await fetch('/api/psy/profile', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' })
+      const r = await fetch(`${base}/profile`, { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' })
       const j = await r.json()
       if (r.ok) {
         setDocs(j.profile.docs ?? [])
@@ -485,7 +506,7 @@ function VerifyTab({ token, onVerified }: { token: string; onVerified: (v: boole
         onVerified(j.profile.verified)
       }
     } catch { /* yenidən cəhd növbəti yükləmədə */ }
-  }, [token, onVerified])
+  }, [token, base, onVerified])
 
   useEffect(() => { load() }, [load])
 
@@ -502,7 +523,7 @@ function VerifyTab({ token, onVerified }: { token: string; onVerified: (v: boole
         fr.onerror = rej
         fr.readAsDataURL(file)
       })
-      const r = await fetch('/api/psy/docs', {
+      const r = await fetch(`${base}/docs`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ name: file.name, mime: file.type || 'application/pdf', size: file.size, dataUrl }),
@@ -521,7 +542,7 @@ function VerifyTab({ token, onVerified }: { token: string; onVerified: (v: boole
 
   const removeDoc = async (id: string) => {
     try {
-      const r = await fetch(`/api/psy/docs?id=${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } })
+      const r = await fetch(`${base}/docs?id=${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } })
       if (!r.ok) throw new Error((await r.json()).error)
       toast({ title: 'Sənəd silindi' })
       await load()
@@ -532,7 +553,7 @@ function VerifyTab({ token, onVerified }: { token: string; onVerified: (v: boole
 
   const openDoc = async (d: { id: string; name: string; mime: string }) => {
     try {
-      const r = await fetch(`/api/psy/docs?id=${d.id}`, { headers: { Authorization: `Bearer ${token}` } })
+      const r = await fetch(`${base}/docs?id=${d.id}`, { headers: { Authorization: `Bearer ${token}` } })
       const j = await r.json()
       if (!r.ok) throw new Error(j.error)
       setPreviewUrl(j.doc.dataUrl)
@@ -621,9 +642,9 @@ function VerifyTab({ token, onVerified }: { token: string; onVerified: (v: boole
   )
 }
 
-// ---------- Təqvim tabı ----------
+// ---------- Təqvim tabı (psixoloq + dietoloq) ----------
 
-function CalendarTab({ token }: { token: string }) {
+function CalendarTab({ token, base }: { token: string; base: string }) {
   const { toast } = useToast()
   const [slots, setSlots] = useState<CalSlot[]>([])
   const [loading, setLoading] = useState(true)
@@ -635,7 +656,7 @@ function CalendarTab({ token }: { token: string }) {
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const r = await fetch(`/api/psy/calendar?from=${days[0]}&to=${days[days.length - 1]}`, {
+      const r = await fetch(`${base}/calendar?from=${days[0]}&to=${days[days.length - 1]}`, {
         headers: { Authorization: `Bearer ${token}` }, cache: 'no-store',
       })
       const j = await r.json()
@@ -643,7 +664,7 @@ function CalendarTab({ token }: { token: string }) {
     } finally {
       setLoading(false)
     }
-  }, [token, days])
+  }, [token, base, days])
 
   useEffect(() => { load() }, [load])
 
@@ -658,18 +679,18 @@ function CalendarTab({ token }: { token: string }) {
     setSaving(true)
     try {
       if (cur === undefined) {
-        await fetch('/api/psy/calendar', {
+        await fetch(`${base}/calendar`, {
           method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
           body: JSON.stringify({ date, time, busy: false }),
         })
       } else if (cur === 'free') {
-        await fetch('/api/psy/calendar', {
+        await fetch(`${base}/calendar`, {
           method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
           body: JSON.stringify({ date, time, busy: true }),
         })
       } else {
         const s = slots.find((x) => x.date === date && x.time === time)!
-        await fetch(`/api/psy/calendar?id=${s.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } })
+        await fetch(`${base}/calendar?id=${s.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } })
       }
       await load()
     } catch {
@@ -726,9 +747,9 @@ function CalendarTab({ token }: { token: string }) {
   )
 }
 
-// ---------- Seanslar tabı ----------
+// ---------- Seanslar tabı (psixoloq + dietoloq) ----------
 
-function SessionsTab({ token, onChanged }: { token: string; onChanged: () => void }) {
+function SessionsTab({ token, base, onChanged }: { token: string; base: string; onChanged: () => void }) {
   const { toast } = useToast()
   const [sessions, setSessions] = useState<PsySession[]>([])
   const [loading, setLoading] = useState(true)
@@ -740,20 +761,20 @@ function SessionsTab({ token, onChanged }: { token: string; onChanged: () => voi
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const r = await fetch('/api/psy/sessions', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' })
+      const r = await fetch(`${base}/sessions`, { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' })
       const j = await r.json()
       if (r.ok) setSessions(j.sessions ?? [])
     } finally {
       setLoading(false)
     }
-  }, [token])
+  }, [token, base])
 
   useEffect(() => { load() }, [load])
 
   const decide = async (id: string, decision: 'accept' | 'cancel' | 'done', reason?: string) => {
     setBusyId(id)
     try {
-      const r = await fetch(`/api/psy/sessions/${id}/decide`, {
+      const r = await fetch(`${base}/sessions/${id}/decide`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ decision, reason }),
@@ -872,9 +893,9 @@ function SessionsTab({ token, onChanged }: { token: string; onChanged: () => voi
   )
 }
 
-// ---------- Müştərilər + Gəlir ----------
+// ---------- Müştərilər + Gəlir (psixoloq + dietoloq) ----------
 
-function ClientsIncomeTab({ token, mode }: { token: string; mode: 'clients' | 'income' }) {
+function ClientsIncomeTab({ token, base, mode }: { token: string; base: string; mode: 'clients' | 'income' }) {
   const [stats, setStats] = useState<PsyStats | null>(null)
   const [loading, setLoading] = useState(true)
   const [clientFilter, setClientFilter] = useState<'all' | 'new' | 'old'>('all')
@@ -882,12 +903,12 @@ function ClientsIncomeTab({ token, mode }: { token: string; mode: 'clients' | 'i
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const r = await fetch('/api/psy/stats', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' })
+      const r = await fetch(`${base}/stats`, { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' })
       if (r.ok) setStats(await r.json())
     } finally {
       setLoading(false)
     }
-  }, [token])
+  }, [token, base])
 
   useEffect(() => { load() }, [load])
 
@@ -1210,11 +1231,12 @@ function AdminUsersTab({ token }: { token: string }) {
                   'border-[var(--line-strong)] text-[var(--muted)]')}>
                   {roleLabel(u.role)}
                 </span>
-                {u.role === 'psychologist' && (
-                  <span className={cn('tag shrink-0', u.psy?.verified
-                    ? 'border-[var(--good)]/40 bg-[var(--good)]/10 text-[var(--good)]'
-                    : 'border-[var(--alert)]/40 bg-[var(--alert)]/10 text-[var(--alert)]')}>
-                    {u.psy?.verified ? 'Doğrulanıb' : 'Gözləyir'}
+                {(u.role === 'psychologist' || u.role === 'dietoloq') && (
+                  <span className={cn('tag shrink-0',
+                    (u.role === 'psychologist' ? u.psy?.verified : u.diet?.verified)
+                      ? 'border-[var(--good)]/40 bg-[var(--good)]/10 text-[var(--good)]'
+                      : 'border-[var(--alert)]/40 bg-[var(--alert)]/10 text-[var(--alert)]')}>
+                    {(u.role === 'psychologist' ? u.psy?.verified : u.diet?.verified) ? 'Doğrulanıb' : 'Gözləyir'}
                   </span>
                 )}
               </div>
@@ -1238,12 +1260,13 @@ function AdminUsersTab({ token }: { token: string }) {
                     <option key={r} value={r}>{roleLabel(r)}</option>
                   ))}
                 </select>
-                {u.role === 'psychologist' && (
+                {(u.role === 'psychologist' || u.role === 'dietoloq') && (
                   <button type="button" disabled={busy === u.id}
-                    onClick={() => patch(u.id, { verified: !u.psy?.verified })}
+                    onClick={() => patch(u.id, { verified: !(u.role === 'psychologist' ? u.psy?.verified : u.diet?.verified) })}
                     className={cn('inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12.5px] font-bold disabled:opacity-50',
-                      u.psy?.verified ? 'bg-[var(--raised)] text-[var(--muted)]' : 'bg-[var(--good)]/15 text-[var(--good)] hover:bg-[var(--good)]/25')}>
-                    <BadgeCheck className="size-3.5" /> {u.psy?.verified ? 'Onayı geri al' : 'Doğrula'}
+                      (u.role === 'psychologist' ? u.psy?.verified : u.diet?.verified)
+                        ? 'bg-[var(--raised)] text-[var(--muted)]' : 'bg-[var(--good)]/15 text-[var(--good)] hover:bg-[var(--good)]/25')}>
+                    <BadgeCheck className="size-3.5" /> {(u.role === 'psychologist' ? u.psy?.verified : u.diet?.verified) ? 'Onayı geri al' : 'Doğrula'}
                   </button>
                 )}
               </div>
@@ -1260,11 +1283,18 @@ function AdminUsersTab({ token }: { token: string }) {
 interface ApprovalRow {
   profileId: string; userId: string; name: string; email: string; title: string
   about: string; education: string; certificates: string; docs: PsyDocInfo[]
+  expertise?: string
 }
+
+interface VerifiedRow { profileId: string; userId: string; name: string; title: string; docsCount: number }
 
 function AdminApprovalsTab({ token }: { token: string }) {
   const { toast } = useToast()
-  const [data, setData] = useState<{ pending: ApprovalRow[]; verified: { profileId: string; userId: string; name: string; title: string; docsCount: number }[]; totalSessions: number } | null>(null)
+  const [data, setData] = useState<{
+    pending: ApprovalRow[]; verified: VerifiedRow[]
+    dietPending: ApprovalRow[]; dietVerified: VerifiedRow[]
+    totalSessions: number
+  } | null>(null)
   const [loading, setLoading] = useState(true)
   const [preview, setPreview] = useState<{ id: string; name: string; mime: string } | null>(null)
   const [previewUrl, setPreviewUrl] = useState('')
@@ -1281,7 +1311,8 @@ function AdminApprovalsTab({ token }: { token: string }) {
 
   useEffect(() => { load() }, [load])
 
-  const approve = async (userId: string, verified: boolean) => {
+  /** Onay ver/geri al — psixoloq və dietoloq (rol serverdə təyin olunur) */
+  const approve = async (userId: string, verified: boolean, roleLabelShort: string) => {
     try {
       const r = await fetch('/api/admin/users', {
         method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
@@ -1289,16 +1320,17 @@ function AdminApprovalsTab({ token }: { token: string }) {
       })
       const j = await r.json()
       if (!r.ok) throw new Error(j.error)
-      toast({ title: verified ? 'Psixoloq doğrulandı ✓' : 'Onay geri alındı', description: 'Psixoloqa bildiriş göndərildi.' })
+      toast({ title: verified ? `${roleLabelShort} doğrulandı ✓` : 'Onay geri alındı', description: `${roleLabelShort}ə bildiriş göndərildi.` })
       await load()
     } catch (e) {
       toast({ title: 'Xəta', description: e instanceof Error ? e.message : 'Alınmadı' })
     }
   }
 
-  const openDoc = async (d: { id: string; name: string; mime: string }) => {
+  /** Sənəd önizləməsi — psixoloq və dietoloq sənədləri fərqli yollardadır */
+  const openDoc = async (d: { id: string; name: string; mime: string }, docBase: string) => {
     try {
-      const r = await fetch(`/api/psy/docs?id=${d.id}`, { headers: { Authorization: `Bearer ${token}` } })
+      const r = await fetch(`${docBase}/docs?id=${d.id}`, { headers: { Authorization: `Bearer ${token}` } })
       const j = await r.json()
       if (!r.ok) throw new Error(j.error)
       setPreviewUrl(j.doc.dataUrl)
@@ -1308,54 +1340,82 @@ function AdminApprovalsTab({ token }: { token: string }) {
     }
   }
 
+  /** Gözləyən doğrulama kartı — psixoloq və dietoloq üçün ortaq */
+  const renderPending = (p: ApprovalRow, docBase: string, roleShort: string) => (
+    <div key={p.profileId} className="pl-card p-5">
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="text-[15px] font-bold text-[var(--ink)]">{p.name}</p>
+        <span className="tag border-[var(--accent)]/40 bg-[var(--accent)]/10 text-[var(--accent)]">{p.title}</span>
+        <span className="tag border-[var(--line-strong)] text-[var(--muted)]">{roleShort}</span>
+      </div>
+      <p className="mt-0.5 text-[12.5px] text-[var(--muted)]">{p.email}</p>
+      {p.about && <p className="mt-2 text-[13px] leading-relaxed text-[var(--muted)]">{p.about}</p>}
+      {p.education && <p className="mt-1 text-[12.5px] text-[var(--muted)]"><b>Təhsil:</b> {p.education}</p>}
+      {p.certificates && <p className="mt-1 text-[12.5px] text-[var(--muted)]"><b>Sertifikatlar:</b> {p.certificates}</p>}
+      {p.expertise && (
+        <p className="mt-1 text-[12.5px] text-[var(--muted)]"><b>Uzmanlıq:</b> {p.expertise}</p>
+      )}
+
+      {p.docs.length > 0 ? (
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {p.docs.map((d) => (
+            <button key={d.id} type="button" onClick={() => openDoc({ id: d.id, name: d.name, mime: d.mime }, docBase)}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[var(--tint)] px-3 py-1.5 text-[12.5px] font-semibold text-[var(--muted)] hover:text-[var(--ink)]">
+              <FileText className="size-3.5" /> {d.name}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <p className="mt-3 text-[12.5px] text-[var(--muted)]">Hələ sənəd yükləməyib.</p>
+      )}
+
+      <div className="mt-4 flex gap-2">
+        <button type="button" onClick={() => approve(p.userId, true, roleShort)}
+          className="rounded-full bg-[var(--good)]/15 px-5 py-2 text-[13.5px] font-bold text-[var(--good)] transition-colors hover:bg-[var(--good)]/25">
+          Doğrula ✓
+        </button>
+        <button type="button" onClick={() => approve(p.userId, false, roleShort)}
+          className="rounded-full bg-[var(--raised)] px-5 py-2 text-[13.5px] font-semibold text-[var(--muted)] hover:text-[var(--ink)]">
+          Onayı saxla
+        </button>
+      </div>
+    </div>
+  )
+
   if (loading) return <div className="pl-card p-5 text-center text-[14px] text-[var(--muted)]">Yüklənir...</div>
   if (!data) return null
 
+  const noPending = data.pending.length === 0 && data.dietPending.length === 0
+
   return (
     <div className="space-y-4">
-      {data.pending.length === 0 && (
+      {noPending && (
         <div className="pl-card p-5 text-center text-[14px] text-[var(--muted)]">Gözləyən doğrulama istəyi yoxdur.</div>
       )}
-      {data.pending.map((p) => (
-        <div key={p.profileId} className="pl-card p-5">
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="text-[15px] font-bold text-[var(--ink)]">{p.name}</p>
-            <span className="tag border-[var(--accent)]/40 bg-[var(--accent)]/10 text-[var(--accent)]">{p.title}</span>
-          </div>
-          <p className="mt-0.5 text-[12.5px] text-[var(--muted)]">{p.email}</p>
-          {p.about && <p className="mt-2 text-[13px] leading-relaxed text-[var(--muted)]">{p.about}</p>}
-          {p.education && <p className="mt-1 text-[12.5px] text-[var(--muted)]"><b>Təhsil:</b> {p.education}</p>}
-          {p.certificates && <p className="mt-1 text-[12.5px] text-[var(--muted)]"><b>Sertifikatlar:</b> {p.certificates}</p>}
 
-          {p.docs.length > 0 && (
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              {p.docs.map((d) => (
-                <button key={d.id} type="button" onClick={() => openDoc({ id: d.id, name: d.name, mime: d.mime })}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[var(--tint)] px-3 py-1.5 text-[12.5px] font-semibold text-[var(--muted)] hover:text-[var(--ink)]">
-                  <FileText className="size-3.5" /> {d.name}
-                </button>
-              ))}
-            </div>
-          )}
-
-          <div className="mt-4 flex gap-2">
-            <button type="button" onClick={() => approve(p.userId, true)}
-              className="rounded-full bg-[var(--good)]/15 px-5 py-2 text-[13.5px] font-bold text-[var(--good)] transition-colors hover:bg-[var(--good)]/25">
-              Doğrula ✓
-            </button>
-            <button type="button" onClick={() => approve(p.userId, false)}
-              className="rounded-full bg-[var(--raised)] px-5 py-2 text-[13.5px] font-semibold text-[var(--muted)] hover:text-[var(--ink)]">
-              Onayı saxla
-            </button>
-          </div>
-        </div>
-      ))}
+      {/* Psixoloq doğrulamaları */}
+      {data.pending.map((p) => renderPending(p, '/api/psy', 'Psixoloq'))}
+      {/* Dietoloq doğrulamaları */}
+      {data.dietPending.map((p) => renderPending(p, '/api/diet', 'Dietoloq'))}
 
       {data.verified.length > 0 && (
         <>
           <p className="text-[11.5px] font-bold uppercase tracking-wide text-[var(--muted)]">Doğrulanmış psixoloqlar</p>
           <div className="flex flex-wrap gap-1.5">
             {data.verified.map((v) => (
+              <span key={v.profileId} className="tag border-[var(--good)]/40 bg-[var(--good)]/10 text-[var(--good)]">
+                {v.name} · {v.docsCount} sənəd
+              </span>
+            ))}
+          </div>
+        </>
+      )}
+
+      {data.dietVerified.length > 0 && (
+        <>
+          <p className="text-[11.5px] font-bold uppercase tracking-wide text-[var(--muted)]">Doğrulanmış dietoloqlar</p>
+          <div className="flex flex-wrap gap-1.5">
+            {data.dietVerified.map((v) => (
               <span key={v.profileId} className="tag border-[var(--good)]/40 bg-[var(--good)]/10 text-[var(--good)]">
                 {v.name} · {v.docsCount} sənəd
               </span>
@@ -1523,7 +1583,7 @@ function AdminOverviewTab({ token }: { token: string }) {
       .then((d) => {
         if (d) {
           setTotalSessions(d.totalSessions)
-          setPendingCount(d.pending?.length ?? 0)
+          setPendingCount((d.pending?.length ?? 0) + (d.dietPending?.length ?? 0))
         }
       })
       .catch(() => {})
@@ -1537,12 +1597,13 @@ function AdminOverviewTab({ token }: { token: string }) {
   const counts = {
     users: users.filter((u) => u.role === 'user').length,
     psy: users.filter((u) => u.role === 'psychologist').length,
+    diet: users.filter((u) => u.role === 'dietoloq').length,
   }
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[['Toplam seans', totalSessions ?? '—'], ['İstifadəçi', counts.users], ['Psixoloq', counts.psy], ['Gözləyən onay', pendingCount]].map(([l, v]) => (
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+        {[['Toplam seans', totalSessions ?? '—'], ['İstifadəçi', counts.users], ['Psixoloq', counts.psy], ['Dietoloq', counts.diet], ['Gözləyən onay', pendingCount]].map(([l, v]) => (
           <div key={String(l)} className="rounded-[16px] bg-[var(--tint)] p-4 text-center">
             <p className="text-2xl font-extrabold text-[var(--accent-text)]">{v}</p>
             <p className="mt-1 text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">{l}</p>
@@ -1550,8 +1611,9 @@ function AdminOverviewTab({ token }: { token: string }) {
         ))}
       </div>
       <TipNote>
-        Gizlilik qaydasına görə baş admin yalnız ÜMUMİ seans sayını görür — kimin hansı psixoloqdan
-        randevu aldığı yalnız o müştəri və psixoloq üçün görünür.
+        Gizlilik qaydasına görə baş admin yalnız ÜMUMİ seans sayını görür — kimin hansı mütəxəssisdən
+        randevu aldığı yalnız o müştəri və mütəxəssis üçün görünür. Danışan anketləri və yemək
+        planları isə heç kimə, hətta baş adminə də görünmür — yalnız danışan və öz dietoloqu.
       </TipNote>
     </div>
   )
@@ -1570,8 +1632,8 @@ export default function OzIsimView() {
   const [psyVerified, setPsyVerified] = useState<boolean | null>(null)
 
   useEffect(() => {
-    setPsyVerified(authUser?.psyVerified ?? null)
-  }, [authUser?.psyVerified])
+    setPsyVerified(authUser?.psyVerified ?? authUser?.dietVerified ?? null)
+  }, [authUser?.psyVerified, authUser?.dietVerified])
 
   // Rol dəyişəndə (məs. baş admin girəndə 'sessions' etibarsızdır) tabı rolun
   // ilk bölməsinə qaytar — sidebar vurğusu ilə panel arasında uyğunsuzluq qalmasın
@@ -1609,9 +1671,12 @@ export default function OzIsimView() {
 
   const isAdmin = authUser.role === 'admin'
   const isPsy = authUser.role === 'psychologist'
+  const isDiet = authUser.role === 'dietoloq'
+  // API baza yolu: psixoloq → /api/psy, dietoloq → /api/diet (ümumi tablar eynidir)
+  const base = isDiet ? '/api/diet' : '/api/psy'
   const tabs = tabsForRole(authUser.role)
-  const activeTab = tabs.some((t) => t.id === ozTab) ? (ozTab as PsyTab | AdminTab | StaffTab) : tabs[0].id
-  const setTab = (t: PsyTab | AdminTab | StaffTab) => setOzTab(t as string)
+  const activeTab = tabs.some((t) => t.id === ozTab) ? (ozTab as PsyTab | DietTab | AdminTab | StaffTab) : tabs[0].id
+  const setTab = (t: PsyTab | DietTab | AdminTab | StaffTab) => setOzTab(t as string)
 
   return (
     <div>
@@ -1622,7 +1687,9 @@ export default function OzIsimView() {
           ? 'İstifadəçilər, doğrulamalar və vəzifələr — bir paneldə'
           : isPsy
             ? 'Profil, təqvim, seanslar və gəliriniz — yalnız sizin üçün'
-            : 'Vəzifələriniz və bildirişləriniz — yalnız sizin üçün'}
+            : isDiet
+              ? 'Profil, təqvim, görüşlər, anketlər və yemək planları — yalnız sizin üçün'
+              : 'Vəzifələriniz və bildirişləriniz — yalnız sizin üçün'}
         right={
           <button
             type="button"
@@ -1637,7 +1704,7 @@ export default function OzIsimView() {
         }
       />
 
-      {!isAdmin && isPsy && psyVerified === false && activeTab !== 'verify' && (
+      {(!isAdmin && (isPsy || isDiet)) && psyVerified === false && activeTab !== 'verify' && (
         <div className="pl-card mb-4 flex items-center gap-3 border-[var(--alert)]/40 p-4">
           <BadgeCheck className="size-5 shrink-0 text-[var(--alert)]" aria-hidden="true" />
           <p className="min-w-0 flex-1 text-[13px] leading-relaxed text-[var(--muted)]">
@@ -1666,15 +1733,27 @@ export default function OzIsimView() {
           : <AdminOverviewTab token={authToken} />
         ) : isPsy ? (
           activeTab === 'profile' ? <ProfileTab token={authToken} onVerified={setPsyVerified} />
-          : activeTab === 'verify' ? <VerifyTab token={authToken} onVerified={setPsyVerified} />
-          : activeTab === 'calendar' ? <CalendarTab token={authToken} />
-          : activeTab === 'sessions' ? <SessionsTab token={authToken} onChanged={refreshUnread} />
-          : activeTab === 'clients' ? <ClientsIncomeTab token={authToken} mode="clients" />
-          : activeTab === 'income' ? <ClientsIncomeTab token={authToken} mode="income" />
+          : activeTab === 'verify' ? <VerifyTab token={authToken} base={base} onVerified={setPsyVerified} />
+          : activeTab === 'calendar' ? <CalendarTab token={authToken} base={base} />
+          : activeTab === 'sessions' ? <SessionsTab token={authToken} base={base} onChanged={refreshUnread} />
+          : activeTab === 'clients' ? <ClientsIncomeTab token={authToken} base={base} mode="clients" />
+          : activeTab === 'income' ? <ClientsIncomeTab token={authToken} base={base} mode="income" />
+          : activeTab === 'notifications' ? <NotificationsTab token={authToken} onRead={() => setUnread(0)} />
+          : <TasksTab token={authToken} />
+        ) : isDiet ? (
+          // DİETOLOQ — psixoloq panelindəki hər şey + anketlər + yemək planları
+          activeTab === 'profile' ? <DietProfileTab token={authToken} onVerified={setPsyVerified} />
+          : activeTab === 'verify' ? <VerifyTab token={authToken} base={base} onVerified={setPsyVerified} />
+          : activeTab === 'calendar' ? <CalendarTab token={authToken} base={base} />
+          : activeTab === 'sessions' ? <SessionsTab token={authToken} base={base} onChanged={refreshUnread} />
+          : activeTab === 'clients' ? <ClientsIncomeTab token={authToken} base={base} mode="clients" />
+          : activeTab === 'income' ? <ClientsIncomeTab token={authToken} base={base} mode="income" />
+          : activeTab === 'plans' ? <DietPlansTab token={authToken} />
+          : activeTab === 'surveys' ? <DietSurveysTab token={authToken} />
           : activeTab === 'notifications' ? <NotificationsTab token={authToken} onRead={() => setUnread(0)} />
           : <TasksTab token={authToken} />
         ) : (
-          // Dietoloq / idman / kitablar — ümumi yetkili tabları
+          // İdman / kitablar — ümumi yetkili tabları
           activeTab === 'tasks' ? <TasksTab token={authToken} />
           : <NotificationsTab token={authToken} onRead={() => setUnread(0)} />
         )}

@@ -25,6 +25,7 @@ model User {
   updatedAt    DateTime @updatedAt
 
   psyProfile  PsyProfile?
+  dietProfile DietProfile?
   sessionsAsClient  Session[] @relation("ClientSessions")
   sessionsAsPsy     Session[] @relation("PsychologistSessions")
   tokens      UserToken[]
@@ -32,6 +33,10 @@ model User {
   notifications Notification[]
   calendarSlots CalendarSlot[]
   psyDocs     PsyDoc[]
+  dietDocs    DietDoc[]
+  dietSurvey  DietSurvey? @relation("DietSurveyClient")
+  plansAsDietitian DietMealPlan[] @relation("DietPlansByDietitian")
+  plansAsClient    DietMealPlan[] @relation("DietPlansForClient")
   workUpdates WorkTaskUpdate[]
 }
 
@@ -120,9 +125,13 @@ model PsyDoc {
 }
 
 // ---------- Seans ----------
+// "kind" — görüşün növü: "psy" (psixoloq seansı) | "diet" (dietoloq görüşü).
+// Dietoloq görüşlərində "psychologistId" sahəsi MÜŞAHİDƏÇİ (görüşü qəbul edən
+// mütəxəssis) mənasını daşıyır — dietoloqun User id-si yazılır.
 model Session {
   id          String   @id @default(cuid())
-  psychologistId String // psixoloq (User)
+  kind        String   @default("psy") // "psy" | "diet"
+  psychologistId String // mütəxəssis (psixoloq VƏ YA dietoloq — User)
   psychologist User    @relation("PsychologistSessions", fields: [psychologistId], references: [id])
   clientId    String
   client      User     @relation("ClientSessions", fields: [clientId], references: [id])
@@ -149,6 +158,7 @@ model Session {
   @@index([clientId, date])
   @@index([psychologistId, status])
   @@index([clientId, status])
+  @@index([psychologistId, kind])
 }
 
 // ---------- Təqvim — psixoloqun günlər/saatları ----------
@@ -209,6 +219,101 @@ model WorkTaskUpdate {
   createdAt   DateTime @default(now())
 
   @@index([taskId, userId])
+}
+
+// ---------- Dietoloq profili (rolu "dietoloq" olan User üçün) ----------
+// Psixoloq panelindəki HƏR ŞEY eynidir; fərq: yaş qrupu + terapi üsulları YERİNƏ
+// "uzmanlık" (kilo verme, kilo alma, sporcu beslenmesi, çocuk beslenmesi).
+model DietProfile {
+  id        String  @id @default(cuid())
+  userId    String  @unique
+  user      User    @relation(fields: [userId], references: [id])
+
+  photo     String  @default("")
+  title     String  @default("Dietoloq")
+  about     String  @default("")
+  education String  @default("")
+  certificates String @default("")
+  // Uzmanlıq sahələri (vergüllə): "kilo-verme,kilo-alma,sporcu,usaq"
+  //   kilo-verme  — Kilo vermə (arıqlama)
+  //   kilo-alma  — Kilo alma (kütlə)
+  //   sporcu     — Sporcu beslenmesi
+  //   usaq       — Çocuk beslenmesi
+  expertise String  @default("")
+  // Online / yüz üze + ünvan
+  sessionFormat String @default("both") // "online" | "inperson" | "both"
+  address   String  @default("")
+  languages String  @default("Azərbaycan dili")
+  price     Int     @default(50)
+  firstPrice Int    @default(40)
+  durationMin Int   @default(50)
+  // Sosial media
+  instagram String?
+  whatsapp  String?
+  linkedin  String?
+  youtube   String?
+  web       String?
+
+  // DOĞRULAMA: admin onayı — onaysız profil kataloqda GÖRÜNMƏZ, görüş qəbul edilmir
+  verified  Boolean @default(false)
+  docs      DietDoc[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Dietoloqun yüklədiyi diploma/sertifikatlar — YALNIZ dietoloq özü və baş admin görür
+model DietDoc {
+  id        String   @id @default(cuid())
+  profileId String
+  profile   DietProfile @relation(fields: [profileId], references: [id])
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  name      String
+  mime      String   @default("application/pdf")
+  size      Int      @default(0)
+  dataUrl   String
+  createdAt DateTime @default(now())
+}
+
+// ---------- Danışan anketi (yalnız danışanın ÖZÜ və ÖZ dietoloqu görür) ----------
+// Dietoloqla görüşü (Session, kind="diet", status≠cancelled) olan danışanın anketinə
+// baxmaq hüququ var. Admin anketləri GÖRMƏZ.
+model DietSurvey {
+  id        String  @id @default(cuid())
+  clientId  String  @unique
+  client    User    @relation("DietSurveyClient", fields: [clientId], references: [id])
+
+  heightCm  Int     // boy (sm)
+  weightKg  Float   // kilo (kq)
+  age       Int     // yaş
+  goal      String  // "kilo-verme" | "kilo-alma" | "saxlama" | "sporcu" | "saglamliq"
+  allergies String  @default("") // alerjilər (sərbəst mətn)
+  diseases  String  @default("") // xəstəliklər (sərbəst mətn)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ---------- Gün və öyün bazında yemək planı ----------
+// Dietoloq danışanına GÜN üçün plan yazır; "meals" JSON massivi:
+//   [{"meal":"Səhər yeməyi","text":"Yulaf, süd, banan","kcal":420}, ...]
+// Planı yalnız ÖZ dietoloqu və danışan özü görür (admin GÖRMƏZ).
+model DietMealPlan {
+  id          String @id @default(cuid())
+  dietitianId String
+  dietitian   User   @relation("DietPlansByDietitian", fields: [dietitianId], references: [id])
+  clientId    String
+  client      User   @relation("DietPlansForClient", fields: [clientId], references: [id])
+  date        String // YYYY-MM-DD — gün
+  meals       String // JSON: [{ meal, text, kcal? }]
+  note        String @default("")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([clientId, date])
+  @@index([dietitianId, date])
+  @@index([clientId, date])
 }
 
 // Seed versiyaları

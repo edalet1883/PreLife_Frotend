@@ -72,7 +72,7 @@ export default function Page() {
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error('401'))))
       .then((d) => {
         if (d?.me) {
-          setAuth({ ...d.me, psyVerified: d.psy?.verified, unread: d.unread ?? 0 }, token)
+          setAuth({ ...d.me, psyVerified: d.psy?.verified, dietVerified: d.diet?.verified, unread: d.unread ?? 0 }, token)
         }
       })
       .catch(() => {
