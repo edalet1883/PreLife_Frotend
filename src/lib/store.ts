@@ -96,6 +96,10 @@ interface PreLifeState {
   // Görünüş
   view: ViewId
   setView: (v: ViewId) => void
+  // "Öz İşim" panelinin aktiv alt-bölməsi (sessions/calendar/clients/...) —
+  // sidebar menyu ilə panelin tab-larını sinxron saxlayır
+  ozTab: string
+  setOzTab: (t: string) => void
   // Giriş (auth) — token + istifadəçi; sayt bölümləri yalnız girişdən sonra
   authUser: AuthUser | null
   authToken: string | null
@@ -222,6 +226,8 @@ export const usePreLife = create<PreLifeState>((set, get) => ({
     set({ view })
     window.scrollTo({ top: 0 })
   },
+  ozTab: 'sessions',
+  setOzTab: (ozTab) => set({ ozTab }),
   sidebarOpen: true,
   setSidebarOpen: (sidebarOpen) => {
     set({ sidebarOpen })

@@ -1535,14 +1535,22 @@ export default function OzIsimView() {
   const authToken = usePreLife((s) => s.authToken)
   const logout = usePreLife((s) => s.logout)
   const setUnread = usePreLife((s) => s.setUnread)
-  const [tab, setTab] = useState<PsyTab | AdminTab>('sessions')
+  // Panel tabı STORE-dan idarə olunur — sidebar menyu ilə sinxrondur
+  const ozTab = usePreLife((s) => s.ozTab)
+  const setOzTab = usePreLife((s) => s.setOzTab)
   const [psyVerified, setPsyVerified] = useState<boolean | null>(null)
 
   useEffect(() => {
-    if (authUser?.role === 'admin') setTab('users')
-    else if (authUser?.role === 'psychologist') setTab('sessions')
     setPsyVerified(authUser?.psyVerified ?? null)
-  }, [authUser?.role, authUser?.psyVerified])
+  }, [authUser?.psyVerified])
+
+  // Rol dəyişəndə (məs. baş admin girəndə 'sessions' etibarsızdır) tabı rolun
+  // ilk bölməsinə qaytar — sidebar vurğusu ilə panel arasında uyğunsuzluq qalmasın
+  useEffect(() => {
+    if (!authUser) return
+    const t = authUser.role === 'admin' ? ADMIN_TABS : PSY_TABS
+    if (!t.some((x) => x.id === ozTab)) setOzTab(t[0].id)
+  }, [authUser, ozTab, setOzTab])
 
   const refreshUnread = useCallback(() => {
     if (!authToken) return
@@ -1571,7 +1579,8 @@ export default function OzIsimView() {
 
   const isAdmin = authUser.role === 'admin'
   const tabs = isAdmin ? ADMIN_TABS : PSY_TABS
-  const activeTab = tabs.some((t) => t.id === tab) ? tab : tabs[0].id
+  const activeTab = tabs.some((t) => t.id === ozTab) ? (ozTab as PsyTab | AdminTab) : tabs[0].id
+  const setTab = (t: PsyTab | AdminTab) => setOzTab(t as string)
 
   return (
     <div>

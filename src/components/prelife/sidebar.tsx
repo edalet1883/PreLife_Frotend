@@ -8,13 +8,9 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/s
 import { Button } from '@/components/ui/button'
 import { useMounted } from '@/hooks/use-mounted'
 import {
-  Dumbbell, Apple, Brain, BookOpen, Crown, Moon, Settings, Menu,
+  Dumbbell, Apple, Brain, BookOpen, Crown, Moon, Settings, Menu, ChevronDown,
   Droplets, CalendarCheck, Sun, PanelLeftClose, PanelLeftOpen,
   UserRound, BriefcaseBusiness, Bell, LogOut,
-  ClipboardList, TrendingUp, Pill, Watch, Building2,
-  UtensilsCrossed, ChefHat, ShoppingBasket, Salad,
-  Smile, NotebookPen, Wind, Flower2, MonitorPlay, Layers,
-  Library, Users, MapPin,
 } from 'lucide-react'
 import { WEEK_PLAN, todayDayIndex } from '@/lib/data'
 
@@ -106,62 +102,30 @@ export function groupOfView(v: ViewId): string {
   return 'idman'
 }
 
-// ---------- DÜZ MENYU (kateqoriya/akkordeon YOX — hər bölmə birbaşa siyahıda) ----------
-
-/** Hər görünüşün öz ikonu */
-const NAV_ICONS: Record<string, React.ReactNode> = {
-  'oz-isim': <BriefcaseBusiness className="h-4 w-4" aria-hidden="true" />,
-  plan: <ClipboardList className="h-4 w-4" aria-hidden="true" />,
-  inkisaf: <TrendingUp className="h-4 w-4" aria-hidden="true" />,
-  'qida-elaveleri': <Pill className="h-4 w-4" aria-hidden="true" />,
-  aksesuarlar: <Watch className="h-4 w-4" aria-hidden="true" />,
-  zallar: <Building2 className="h-4 w-4" aria-hidden="true" />,
-  alerler: <Dumbbell className="h-4 w-4" aria-hidden="true" />,
-  'bugunki-menu': <UtensilsCrossed className="h-4 w-4" aria-hidden="true" />,
-  'qida-planlari': <Apple className="h-4 w-4" aria-hidden="true" />,
-  reseptler: <ChefHat className="h-4 w-4" aria-hidden="true" />,
-  'mehsul-zallari': <ShoppingBasket className="h-4 w-4" aria-hidden="true" />,
-  dietoloqlar: <Salad className="h-4 w-4" aria-hidden="true" />,
-  psixoloqlar: <Brain className="h-4 w-4" aria-hidden="true" />,
-  seanslarim: <CalendarCheck className="h-4 w-4" aria-hidden="true" />,
-  ehvalim: <Smile className="h-4 w-4" aria-hidden="true" />,
-  gundelik: <NotebookPen className="h-4 w-4" aria-hidden="true" />,
-  mesqler: <Wind className="h-4 w-4" aria-hidden="true" />,
-  meditasiya: <Flower2 className="h-4 w-4" aria-hidden="true" />,
-  'tdb-videolari': <MonitorPlay className="h-4 w-4" aria-hidden="true" />,
-  proqramlar: <Layers className="h-4 w-4" aria-hidden="true" />,
-  'secilmis-kitablar': <BookOpen className="h-4 w-4" aria-hidden="true" />,
-  kolleksiyalar: <Library className="h-4 w-4" aria-hidden="true" />,
-  'oxu-daireleri': <Users className="h-4 w-4" aria-hidden="true" />,
-  'oxu-mekanlari': <MapPin className="h-4 w-4" aria-hidden="true" />,
-  abunelik: <Crown className="h-4 w-4" aria-hidden="true" />,
-}
-
-export interface NavItem {
-  id: ViewId
-  label: string
-  /** aid olduğu bölmənin id-si — yalnız ton rəngi üçün (pl-tone-*) */
-  group: string
-  icon: React.ReactNode
-  staffOnly?: boolean
-}
-
-/** Bütün bölmələr DÜZ siyahı şəklində (NAV_GROUPS sırasını qoruyur) */
-export const NAV_ITEMS: NavItem[] = NAV_GROUPS.flatMap((g) =>
-  g.items.map((it) => ({
-    id: it.id,
-    // Tək elementli bölmələrdə adıqlıq olmasın deyə bölmə adını işlət
-    label: g.items.length === 1 ? g.label : it.label,
-    group: g.id,
-    icon: NAV_ICONS[it.id] ?? g.icon,
-    staffOnly: g.staffOnly,
-  }))
-)
-
 /** Görünüş yetkili bölməsinə aiddirmi? (adi istifadəçiyə yönləndirmək üçün) */
 export function isStaffView(v: ViewId): boolean {
   return v === 'oz-isim'
 }
+
+// ---------- "Öz İşim" alt-bölmələri — rolə görə (panelin tab-ları ilə eyni) ----------
+// Psixoloq qrupu açılanda altında bunlar görünür; klik panelin həmin tabına keçir.
+const OZ_PSY_ITEMS: { tab: string; label: string }[] = [
+  { tab: 'sessions', label: 'Seanslar' },
+  { tab: 'calendar', label: 'Təqvim' },
+  { tab: 'clients', label: 'Müştərilər' },
+  { tab: 'income', label: 'Gəlir' },
+  { tab: 'profile', label: 'Profil' },
+  { tab: 'verify', label: 'Doğrulama' },
+  { tab: 'notifications', label: 'Bildirişlər' },
+  { tab: 'tasks', label: 'Vəzifələrim' },
+]
+// Baş admin qrupu açılanda öz panel bölmələrini görür
+const OZ_ADMIN_ITEMS: { tab: string; label: string }[] = [
+  { tab: 'users', label: 'İstifadəçilər' },
+  { tab: 'approvals', label: 'Doğrulamalar' },
+  { tab: 'tasks', label: 'Vəzifə idarəsi' },
+  { tab: 'overview', label: 'Statistika' },
+]
 
 /** Bugünkü məşq və su widget-ları (bildirişlər) — kompakt */
 function Notifications() {
@@ -278,16 +242,21 @@ function UserBlock({ onNavigate }: { onNavigate?: () => void }) {
 
 /**
  * Sidemenu məzmunu.
- * - DÜZ MENYU: bütün bölmələr birbaşa siyahıda — kateqoriya/akkordeon YOX.
+ * - Notion üslubunda akkordeon: eyni anda yalnız bir bölmə açıq olur.
  * - "Öz İşim" yalnız giriş etmiş psixoloq/admin roluna görünür.
  */
 function NavContent({ onNavigate, variant = 'desktop' }: { onNavigate?: () => void; variant?: 'desktop' | 'mobile' }) {
   const { view, setView, setSidebarOpen, dark, setDark } = usePreLife()
   const authUser = usePreLife((s) => s.authUser)
+  const ozTab = usePreLife((s) => s.ozTab)
+  const setOzTab = usePreLife((s) => s.setOzTab)
+  const activeGroup = groupOfView(view)
+  const [manualClosed, setManualClosed] = useState(false)
   const listRef = useRef<HTMLUListElement>(null)
+  const openGroup = manualClosed ? null : activeGroup
   // "Öz İşim" yalnız psixoloq/admin rolundadır
   const isStaff = authUser?.role === 'psychologist' || authUser?.role === 'admin'
-  const items = NAV_ITEMS.filter((it) => !it.staffOnly || isStaff)
+  const groups = NAV_GROUPS.filter((g) => !g.staffOnly || (g.staffOnly && isStaff))
 
   useEffect(() => {
     const el = listRef.current?.querySelector('[aria-current="page"]')
@@ -296,7 +265,22 @@ function NavContent({ onNavigate, variant = 'desktop' }: { onNavigate?: () => vo
 
   const go = (v: ViewId) => {
     setView(v)
+    setManualClosed(false)
     onNavigate?.()
+  }
+
+  // "Öz İşim" alt-bölməsinə keçid — view + panel tabı birlikdə dəyişir
+  const goOz = (tab: string) => {
+    setOzTab(tab)
+    go('oz-isim')
+  }
+
+  const onGroupClick = (g: NavGroup) => {
+    if (g.id === activeGroup) {
+      setManualClosed((c) => !c)
+    } else {
+      go(g.items[0].id)
+    }
   }
 
   return (
@@ -334,43 +318,87 @@ function NavContent({ onNavigate, variant = 'desktop' }: { onNavigate?: () => vo
           <Notifications />
         </div>
 
-        {/* Düz menyu — bütün bölmələr birbaşa */}
-        <nav className="mt-4 px-3" aria-label="Menyu">
-          <p className="px-2 pb-1.5 text-[10.5px] font-bold uppercase tracking-[0.16em] text-[var(--muted)]">Menyu</p>
+        {/* Bölmələr */}
+        <nav className="mt-4 px-3" aria-label="Bölmələr">
+          <p className="px-2 pb-1.5 text-[10.5px] font-bold uppercase tracking-[0.16em] text-[var(--muted)]">Bölmələr</p>
           <ul ref={listRef} className="space-y-0.5">
-            {items.map((it) => {
-              const isActive = view === it.id
+            {groups.map((g) => {
+              const isActive = activeGroup === g.id
+              const isOpen = openGroup === g.id
               return (
-                <li key={it.id}>
+                <li key={g.id}>
                   <button
-                    onClick={() => go(it.id)}
-                    aria-current={isActive ? 'page' : undefined}
+                    onClick={() => onGroupClick(g)}
+                    aria-expanded={isOpen}
                     className={cn(
-                      'flex w-full items-center gap-3 rounded-[12px] px-2.5 py-2 text-left transition-colors',
-                      isActive ? 'bg-[var(--accent)]/14' : 'hover:bg-[var(--tint)]'
+                      'flex w-full items-center gap-3 rounded-[14px] px-3 py-2.5 text-left transition-colors',
+                      isActive && !isOpen ? 'bg-[var(--accent)]/12' : 'hover:bg-[var(--tint)]'
                     )}
                   >
                     <span
                       className={cn(
-                        'flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors',
-                        `pl-tone-${it.group}`
+                        'flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors',
+                        `pl-tone-${g.id}`
                       )}
                       data-on={isActive ? 'true' : undefined}
                       aria-hidden="true"
                     >
-                      {it.icon}
+                      {g.icon}
                     </span>
-                    <span
-                      className={cn(
-                        'min-w-0 flex-1 truncate text-[13.5px] leading-tight',
-                        isActive
-                          ? 'font-semibold text-[var(--accent-text)]'
-                          : 'font-medium text-[var(--ink)]'
-                      )}
-                    >
-                      {it.label}
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[15px] font-semibold leading-tight">{g.label}</span>
+                      <span className="block truncate text-[12px] text-[var(--muted)]">
+                        {g.id === 'oz-isim'
+                          ? (authUser?.role === 'admin' ? 'Baş admin paneli' : 'Psixoloq paneli')
+                          : g.hint}
+                      </span>
                     </span>
+                    <ChevronDown
+                      className={cn('h-4 w-4 shrink-0 text-[var(--muted)] transition-transform', isOpen && 'rotate-180')}
+                      aria-hidden="true"
+                    />
                   </button>
+                  {isOpen && (
+                    <ul className="mb-1 ml-[22px] mt-0.5 space-y-0.5 border-l border-[var(--line)] pl-3">
+                      {/* "Öz İşim" qrupu — alt-bölmələr rolə görə (panel tabları) */}
+                      {g.id === 'oz-isim'
+                        ? (authUser?.role === 'admin' ? OZ_ADMIN_ITEMS : OZ_PSY_ITEMS).map((it) => {
+                            const ozActive = view === 'oz-isim' && ozTab === it.tab
+                            return (
+                              <li key={it.tab}>
+                                <button
+                                  onClick={() => goOz(it.tab)}
+                                  aria-current={ozActive ? 'page' : undefined}
+                                  className={cn(
+                                    'w-full rounded-[10px] px-3 py-2 text-left text-[13px] font-medium transition-colors',
+                                    ozActive
+                                      ? 'bg-[var(--accent)]/14 font-semibold text-[var(--accent-text)]'
+                                      : 'text-[var(--muted)] hover:bg-[var(--tint)] hover:text-[var(--ink)]'
+                                  )}
+                                >
+                                  {it.label}
+                                </button>
+                              </li>
+                            )
+                          })
+                        : g.items.map((it) => (
+                          <li key={it.id}>
+                            <button
+                              onClick={() => go(it.id)}
+                              aria-current={view === it.id ? 'page' : undefined}
+                              className={cn(
+                                'w-full rounded-[10px] px-3 py-2 text-left text-[13px] font-medium transition-colors',
+                                view === it.id
+                                  ? 'bg-[var(--accent)]/14 font-semibold text-[var(--accent-text)]'
+                                  : 'text-[var(--muted)] hover:bg-[var(--tint)] hover:text-[var(--ink)]'
+                              )}
+                            >
+                              {it.label}
+                            </button>
+                          </li>
+                        ))}
+                    </ul>
+                  )}
                 </li>
               )
             })}
