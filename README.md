@@ -42,7 +42,7 @@
 >
 > Tam axın testləri: `bash scripts-test/flow-test.sh` (psixoloq axını, 50 test), `bash scripts-test/diet-flow-test.sh` (dietoloq axını, 45 test) və `bash scripts-test/sections45678-test.sh` (salon + market + kitabxana + kulub + məkan, 73 test). Server adresi: `BASE=http://localhost:3000`. Qeyd: axın testləri bazaya test məlumatı yazır — sonradan təmiz baza üçün `rm db/custom.db && bun run db:push && node prisma/seed.mjs`.
 >
-> **Ödənişlər hazırda DEMO rejimindədir** (test kartı: 4242 4242 4242 4242). Real ödəniş provayderi (Stripe, lokal bank EPOS və s.) seçilənə qədər heç bir real ödəniş aparılmır; kart məlumatı heç yerdə saxlanmır.
+> **Ödənişlər — Stripe seçilib (bölmə 5).** Render panelində `STRIPE_SECRET_KEY` (sk_test_... / sk_live_...) doldurulandan sonra Market real Stripe Checkout ilə işləyir: kart Stripe-in təhlükəsiz səhifəsində daxil edilir, sayta kart məlumatı HEÇ GƏLMİR; ödənişdən sonra istifadəçi avtomatik sayta qayıdır və sifariş təsdiqlənir; göndərilməmiş sifarişi ləğv edəndə pul Stripe-dən GERİ QAYIDIR (`/api/shop/stripe-webhook` uc-u da var). Açar DOLDURULMAYANDA avtomatik DEMO kart rejimi işləyir (test kartı: 4242 4242 4242 4242). Əlavə: `STRIPE_CURRENCY` (default azn), `STRIPE_WEBHOOK_SECRET` (imza yoxlaması, istəyə bağlı).
 
 ## Texnologiyalar
 

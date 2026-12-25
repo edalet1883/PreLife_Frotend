@@ -1,9 +1,14 @@
 'use client'
 
 // MARKET — ÜRÜN SATIŞI (bölmə 5, alıcı tərəfi).
-// Məhsullar (satıcı + salon sahibi) → sifariş (adet, ünvan, telefon) → DEMO kart
-// ödənişi → status izləmə: yeni → qebul → gonderildi → teslim; göndərilməmişdən
-// əvvəl ləğv = iade. Ödənilməmiş sifariş satıcıya getmir. Stok 0 → sifariş alınmaz.
+// Məhsullar (satıcı + salon sahibi) → sifariş (adet, ünvan, telefon) → ödəniş:
+//   • STRIPE rejimi (STRIPE_SECRET_KEY təyin olunanda) — kart Stripe-in təhlükəsiz
+//     səhifəsində daxil edilir, bizim serverə kart məlumatı HEÇ GƏLMİR;
+//     ödənişdən sonra istifadəçi sayta qayıdır və sifariş avtomatik təsdiqlənir.
+//   • DEMO rejimi — test kartı ilə işləyir (kart məlumatı saxlanmır).
+// Status izləmə: yeni → qebul → gonderildi → teslim; göndərilməmişdən əvvəl
+// ləğv = iade (Stripe-də real refund). Ödənilməmiş sifariş satıcıya getmir.
+// Stok 0 → sifariş alınmaz.
 import { useCallback, useEffect, useState } from 'react'
 import { Check, CreditCard, Loader2, Package, ShoppingBag, Truck, X, XCircle } from 'lucide-react'
 import { ViewHeader, TipNote } from '@/components/prelife/view-shell'
@@ -54,6 +59,7 @@ export default function MarketView() {
   const [exp, setExp] = useState('')
   const [cvc, setCvc] = useState('')
   const [step, setStep] = useState<'form' | 'pay'>('form')
+  const [payMode, setPayMode] = useState<'stripe' | 'demo'>('demo')
   const [busy, setBusy] = useState(false)
 
   const loadProducts = useCallback(async () => {
@@ -67,11 +73,37 @@ export default function MarketView() {
   const loadOrders = useCallback(async () => {
     if (!authToken) return
     try {
-      const d = await apiJson<{ orders: MyOrder[] }>('/api/shop/orders', { headers: authHeaders(authToken) })
+      const d = await apiJson<{ orders: MyOrder[]; payMode?: 'stripe' | 'demo' }>('/api/shop/orders', { headers: authHeaders(authToken) })
       setOrders(d.orders)
+      if (d.payMode) setPayMode(d.payMode)
     } catch { setOrders([]) }
   }, [authToken])
   useEffect(() => { loadOrders() }, [loadOrders])
+
+  // Stripe Checkout-dan geri qayıdış: ?odenis=ok&sifaris=...&session=...
+  useEffect(() => {
+    const sp = new URLSearchParams(window.location.search)
+    const odenis = sp.get('odenis')
+    if (!odenis) return
+    const orderId = sp.get('sifaris') || ''
+    const sessionId = sp.get('session') || ''
+    window.history.replaceState({}, '', window.location.pathname) // URL-i təmizlə
+    if (!authToken) return
+    if (odenis === 'ok' && orderId && sessionId) {
+      (async () => {
+        try {
+          await apiJson('/api/shop/orders', { method: 'PATCH', headers: authHeaders(authToken), body: JSON.stringify({ id: orderId, action: 'confirm', sessionId }) })
+          toast({ title: 'Ödəniş uğurlu ✓', description: 'Sifariş ödənildi və satıcıya göndərildi — statusu "Sifarişlərim"-də izləyin' })
+          loadOrders(); loadProducts()
+        } catch (e) {
+          toast({ title: 'Ödəniş təsdiqi alınmadı', description: (e as Error).message })
+        }
+      })()
+    } else if (odenis === 'legv') {
+      toast({ title: 'Ödəniş ləğv edildi', description: 'Sifariş ödənilməmiş qaldı — istədiyiniz anda yenidən ödəyə bilərsiniz' })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authToken])
 
   const startBuy = (p: ShopProduct) => {
     if (!authUser) { toast({ title: 'Əvvəlcə giriş edin' }); return }
@@ -84,8 +116,9 @@ export default function MarketView() {
     if (!address.trim() || phone.trim().length < 7) { toast({ title: 'Ünvan və telefon tələb olunur' }); return }
     setBusy(true)
     try {
-      const d = await apiJson<{ order: { id: string; total: number } }>('/api/shop/orders', { method: 'POST', headers: authHeaders(authToken), body: JSON.stringify({ productId: buying.id, qty: Number(qty) || 1, address, phone }) })
+      const d = await apiJson<{ order: { id: string; total: number }; payMode?: 'stripe' | 'demo' }>('/api/shop/orders', { method: 'POST', headers: authHeaders(authToken), body: JSON.stringify({ productId: buying.id, qty: Number(qty) || 1, address, phone }) })
       setPayOrderId(d.order.id)
+      if (d.payMode) setPayMode(d.payMode)
       setStep('pay')
       toast({ title: 'Sifariş yaradıldı', description: 'İndi ödənişi tamamlayın — ödənilməmiş sifariş satıcıya getmir' })
     } catch (e) { toast({ title: 'Xəta', description: (e as Error).message }) } finally { setBusy(false) }
@@ -95,10 +128,18 @@ export default function MarketView() {
     if (!buying || !authToken || !payOrderId) return
     setBusy(true)
     try {
-      await apiJson('/api/shop/orders', {
+      const payload: Record<string, unknown> = { id: payOrderId, action: 'pay' }
+      if (payMode !== 'stripe') payload.card = card.replace(/\s+/g, '') // yalnız DEMO rejimi
+      const d = await apiJson<{ redirectUrl?: string }>('/api/shop/orders', {
         method: 'PATCH', headers: authHeaders(authToken),
-        body: JSON.stringify({ id: payOrderId, action: 'pay', card: card.replace(/\s+/g, '') }),
+        body: JSON.stringify(payload),
       })
+      if (d.redirectUrl) {
+        // STRIPE: kart məlumatı Stripe-in səhifəsində daxil edilir — bizə gəlmir
+        toast({ title: 'Stripe səhifəsinə keçilir', description: 'Ödənişdən sonra avtomatik geri qayıdacaqsınız' })
+        window.location.assign(d.redirectUrl)
+        return
+      }
       toast({ title: 'Ödəniş uğurlu ✓', description: 'Sifariş satıcıya göndərildi — statusu "Sifarişlərim"-də izləyin' })
       setBuying(null); setPayOrderId(null)
       loadOrders(); loadProducts()
@@ -218,7 +259,7 @@ export default function MarketView() {
           <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-[var(--r-xl)] border border-[var(--line)] bg-[var(--surface)] p-5 shadow-2xl sm:rounded-[var(--r-xl)] sm:p-6">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="pl-eyebrow"><i aria-hidden="true" />{step === 'form' ? 'Sifariş məlumatları' : 'Ödəniş (DEMO kart)'}</p>
+                <p className="pl-eyebrow"><i aria-hidden="true" />{step === 'form' ? 'Sifariş məlumatları' : payMode === 'stripe' ? 'Ödəniş · Stripe' : 'Ödəniş · DEMO kart'}</p>
                 <h3 className="mt-1.5 text-[17px] font-bold text-[var(--ink)]">{buying.name}</h3>
                 <p className="text-[13px] text-[var(--muted)]">{buying.price} ₼ × {qty} = <b className="text-[var(--ink)]">{(buying.price * (Number(qty) || 1)).toFixed(2)} ₼</b></p>
               </div>
@@ -241,6 +282,17 @@ export default function MarketView() {
                 </label>
                 <button type="button" disabled={busy} onClick={createOrder} className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[var(--deep)] px-5 py-3 text-[14.5px] font-semibold text-[var(--deep-ink)] hover:opacity-90 disabled:opacity-50">
                   {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Truck className="size-4" aria-hidden="true" />} Ödənişə keç
+                </button>
+              </div>
+            ) : payMode === 'stripe' ? (
+              <div className="mt-4 space-y-3">
+                <div className="rounded-[12px] border border-[var(--line)] bg-[var(--tint)] p-3.5 text-[12.5px] leading-relaxed text-[var(--muted)]">
+                  <b className="text-[var(--ink)]">Stripe ilə təhlükəsiz ödəniş:</b> düyməyə basanda
+                  Stripe-in qorunan ödəniş səhifəsinə keçəcəksiniz — kart məlumatınız saytımıza
+                  HEÇ GƏLMİR, ödənişdən sonra avtomatik geri qayıdacaqsınız.
+                </div>
+                <button type="button" disabled={busy} onClick={pay} className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[var(--good)] px-5 py-3 text-[14.5px] font-semibold text-white hover:opacity-90 disabled:opacity-50">
+                  {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <CreditCard className="size-4" aria-hidden="true" />} Stripe ilə {(buying.price * (Number(qty) || 1)).toFixed(2)} ₼ ödə
                 </button>
               </div>
             ) : (
@@ -273,8 +325,9 @@ export default function MarketView() {
       )}
 
       <TipNote>
-        Ödəniş uğurlu olanda məhsul stokdan düşür və sifariş satıcıya görünür. Göndərilməmiş sifarişi ləğv etsəniz
-        pul geri qaytarılır və stok bərpa olunur. Ödənişi tamamlanmamış sifarişlər satıcıya göndərilmir.
+        {payMode === 'stripe'
+          ? 'Ödəniş Stripe-in təhlükəsiz səhifəsində aparılır — kart məlumatı sayta GƏLMİR. Ödəniş uğurlu olanda stokdan düşür və sifariş satıcıya görünür; göndərilməmiş sifarişi ləğv etsəniz pul Stripe-dən GERİ QAYIDIR və stok bərpa olunur.'
+          : 'Ödəniş uğurlu olanda məhsul stokdan düşür və sifariş satıcıya görünür. Göndərilməmiş sifarişi ləğv etsəniz pul geri qaytarılır və stok bərpa olunur. Ödənişi tamamlanmamış sifarişlər satıcıya göndərilmir.'}
       </TipNote>
     </div>
   )

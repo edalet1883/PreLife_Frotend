@@ -33,3 +33,16 @@ services:
         sync: false
       - key: SMTP_FROM
         sync: false
+      # MARKET ödənişləri üçün STRIPE (Render panelində doldurulur — sync: false):
+      #   STRIPE_SECRET_KEY = sk_test_... (test) və ya sk_live_... (real)
+      #   STRIPE_CURRENCY   = azn (default — istəyə görə usd/eur)
+      #   STRIPE_WEBHOOK_SECRET = Stripe Dashboard → Webhooks → endpoint:
+      #     https://<sizin-sayt>.onrender.com/api/shop/stripe-webhook (checkout.session.completed)
+      # STRIPE_SECRET_KEY doldurulmayınca sayt DEMO kart rejimində işləyir (test kartı).
+      # Kart məlumatı sayta HEÇ GƏLMİR — istifadəçi Stripe-in səhifəsində ödəyir.
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_CURRENCY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false

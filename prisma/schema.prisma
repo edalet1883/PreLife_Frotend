@@ -435,7 +435,8 @@ model ShopOrder {
   paid        Boolean @default(false)
   cancelNote  String  @default("")
   cancelledBy String? // "buyer" | "seller"
-  paymentRef  String  @default("") // demo ödəniş referansı
+  paymentRef  String  @default("") // ödəniş referansı (demo və ya Stripe payment_intent)
+  stripeSessionId String? // Stripe Checkout sessiya id (real ödəniş rejimi)
 
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
