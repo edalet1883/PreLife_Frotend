@@ -1,17 +1,47 @@
-// Kabinet auth yardımcısı — Authorization: Bearer token → Specialist.
-// Token cədvəldə axtarılır, vaxtı bitibsə ləğv olunmur (silinir) və null qaytarır.
+// Auth yardımcısı — User əsaslı yeni sistem.
+//   • Authorization: Bearer <token> → UserToken → User
+//   • Rol yoxlamaları: requireUser / requirePsychologist / requireAdmin
+// Psixoloq YALNIZ öz məlumatlarını görür — hər API öz where şərtini yazır.
 import type { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
+import type { User } from '@prisma/client'
 
-export async function authSpecialist(req: NextRequest) {
+export interface AuthUser {
+  id: string
+  email: string
+  name: string
+  phone: string | null
+  role: string
+  emailVerified: boolean
+}
+
+export function toAuthUser(u: User): AuthUser {
+  return { id: u.id, email: u.email, name: u.name, phone: u.phone, role: u.role, emailVerified: u.emailVerified }
+}
+
+/** Token-dən hazırkı istifadəçini tapır (vaxtı bitibsə null). */
+export async function authUser(req: NextRequest): Promise<AuthUser | null> {
   const token = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '').trim()
   if (!token) return null
-  const row = await db.token.findUnique({ where: { token }, include: { specialist: true } })
+  const row = await db.userToken.findUnique({ where: { token }, include: { user: true } })
   if (!row) return null
   if (row.expiresAt < new Date()) {
-    await db.token.delete({ where: { id: row.id } }).catch(() => {})
+    await db.userToken.delete({ where: { id: row.id } }).catch(() => {})
     return null
   }
-  const sp = row.specialist
-  return { id: sp.id, name: sp.name, role: sp.role, title: sp.title, photo: sp.photo, email: sp.email, price: sp.price, isAdmin: sp.isAdmin, meetLink: sp.meetLink }
+  return toAuthUser(row.user)
+}
+
+/** Psixoloq rolunu tələb edir. */
+export async function requirePsychologist(req: NextRequest): Promise<AuthUser | null> {
+  const me = await authUser(req)
+  if (!me || me.role !== 'psychologist') return null
+  return me
+}
+
+/** Baş admin rolunu tələb edir. */
+export async function requireAdmin(req: NextRequest): Promise<AuthUser | null> {
+  const me = await authUser(req)
+  if (!me || me.role !== 'admin') return null
+  return me
 }

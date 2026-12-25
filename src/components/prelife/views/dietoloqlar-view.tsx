@@ -145,7 +145,7 @@ function DietoloqCard({ d }: { d: Dietitian }) {
       setNote('')
       toast({
         title: 'Bron göndərildi',
-        description: `${d.name} · ${date} ${time} · ${topic} — cavab kabinetdə görünəcək.`,
+        description: `${d.name} · ${date} ${time} · ${topic} — cavab Öz İşim panelində görünəcək.`,
       })
     } catch (e) {
       toast({ title: 'Bron alınmadı', description: e instanceof Error ? e.message : 'Server xətası' })
@@ -208,7 +208,7 @@ function DietoloqCard({ d }: { d: Dietitian }) {
         </button>
       </div>
 
-      {/* Bron modalı — serverə göndərilir, dietoloq kabinetində gözləyən istək kimi görünür */}
+      {/* Bron modalı — serverə göndərilir, dietoloqun Öz İşim panelində gözləyən istək kimi görünür */}
       {booking &&
         createPortal(
           <div

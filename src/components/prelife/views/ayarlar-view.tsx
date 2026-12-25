@@ -1,38 +1,61 @@
 'use client'
 
-import { Moon, Sun, UserRound, Zap } from 'lucide-react'
+import { Moon, Sun, UserRound, Zap, LogOut, BadgeCheck } from 'lucide-react'
 import { ViewHeader } from '@/components/prelife/view-shell'
-import { DEMO_USER } from '@/lib/data'
 import { usePreLife } from '@/lib/store'
 
 export default function AyarlarView() {
   const { dark, setDark, noAnim, setNoAnim } = usePreLife()
+  const authUser = usePreLife((s) => s.authUser)
+  const authToken = usePreLife((s) => s.authToken)
+  const logout = usePreLife((s) => s.logout)
+
+  const ROLE_LABEL = authUser?.role === 'admin' ? 'Baş admin' : authUser?.role === 'psychologist' ? 'Psixoloq' : 'İstifadəçi'
 
   return (
     <div>
       <ViewHeader eyebrow="PreLife · Ayarlar" title="Ayarlar" sub="Profil və tətbiq parametrləri" />
 
       <div className="max-w-2xl space-y-4">
-        {/* Profil */}
+        {/* Profil — real istifadəçi */}
         <div className="pl-card flex items-center gap-4 p-5">
           <div
             className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[var(--deep)] text-xl font-bold text-[var(--deep-ink)]"
             aria-hidden="true"
           >
-            {DEMO_USER.initial}
+            {authUser ? authUser.name.split(' ').map((x) => x[0]).slice(0, 2).join('') : '?'}
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-[17px] font-semibold text-[var(--ink)]">{DEMO_USER.name}</h2>
-              <span className="rounded-full bg-[var(--accent)]/15 px-2.5 py-0.5 text-[12px] font-semibold text-[var(--accent-text)]">
-                {DEMO_USER.role}
-              </span>
+              <h2 className="text-[17px] font-semibold text-[var(--ink)]">{authUser?.name ?? 'Giriş edilməyib'}</h2>
+              {authUser && (
+                <span className="rounded-full bg-[var(--accent)]/15 px-2.5 py-0.5 text-[12px] font-semibold text-[var(--accent-text)]">
+                  {ROLE_LABEL}
+                </span>
+              )}
+              {authUser?.psyVerified && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--good)]/12 px-2.5 py-0.5 text-[12px] font-semibold text-[var(--good)]">
+                  <BadgeCheck className="size-3.5" aria-hidden="true" /> Doğrulanıb
+                </span>
+              )}
             </div>
             <p className="mt-1.5 flex items-center gap-1.5 text-[14px] text-[var(--muted)]">
               <UserRound className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="truncate">{DEMO_USER.email}</span>
+              <span className="truncate">{authUser?.email ?? '—'}</span>
             </p>
           </div>
+          {authUser && (
+            <button
+              type="button"
+              onClick={async () => {
+                if (authToken) await fetch('/api/auth/me', { method: 'POST', headers: { Authorization: `Bearer ${authToken}` } }).catch(() => {})
+                logout()
+              }}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--line-strong)] px-3.5 py-2 text-[13px] font-semibold text-[var(--muted)] transition-colors hover:border-[var(--alert)]/50 hover:text-[var(--alert)]"
+            >
+              <LogOut className="size-3.5" aria-hidden="true" /> Çıxış
+            </button>
+          )}
         </div>
 
         {/* Parametrlər */}

@@ -1,115 +1,155 @@
-// PreLife — kabinet seed: data.ts-dəki mütəxəssisləri Specialist cədvəlinə yazır.
-// Parol hamısı "1111" (demo). İşə salma: node prisma/seed.mjs
+// PreLife — yeni seed: User əsaslı sistem.
+//   • Baş admin (admin@prelife.az / Admin123!)
+//   • 8 psixoloq — User (role: psychologist) + PsyProfile (verified: true)
+//   • 1 demo müştəri (demo@prelife.az / Demo123!)
+//   • Psixoloqlar üçün nümunə təqvim slotları (gələcək 7 gün, 10:00–19:00 arası)
+// Parollar hamısı SHA-256 ilə hash olunur.
+// İşə salma: node prisma/seed.mjs
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
 import { PrismaClient } from '@prisma/client'
 
 const db = new PrismaClient()
+const hash = (s) => createHash('sha256').update(s).digest('hex')
 
-// data.ts-dən PSIXOLOQLAR + DIETITIANS siyahılarını regex ilə çəkirik
-// (tsx import-etmək tələb etməmək üçün — sadə parser).
-const src = readFileSync('src/lib/data.ts', 'utf8')
+// data.ts-dəki 8 psixoloqun kart məlumatları (şəkil yolları ilə)
+const PSY = [
+  {
+    id: 'aysu', name: 'Aysu Əliyeva', email: 'aysu.psix@gmail.com', photo: '/images/psixoloqlar/aysu.jpg',
+    title: 'Kliniki psixoloq', tags: 'Anksiyete,Panik atalar,Stress', methods: 'KDT,Metəqliq şüur,Nəfəs terapiyası',
+    about: 'Narahatlıq, panik atalar və xroniki stress üzrə qısa müddətli effektiv sxemlər qurur.', exp: '9 il təcrübə',
+    price: 50, firstPrice: 40,
+  },
+  {
+    id: 'resad', name: 'Rəşad Əhmədov', email: 'resad.psix@gmail.com', photo: '/images/psixoloqlar/resad.jpg',
+    title: 'İdman psixoloqu', tags: 'Motivasiya,Yarışma,Məşq disiplini', methods: 'Məqsəd mexanikası,Vizualizasiya,Özünütənzimləmə',
+    about: 'İdmançılarla işləyir: məqsəd qoyma, yarış öncəsi gərginlik və məşq rejiminin saxlanması.', exp: '11 il təcrübə',
+    price: 55, firstPrice: 45,
+  },
+  {
+    id: 'leyla', name: 'Ləyla Hüseynova', email: 'leyla.psix@gmail.com', photo: '/images/psixoloqlar/leyla.jpg',
+    title: 'KDT terapevti', tags: 'Depressiya,Obsesiv fikirlər,Özünü tənqid', methods: 'KDT,Fikir jurnalı,Davranış eksperimentləri',
+    about: 'Koqnitiv-davranış terapiyası ilə fikir vərdişlərini addım-addım yenidən qurur.', exp: '7 il təcrübə',
+    price: 45, firstPrice: 38,
+  },
+  {
+    id: 'tural', name: 'Tural Nağıyev', email: 'tural.psix@gmail.com', photo: '/images/psixoloqlar/tural.jpg',
+    title: 'Ailə və münasibət terapevti', tags: 'Münasibətlər,Ailə,Ünsiyyət', methods: 'Emosional fokuslu terapiya,Sistemli yanaşma',
+    about: 'Cütlük və ailə seanslarında ünsiyyət bloklarını açır, "sakit dialoq" sxemi qurur.', exp: '10 il təcrübə',
+    price: 48, firstPrice: 42, therapyFormat: 'both',
+  },
+  {
+    id: 'nermin', name: 'Nərmin Soltanova', email: 'nermin.psix@gmail.com', photo: '/images/psixoloqlar/nermin.jpg',
+    title: 'Stress menecmenti mütəxəssisi', tags: 'Burnout,Yuxu,Stress', methods: 'Yuxu gigiyenası,Bərpa planı,Relaksasiya',
+    about: 'Yandırılma sindromu və yuxu pozğunluqları: bərpa planı, sərhədlər, yuxu gigiyenası.', exp: '6 il təcrübə',
+    price: 40, firstPrice: 35,
+  },
+  {
+    id: 'elshad', name: 'Elşad Kərimli', email: 'elshad.psix@gmail.com', photo: '/images/psixoloqlar/elshad.jpg',
+    title: 'NLP və motivasiya praktiki', tags: 'Motivasiya,Vərdişlər,Hədəflər', methods: 'NLP,Vərdiş dizaynı,Mentorluq',
+    about: 'Vərdiş döngələrini və hədəf sxemlərini qurur — kiçik addımlarla böyük dəyişiklik.', exp: '8 il təcrübə',
+    price: 42, firstPrice: 36,
+  },
+  {
+    id: 'gunel', name: 'Günel Məmmədova', email: 'gunel.psix@gmail.com', photo: '/images/psixoloqlar/gunel.jpg',
+    title: 'Uşaq və yeniyetmə psixoloqu', tags: 'Uşaq,Yeniyetmə,Dinləmə', methods: 'Oyun terapiyası,Emosional tənzimləmə',
+    about: 'Uşaqlarda özgüvən, şagvigasiya və emosional tənzimləmə üzrə oyunla terapiya.', exp: '5 il təcrübə',
+    price: 38, firstPrice: 32, ageGroups: 'uşaq,ergen',
+  },
+  {
+    id: 'kamran', name: 'Kamran Yusifov', email: 'kamran.psix@gmail.com', photo: '/images/psixoloqlar/kamran.jpg',
+    title: 'Travma terapiyası (EMDR)', tags: 'Travma,Qorxular,Bərpa', methods: 'EMDR,Təhlükəsizlik texnikaları',
+    about: 'EMDR ilə travmatik xatirələrin emalı — təhlükəsiz, addım-addım bərpa prosesi.', exp: '12 il təcrübə',
+    price: 60, firstPrice: 50,
+  },
+]
 
-function grabArray(name) {
-  const i = src.indexOf(`export const ${name}`)
-  if (i < 0) return []
-  // Tip yazılışındakı [] bracket-ini deyil, təyinatdakı massivi tap:
-  // "export const X: Tip[] = [" — '='-dən sonrakı ilk '[' massivin özüdür.
-  const eq = src.indexOf('=', i)
-  const start = src.indexOf('[', eq)
-  let depth = 0, end = -1
-  for (let j = start; j < src.length; j++) {
-    if (src[j] === '[') depth++
-    if (src[j] === ']') {
-      depth--
-      if (depth === 0) { end = j; break }
-    }
+// Təqvim slotları: gələcək 7 gün üçün 10:00–19:00 hər saat (psixoloq bunlardan
+// istədiyini "dolu" edə bilər; burada sadə nümunə olaraq hamısı "boş" açılır)
+function nextDays(n) {
+  const out = []
+  const now = new Date()
+  for (let i = 1; i <= n; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i)
+    const p = (x) => String(x).padStart(2, '0')
+    out.push(`${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`)
   }
-  const body = src.slice(start, end + 1)
-  // obyekt blokları: { ... } — sadə brace dərinliyi ilə
-  const items = []
-  let d = 0, cur = ''
-  for (const ch of body) {
-    if (ch === '{') { d++; if (d === 1) { cur = ''; continue } }
-    if (ch === '}') { d--; if (d === 0) { items.push(cur); continue } }
-    if (d >= 1) cur += ch
-  }
-  return items.map(parseObj)
-}
-
-function parseObj(body) {
-  const out = {}
-  // sətir-sətir: key: 'value' | key: number
-  const re = /(\w+):\s*(?:'([^']*)'|"([^"]*)"|(\d+(?:\.\d+)))/g
-  let m
-  while ((m = re.exec(body))) out[m[1]] = m[4] !== undefined ? Number(m[4]) : (m[2] ?? m[3])
   return out
 }
 
-const psy = grabArray('PSIXOLOQLAR')
-const diet = grabArray('DIETITIANS')
-console.log(`tapıldı: ${psy.length} psixoloq, ${diet.length} dietoloq`)
+async function main() {
+  console.log('seed başlayır...')
 
-// E-poçt ünvanı: id-dən (məs. aysu → aysu@prelife.az); nurlan dietoloq —
-// adı dietoloqlarla uyğunlaşdırmaq üçün "nurlan.diets" istifadə olunur.
-function emailOf(id, role) {
-  if (role === 'dietoloq') return `${id}.diets@gmail.com`.replace('nurlan.diets', 'nurlan.diets')
-  return `${id}.psix@gmail.com`
-}
+  // Köhnə Specialist demo hesablarını təmizlə (artıq istifadə olunmur)
+  await db.specialist.deleteMany({})
 
-const hash = (s) => createHash('sha256').update(s).digest('hex')
-
-const rows = [
-  ...psy.map((p) => ({
-    id: p.id,
-    email: emailOf(p.id, 'psixoloq'),
-    password: hash('1111'),
-    name: p.name,
-    role: 'psixoloq',
-    title: p.role,
-    photo: p.photo,
-    price: p.price ?? 50,
-    meetLink: `https://meet.google.com/prelife-${p.id}`,
-  })),
-  ...diet.map((d) => ({
-    id: d.id,
-    email: emailOf(d.id, 'dietoloq'),
-    password: hash('1111'),
-    name: d.name,
-    role: 'dietoloq',
-    title: d.role,
-    photo: d.photo,
-    price: d.price ?? 45,
-    meetLink: `https://meet.google.com/prelife-${d.id}`,
-  })),
-]
-
-for (const r of rows) {
-  await db.specialist.upsert({
-    where: { id: r.id },
-    create: r,
-    update: { email: r.email, password: r.password, name: r.name, role: r.role, title: r.title, photo: r.photo, price: r.price, meetLink: r.meetLink },
+  // Baş admin
+  const admin = await db.user.upsert({
+    where: { email: 'admin@prelife.az' },
+    create: { name: 'Baş Admin', email: 'admin@prelife.az', passwordHash: hash('Admin123!'), role: 'admin', emailVerified: true },
+    update: { passwordHash: hash('Admin123!'), role: 'admin', emailVerified: true },
   })
-  console.log(`  ${r.role === 'psixoloq' ? '🧠' : '🥗'} ${r.name} — ${r.email} / 1111 · ${r.meetLink}`)
+  console.log('  👑 Baş Admin — admin@prelife.az / Admin123!')
+
+  // Psixoloqlar
+  const days = nextDays(7)
+  for (const p of PSY) {
+    const user = await db.user.upsert({
+      where: { email: p.email },
+      create: { name: p.name, email: p.email, passwordHash: hash('Psixolog123!'), role: 'psychologist', emailVerified: true },
+      update: { passwordHash: hash('Psixolog123!'), role: 'psychologist', emailVerified: true },
+    })
+    const profile = await db.psyProfile.upsert({
+      where: { userId: user.id },
+      create: {
+        userId: user.id,
+        photo: p.photo,
+        title: p.title,
+        about: `${p.about} ${p.exp}.`,
+        education: 'Bakalavr + magistratura (psixologiya üzrə), sertifikatlı terapiya təlimləri.',
+        certificates: 'Peşəkar birlik üzvlüyü, davamı təlimlər.',
+        tags: p.tags,
+        methods: p.methods,
+        ageGroups: p.ageGroups ?? 'ergen,yetkin',
+        therapyFormat: p.therapyFormat ?? 'individual',
+        sessionFormat: 'both',
+        address: 'Bakı şəh., mərkəz (dəqiq ünvan seans təsdiqində bildirilir)',
+        languages: 'Azərbaycan dili,English',
+        price: p.price,
+        firstPrice: p.firstPrice,
+        durationMin: 50,
+        instagram: `https://instagram.com/${p.id}.psixologiya`,
+        verified: true, // seed psixoloqları hazırda doğrulanmış sayılır
+      },
+      update: {
+        photo: p.photo, title: p.title, tags: p.tags, methods: p.methods,
+        price: p.price, firstPrice: p.firstPrice, verified: true,
+      },
+    })
+
+    // Təqvim: 7 gün × 10:00–19:00 boş slotlar
+    await db.calendarSlot.deleteMany({ where: { userId: user.id } })
+    for (const date of days) {
+      for (let h = 10; h <= 19; h++) {
+        const time = `${String(h).padStart(2, '0')}:00`
+        await db.calendarSlot.create({ data: { userId: user.id, date, time, busy: false } })
+      }
+    }
+    console.log(`  🧠 ${p.name} — ${p.email} / Psixolog123! (verified)`)
+  }
+
+  // Demo müştəri
+  await db.user.upsert({
+    where: { email: 'demo@prelife.az' },
+    create: { name: 'Demo Müştəri', email: 'demo@prelife.az', passwordHash: hash('Demo123!'), role: 'user', emailVerified: true },
+    update: { passwordHash: hash('Demo123!'), emailVerified: true },
+  })
+  console.log('  👤 Demo Müştəri — demo@prelife.az / Demo123!')
+
+  await db.$disconnect()
+  console.log('seed bitdi')
 }
 
-// Baş admin — bütün mütəxəssislərin meet hesablarını və statistikasını görür
-await db.specialist.upsert({
-  where: { email: 'admin@prelife.az' },
-  create: {
-    id: 'bas-admin',
-    email: 'admin@prelife.az',
-    password: hash('1111'),
-    name: 'Baş Admin',
-    role: 'admin',
-    title: 'Platforma administratoru',
-    photo: '/images/psixoloqlar/aysu.jpg',
-    price: 0,
-    isAdmin: true,
-  },
-  update: { password: hash('1111'), name: 'Baş Admin', role: 'admin', isAdmin: true },
+main().catch((e) => {
+  console.error(e)
+  process.exit(1)
 })
-console.log('  👑 Baş Admin — admin@prelife.az / 1111')
-
-await db.$disconnect()
-console.log('seed bitdi')

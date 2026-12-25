@@ -19,3 +19,16 @@ services:
         sync: false
       - key: ZAI_API_KEY
         sync: false
+      # OTP e-poçtları üçün SMTP (Render panelində doldurulur — sync: false):
+      # Gmail: SMTP_HOST=smtp.gmail.com, SMTP_PORT=465, SMTP_USER=<gmail>, SMTP_PASS=<app-password>
+      # SMTP doldurulmayınca demo rejimi işləyir: kod ekranda göstərilir.
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: SMTP_FROM
+        sync: false

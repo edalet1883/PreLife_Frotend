@@ -29,7 +29,7 @@ export function ViewHeader({
   const img = group ? (GROUP_IMAGE[group.id] ?? GROUP_IMAGE.idman)[dark ? 'dark' : 'light'] : null
 
   // Ayarlar / yetkili bölmələri — bölməyə aid deyil: şəkilsiz adi başlıq
-  if (view === 'ayarlar' || view === 'oz-isim' || view === 'kabinet' || !group || !img) {
+  if (view === 'ayarlar' || view === 'oz-isim' || !group || !img) {
     return (
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>

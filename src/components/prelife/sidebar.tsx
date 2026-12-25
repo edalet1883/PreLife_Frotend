@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Logo } from './logo'
 import { usePreLife, type ViewId } from '@/lib/store'
-import { DEMO_USER, WEEK_PLAN, todayDayIndex } from '@/lib/data'
 import { cn } from '@/lib/utils'
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
@@ -11,8 +10,9 @@ import { useMounted } from '@/hooks/use-mounted'
 import {
   Dumbbell, Apple, Brain, BookOpen, Crown, Moon, Settings, Menu, ChevronDown,
   Droplets, CalendarCheck, Sun, PanelLeftClose, PanelLeftOpen,
-  UserRound, BriefcaseBusiness,
+  UserRound, BriefcaseBusiness, Bell, LogOut,
 } from 'lucide-react'
+import { WEEK_PLAN, todayDayIndex } from '@/lib/data'
 
 interface NavGroup {
   id: string
@@ -20,7 +20,7 @@ interface NavGroup {
   hint: string
   icon: React.ReactNode
   items: { id: ViewId; label: string }[]
-  /** Yalnız giriş etmiş yetkililər üçün görünən bölmə */
+  /** Yalnız psixoloq və baş admin üçün görünən bölmə */
   staffOnly?: boolean
 }
 
@@ -28,9 +28,9 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     id: 'oz-isim',
     label: 'Öz İşim',
-    hint: 'Yetkili vəzifələri',
+    hint: 'Psixoloq paneli',
     icon: <BriefcaseBusiness className="h-4 w-4" aria-hidden="true" />,
-    items: [{ id: 'oz-isim', label: 'Vəzifələrim' }],
+    items: [{ id: 'oz-isim', label: 'Panelim' }],
     staffOnly: true,
   },
   {
@@ -89,13 +89,6 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    id: 'kabinet',
-    label: 'Mütəxəssis kabineti',
-    hint: 'Gələn seanslar · qəbul / rədd',
-    icon: <UserRound className="h-4 w-4" aria-hidden="true" />,
-    items: [{ id: 'kabinet', label: 'Kabinet' }],
-  },
-  {
     id: 'abunelik',
     label: 'Abunəlik',
     hint: 'Telebə · Pro · Plus',
@@ -109,9 +102,9 @@ export function groupOfView(v: ViewId): string {
   return 'idman'
 }
 
-/** Görünüş yetkili bölməsinə aiddirmi? (girişsiz istifadəçiyə yönləndirmək üçün) */
+/** Görünüş yetkili bölməsinə aiddirmi? (adi istifadəçiyə yönləndirmək üçün) */
 export function isStaffView(v: ViewId): boolean {
-  return v === 'oz-isim' || v === 'kabinet'
+  return v === 'oz-isim'
 }
 
 /** Bugünkü məşq və su widget-ları (bildirişlər) — kompakt */
@@ -137,7 +130,7 @@ function Notifications() {
 
   return (
     <div className="rounded-[var(--r-md)] border border-[var(--line)] bg-[var(--tint)] p-3">
-      <p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-[var(--muted)]">Bildirişlər</p>
+      <p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-[var(--muted)]">Bugünkü fəaliyyət</p>
       <div className="mt-2 flex items-center gap-2">
         <CalendarCheck className="h-4 w-4 shrink-0 text-[var(--accent)]" aria-hidden="true" />
         <p className="min-w-0 flex-1 truncate text-[12px] font-semibold">
@@ -168,26 +161,81 @@ function Notifications() {
   )
 }
 
+/** İstifadəçi bloku — real istifadəçi + rol + oxunmamış bildiriş + çıxış */
+function UserBlock({ onNavigate }: { onNavigate?: () => void }) {
+  const authUser = usePreLife((s) => s.authUser)
+  const authToken = usePreLife((s) => s.authToken)
+  const unread = usePreLife((s) => s.unread)
+  const logout = usePreLife((s) => s.logout)
+  const setView = usePreLife((s) => s.setView)
+
+  if (!authUser) return null
+
+  const ROLE_LABEL = authUser.role === 'admin' ? 'Baş admin' : authUser.role === 'psychologist' ? 'Psixoloq' : 'İstifadəçi'
+
+  return (
+    <div className="flex items-center gap-3 px-5">
+      <span
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--deep)] text-sm font-bold text-[var(--deep-ink)]"
+        aria-hidden="true"
+      >
+        {authUser.name.split(' ').map((x) => x[0]).slice(0, 2).join('')}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-semibold">{authUser.name}</p>
+        <span className="inline-block rounded-full bg-[var(--accent)]/15 px-2 py-0.5 text-[10.5px] font-semibold text-[var(--accent-text)]">
+          {ROLE_LABEL}
+        </span>
+      </div>
+      <div className="flex shrink-0 items-center gap-1">
+        {(authUser.role === 'psychologist' || authUser.role === 'admin') && (
+          <button
+            onClick={() => { setView('oz-isim'); onNavigate?.() }}
+            aria-label={`Öz İşim${unread ? ` — ${unread} oxunmamış bildiriş` : ''}`}
+            title="Öz İşim paneli"
+            className="relative flex h-8 w-8 items-center justify-center rounded-full text-[var(--muted)] transition-colors hover:bg-[var(--tint)] hover:text-[var(--ink)]"
+          >
+            <Bell className="h-4 w-4" aria-hidden="true" />
+            {unread > 0 && (
+              <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--alert)] px-1 text-[9.5px] font-extrabold text-white">
+                {unread > 9 ? '9+' : unread}
+              </span>
+            )}
+          </button>
+        )}
+        <button
+          onClick={async () => {
+            if (authToken) await fetch('/api/auth/me', { method: 'POST', headers: { Authorization: `Bearer ${authToken}` } }).catch(() => {})
+            logout()
+            onNavigate?.()
+          }}
+          aria-label="Çıxış"
+          title="Çıxış"
+          className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--muted)] transition-colors hover:bg-[var(--tint)] hover:text-[var(--alert)]"
+        >
+          <LogOut className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+  )
+}
+
 /**
  * Sidemenu məzmunu.
  * - Notion üslubunda akkordeon: eyni anda yalnız bir bölmə açıq olur.
- * - Bölmə başlığına klik → həmin bölmə açılır VƏ ilk səhifəyə keçid edilir
- *   (beləliklə hər klik həmişə "menyu açır").
- * - İstifadəçi + bildirişlər + bölmələr tək scroll sahəsində — heç bir element
- *   aşağıdakı düymələrin altında qalmır.
+ * - "Öz İşim" yalnız giriş etmiş psixoloq/admin roluna görünür.
  */
 function NavContent({ onNavigate, variant = 'desktop' }: { onNavigate?: () => void; variant?: 'desktop' | 'mobile' }) {
   const { view, setView, setSidebarOpen, dark, setDark } = usePreLife()
-  const kabinetUser = usePreLife((s) => s.kabinetUser)
+  const authUser = usePreLife((s) => s.authUser)
   const activeGroup = groupOfView(view)
-  /** Aktiv bölmənin alt-menyesi istifadəçi tərəfindən bağlanıbsa */
   const [manualClosed, setManualClosed] = useState(false)
   const listRef = useRef<HTMLUListElement>(null)
   const openGroup = manualClosed ? null : activeGroup
-  // Yetkili bölmələri ("Öz İşim", "Kabinet") yalnız giriş etmiş yetkiliyə görünür
-  const groups = NAV_GROUPS.filter((g) => !g.staffOnly || (g.staffOnly && kabinetUser))
+  // "Öz İşim" yalnız psixoloq/admin rolundadır
+  const isStaff = authUser?.role === 'psychologist' || authUser?.role === 'admin'
+  const groups = NAV_GROUPS.filter((g) => !g.staffOnly || (g.staffOnly && isStaff))
 
-  // Görünüş dəyişəndə aktiv elementi görünüşə gətir
   useEffect(() => {
     const el = listRef.current?.querySelector('[aria-current="page"]')
     el?.scrollIntoView({ block: 'nearest' })
@@ -201,17 +249,15 @@ function NavContent({ onNavigate, variant = 'desktop' }: { onNavigate?: () => vo
 
   const onGroupClick = (g: NavGroup) => {
     if (g.id === activeGroup) {
-      // Aktiv bölmənin alt-menysünü aç/bağla
       setManualClosed((c) => !c)
     } else {
-      // Başqa bölməyə klik → aç və ilk səhifəsinə keç
       go(g.items[0].id)
     }
   }
 
   return (
     <div className="flex h-full flex-col">
-      {/* Loqo + yığma düyməsi (Notion üslubu) */}
+      {/* Loqo + yığma */}
       <div className="flex items-center justify-between gap-2 px-5 pb-3 pt-5">
         <button onClick={() => go('plan')} aria-label="PreLife — əsas səhifə" className="min-w-0">
           <Logo size="md" />
@@ -228,23 +274,16 @@ function NavContent({ onNavigate, variant = 'desktop' }: { onNavigate?: () => vo
         )}
       </div>
 
-      {/* Tək scroll sahəsi: istifadəçi + bildirişlər + bölmələr */}
+      {/* Tək scroll sahəsi */}
       <div className="pl-scroll min-h-0 flex-1 overflow-y-auto pb-4">
         {/* İstifadəçi */}
-        <div className="flex items-center gap-3 px-5">
-          <span
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--deep)] text-sm font-bold text-[var(--deep-ink)]"
-            aria-hidden="true"
-          >
-            {DEMO_USER.initial}
-          </span>
-          <div className="min-w-0">
-            <p className="truncate text-sm font-semibold">{DEMO_USER.name}</p>
-            <span className="inline-block rounded-full bg-[var(--accent)]/15 px-2 py-0.5 text-[10.5px] font-semibold text-[var(--accent-text)]">
-              {DEMO_USER.role}
+        {authUser ? <UserBlock onNavigate={onNavigate} /> : (
+          <div className="px-5">
+            <span className="inline-flex items-center gap-2 rounded-full bg-[var(--tint)] px-3 py-1.5 text-[12px] font-semibold text-[var(--muted)]">
+              <UserRound className="size-3.5" aria-hidden="true" /> Giriş edilməyib
             </span>
           </div>
-        </div>
+        )}
 
         {/* Bildirişlər */}
         <div className="mt-3 px-5">
@@ -268,8 +307,6 @@ function NavContent({ onNavigate, variant = 'desktop' }: { onNavigate?: () => vo
                       isActive && !isOpen ? 'bg-[var(--accent)]/12' : 'hover:bg-[var(--tint)]'
                     )}
                   >
-                    {/* İkon — hər bölmənin ÖZ rəngində (PDF palitrası),
-                        ölçüsü dəyişmir, aktiv olanda fon güclənir */}
                     <span
                       className={cn(
                         'flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors',
@@ -280,7 +317,6 @@ function NavContent({ onNavigate, variant = 'desktop' }: { onNavigate?: () => vo
                     >
                       {g.icon}
                     </span>
-                    {/* Məlumat solda — ikon ölçüsü dəyişmir */}
                     <span className="min-w-0 flex-1">
                       <span className="block text-[15px] font-semibold leading-tight">{g.label}</span>
                       <span className="block truncate text-[12px] text-[var(--muted)]">{g.hint}</span>
@@ -317,7 +353,7 @@ function NavContent({ onNavigate, variant = 'desktop' }: { onNavigate?: () => vo
         </nav>
       </div>
 
-      {/* Alt alətlər — sabit, kompakt */}
+      {/* Alt alətlər */}
       <div className="border-t border-[var(--line)] px-3 py-2.5">
         <div className="flex gap-1.5">
           <button
@@ -346,7 +382,7 @@ function NavContent({ onNavigate, variant = 'desktop' }: { onNavigate?: () => vo
   )
 }
 
-/** Desktop sidemenu — Notion üslubunda tam yığıla bilən */
+/** Desktop sidemenu */
 export function Sidebar() {
   const open = usePreLife((s) => s.sidebarOpen)
   return (
@@ -368,11 +404,7 @@ export function Sidebar() {
   )
 }
 
-/**
- * Menyu yığılıykən məzmunun yuxarı-solunda görünən açma düyməsi (axında —
- * Notion üslubu). Məzmun sola sürüşdüyü üçün düymə də onunla birlikdə
- * hərəkət edir, başlıqların üstünə düşmür.
- */
+/** Menyu yığılıykən açma düyməsi */
 export function SidebarExpandRow() {
   const setOpen = usePreLife((s) => s.setSidebarOpen)
   return (
@@ -393,24 +425,44 @@ export function SidebarExpandRow() {
 export function MobileTopBar() {
   const [open, setOpen] = useState(false)
   const { setView } = usePreLife()
+  const authUser = usePreLife((s) => s.authUser)
+  const unread = usePreLife((s) => s.unread)
+  const setViewFn = usePreLife((s) => s.setView)
+
   return (
     <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-[var(--line)] bg-[var(--surface)]/95 px-4 backdrop-blur lg:hidden">
       <button onClick={() => setView('plan')} aria-label="PreLife — əsas səhifə">
         <Logo size="sm" />
       </button>
-      <Sheet open={open} onOpenChange={setOpen}>
-        <SheetTrigger asChild>
-          <Button variant="outline" size="icon" className="rounded-full border-[var(--line-strong)]" aria-label="Menyunu aç">
-            <Menu className="h-5 w-5" />
-          </Button>
-        </SheetTrigger>
-        <SheetContent side="left" className="w-[300px] p-0" aria-describedby={undefined}>
-          <SheetTitle className="sr-only">Menyu</SheetTitle>
-          <div className="h-full">
-            <NavContent variant="mobile" onNavigate={() => setOpen(false)} />
-          </div>
-        </SheetContent>
-      </Sheet>
+      <div className="flex items-center gap-2">
+        {authUser && (authUser.role === 'psychologist' || authUser.role === 'admin') && (
+          <button
+            onClick={() => setViewFn('oz-isim')}
+            aria-label={`Öz İşim${unread ? ` — ${unread} oxunmamış` : ''}`}
+            className="relative flex h-9 w-9 items-center justify-center rounded-full border border-[var(--line)] text-[var(--muted)]"
+          >
+            <Bell className="h-4 w-4" aria-hidden="true" />
+            {unread > 0 && (
+              <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--alert)] px-1 text-[9.5px] font-extrabold text-white">
+                {unread > 9 ? '9+' : unread}
+              </span>
+            )}
+          </button>
+        )}
+        <Sheet open={open} onOpenChange={setOpen}>
+          <SheetTrigger asChild>
+            <Button variant="outline" size="icon" className="rounded-full border-[var(--line-strong)]" aria-label="Menyunu aç">
+              <Menu className="h-5 w-5" />
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="left" className="w-[300px] p-0" aria-describedby={undefined}>
+            <SheetTitle className="sr-only">Menyu</SheetTitle>
+            <div className="h-full">
+              <NavContent variant="mobile" onNavigate={() => setOpen(false)} />
+            </div>
+          </SheetContent>
+        </Sheet>
+      </div>
     </header>
   )
 }

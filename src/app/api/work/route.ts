@@ -1,32 +1,32 @@
-// GET /api/work — "Öz İşim" bölməsi: giriş etmiş yetkiliyə öz rolunun
-// vəzifələrini və ÖZ yazdığı gedişatları qaytarır.
-//   • Boss admin üçün — bütün rolların vəzifələri (nəzarət üçün).
-//   • Adi istifadəçi (girişsiz) — 401: bölmə görünmür, məzmun gəlmir.
+// GET /api/work — "Öz İşim" vəzifələri.
+//   • Psixoloq: öz rolunun vəzifələri + öz gedişatı (dietoloq rolları da qəbul edilir).
+//   • Baş admin: bütün vəzifələr (nəzarət) + admin tabları üçün məlumat.
+//   • Adi istifadəçi (rol "user"): 403 — panel görünmür.
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { authSpecialist } from '@/lib/auth'
+import { authUser } from '@/lib/auth'
 import { ensureWorkTasksSeeded, roleTasksFilter } from '@/lib/work-tasks'
 
 export async function GET(req: NextRequest) {
-  const me = await authSpecialist(req)
+  const me = await authUser(req)
   if (!me) return NextResponse.json({ error: 'Bu bölmə yalnız yetkililər üçündür' }, { status: 401 })
+  if (me.role === 'user') return NextResponse.json({ error: 'Bu bölmə yalnız psixoloqlar üçündür' }, { status: 403 })
 
-  // Standart vəzifələr hələ yazılmayıbsa (ilk açılış) — bir dəfəlik seed
   try {
     await ensureWorkTasksSeeded()
   } catch (e) {
     console.error('work-task seed xətası:', e)
   }
 
-  // Boss admin bütün vəzifələri görür; adi yetkili — öz rolununkiləri
-  const where = me.isAdmin ? { active: true } : roleTasksFilter(me.role)
+  const isAdmin = me.role === 'admin'
+  const where = isAdmin ? { active: true } : roleTasksFilter(me.role)
   const tasks = await db.workTask.findMany({
     where,
     orderBy: [{ priority: 'desc' }, { createdAt: 'asc' }],
     include: {
       updates: {
         orderBy: { createdAt: 'desc' },
-        include: { specialist: { select: { name: true, role: true } } },
+        include: { user: { select: { name: true, role: true } } },
       },
     },
   })
@@ -35,8 +35,7 @@ export async function GET(req: NextRequest) {
     me,
     tasks: tasks.map((t) => ({
       ...t,
-      // hər yetkili öz "bitdi" vəziyyətini görür
-      myUpdates: me.isAdmin ? [] : t.updates.filter((u) => u.specialistId === me.id),
+      myUpdates: isAdmin ? [] : t.updates.filter((u) => u.userId === me.id),
     })),
   })
 }

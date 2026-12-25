@@ -1,80 +1,157 @@
 'use client'
 
-// "Öz İşim" — yetkilinin (psixoloq / dietoloq) şəxsi iş bölməsi.
-// YALNIZ kabinetə giriş etmiş yetkililər görür (adi istifadəçiyə gizlidir):
-//   • Boss adminin roluna təyin etdiyi vəzifələr
-//   • Hər vəzifə — "Tamamlandı" düyməsi + şəxsi qeyd
-//   • Gedişat: nə vaxt kim nə edib (yalnız öz qeydləri)
-// Boss admin burada bütün rolların vəzifələrini nəzarət üçün görür;
-// idarəetmə (əlavə / sil) AdminPanel-dəki "Vəzifə idarəsi"ndədir.
+// "Öz İşim" — psixoloqun şəxsi iş paneli (yeni User-əsaslı sistem).
+// Yalnız giriş etmiş psixoloq VƏ baş admin görür:
+//   PSİXOLOQ tabları: Seanslar · Təqvim · Müştərilər · Gəlir · Profil ·
+//                     Doğrulama · Bildirişlər · Vəzifələrim
+//   ADMİN tabları:    İstifadəçilər (axtarış, rol ver/al) · Doğrulamalar ·
+//                     Vəzifə idarəsi · Statistika (YALNIZ toplam seans sayı)
+// Hər psixoloq YALNIZ öz məlumatlarını görür — server tərəfdə təmin olunur.
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  BriefcaseBusiness, Check, CheckCircle2, ClipboardList, History, Loader2,
-  LockKeyhole, RefreshCw, RotateCcw, StickyNote,
+  BadgeCheck, Ban, Bell, CalendarCheck, CalendarClock, CalendarX2, Check,
+  ClipboardList, FileText, Loader2, LockKeyhole, LogOut, Mail, Plus, RefreshCw,
+  Search, Trash2, TrendingUp, Upload, UserRound, Users, Wallet,
 } from 'lucide-react'
-import { ViewHeader, SectionHead, TipNote } from '@/components/prelife/view-shell'
-import { dateKey, usePreLife, type KabinetUser } from '@/lib/store'
+import { ViewHeader, TipNote } from '@/components/prelife/view-shell'
+import { dateKey, usePreLife, type AuthUser } from '@/lib/store'
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
 
 // ---------- API növləri ----------
 
-interface WUpdate {
+interface PsyDocInfo { id: string; name: string; mime: string; size: number; createdAt: string }
+
+interface PsyProfileData {
   id: string
-  taskId: string
-  specialistId: string
-  note?: string | null
-  done: boolean
-  createdAt: string
-  specialist?: { name: string; role: string } | null
+  photo: string
+  title: string
+  about: string
+  education: string
+  certificates: string
+  tags: string
+  methods: string
+  ageGroups: string
+  therapyFormat: string // individual | couple | both
+  sessionFormat: string // online | inperson | both
+  address: string
+  languages: string
+  price: number
+  firstPrice: number
+  durationMin: number
+  instagram: string | null
+  whatsapp: string | null
+  linkedin: string | null
+  youtube: string | null
+  web: string | null
+  verified: boolean
+  docs: PsyDocInfo[]
 }
 
-interface WTask {
+interface PsySession {
   id: string
-  role: string
-  title: string
-  description: string
-  priority: 'low' | 'normal' | 'high'
-  active: boolean
-  createdAt: string
-  updates: WUpdate[]
-  myUpdates?: WUpdate[]
+  date: string
+  time: string
+  topic: string
+  note: string | null
+  price: number
+  format: string
+  status: string
+  client: { id: string; name: string; email: string; phone: string | null }
 }
+
+interface PsyStats {
+  status: { pending: number; accepted: number; cancelled: number; done: number }
+  total: number
+  income: { day: number; week: number; month: number; total: number }
+  clients: {
+    total: number; newCount: number; oldCount: number
+    rows: { id: string; name: string; email: string; phone: string | null; sessions: number; isNew: boolean }[]
+  }
+}
+
+interface CalSlot { id: string; date: string; time: string; busy: boolean }
+
+interface Notif { id: string; title: string; body: string; read: boolean; createdAt: string; sessionId: string | null }
+
+interface AdminUserRow {
+  id: string; name: string; email: string; phone: string | null; role: string
+  emailVerified: boolean; createdAt: string
+  psy: { verified: boolean; title: string } | null
+  totalSessions: number
+}
+
+interface WUpdate { id: string; note?: string | null; done: boolean; createdAt: string; user?: { name: string; role: string } | null }
+interface WTask { id: string; role: string; title: string; description: string; priority: string; active: boolean; updates: WUpdate[]; myUpdates?: WUpdate[] }
 
 // ---------- Köməkçilər ----------
 
-const PRIORITY_LABEL: Record<WTask['priority'], string> = {
-  high: 'Yüksək',
-  normal: 'Normal',
-  low: 'Aşağı',
-}
-
-const PRIORITY_TONE: Record<WTask['priority'], string> = {
-  high: 'border-[var(--alert)]/40 bg-[var(--alert)]/10 text-[var(--alert)]',
-  normal: 'border-[var(--accent)]/40 bg-[var(--accent)]/10 text-[var(--accent)]',
-  low: 'border-[var(--line-strong)] text-[var(--muted)]',
-}
-
-const ROLE_LABEL: Record<string, string> = {
-  psixoloq: 'Psixoloqlar',
-  dietoloq: 'Dietoloqlar',
-  all: 'Bütün yetkililər',
-}
-
+const WD = ['B.e.', 'Ç.a.', 'Çər', 'C.a.', 'Cüm', 'Şən', 'Baz']
 const MONTHS = ['yan', 'fev', 'mar', 'apr', 'may', 'iyn', 'iyl', 'avq', 'sen', 'okt', 'noy', 'dek']
+
+function prettyDate(key: string): string {
+  const [y, m, d] = key.split('-').map(Number)
+  return `${d} ${MONTHS[new Date(y, m - 1).getMonth()]}`
+}
+
+function wdOf(key: string): string {
+  const [y, m, d] = key.split('-').map(Number)
+  return WD[(new Date(y, m - 1, d).getDay() + 6) % 7]
+}
+
+function nextDays(n: number): string[] {
+  const out: string[] = []
+  const now = new Date()
+  for (let i = 0; i < n; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i)
+    out.push(dateKey(d.getTime()))
+  }
+  return out
+}
 
 function prettyWhen(iso: string): string {
   const dt = new Date(iso)
-  const today = dateKey() === `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`
   const hm = `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`
-  return today ? `bugün ${hm}` : `${dt.getDate()} ${MONTHS[dt.getMonth()]}, ${hm}`
+  return dateKey(dt.getTime()) === dateKey() ? `bugün ${hm}` : `${dt.getDate()} ${MONTHS[dt.getMonth()]}, ${hm}`
 }
 
-// ---------- Girişsiz hal — bağlı kart ----------
+const STATUS_LABEL: Record<string, string> = {
+  pending: 'Gözləyir', accepted: 'Qəbul edilib', cancelled: 'Ləğv edilib', done: 'Bitib',
+}
+const STATUS_TONE: Record<string, string> = {
+  pending: 'border-[var(--line-strong)] text-[var(--muted)]',
+  accepted: 'border-[var(--accent)]/40 bg-[var(--accent)]/10 text-[var(--accent)]',
+  cancelled: 'border-[var(--alert)]/40 bg-[var(--alert)]/10 text-[var(--alert)]',
+  done: 'border-[var(--good)]/40 bg-[var(--good)]/10 text-[var(--good)]',
+}
 
-function LockedCard() {
-  const setView = usePreLife((s) => s.setView)
+// ---------- Tab konstantları ----------
+
+type PsyTab = 'sessions' | 'calendar' | 'clients' | 'income' | 'profile' | 'verify' | 'notifications' | 'tasks'
+type AdminTab = 'users' | 'approvals' | 'tasks' | 'overview'
+
+const PSY_TABS: { id: PsyTab; label: string; icon: React.ReactNode }[] = [
+  { id: 'sessions', label: 'Seanslar', icon: <CalendarCheck className="size-3.5" /> },
+  { id: 'calendar', label: 'Təqvim', icon: <CalendarClock className="size-3.5" /> },
+  { id: 'clients', label: 'Müştərilər', icon: <Users className="size-3.5" /> },
+  { id: 'income', label: 'Gəlir', icon: <Wallet className="size-3.5" /> },
+  { id: 'profile', label: 'Profil', icon: <UserRound className="size-3.5" /> },
+  { id: 'verify', label: 'Doğrulama', icon: <BadgeCheck className="size-3.5" /> },
+  { id: 'notifications', label: 'Bildirişlər', icon: <Bell className="size-3.5" /> },
+  { id: 'tasks', label: 'Vəzifələrim', icon: <ClipboardList className="size-3.5" /> },
+]
+
+const ADMIN_TABS: { id: AdminTab; label: string; icon: React.ReactNode }[] = [
+  { id: 'users', label: 'İstifadəçilər', icon: <Users className="size-3.5" /> },
+  { id: 'approvals', label: 'Doğrulamalar', icon: <BadgeCheck className="size-3.5" /> },
+  { id: 'tasks', label: 'Vəzifə idarəsi', icon: <ClipboardList className="size-3.5" /> },
+  { id: 'overview', label: 'Statistika', icon: <TrendingUp className="size-3.5" /> },
+]
+
+// ---------- Girişsiz / icazəsiz hal ----------
+
+function LockedCard({ me }: { me: AuthUser | null }) {
   return (
     <div className="mx-auto max-w-[440px]">
       <div className="pl-card overflow-hidden">
@@ -82,158 +159,1317 @@ function LockedCard() {
           <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-[var(--deep)] text-[var(--deep-ink)]">
             <LockKeyhole className="size-5" aria-hidden="true" />
           </div>
-          <h2 className="mt-3 text-[18px] font-bold text-[var(--ink)]">Bu bölmə yalnız yetkililər üçündür</h2>
+          <h2 className="mt-3 text-[18px] font-bold text-[var(--ink)]">
+            {me ? 'Bu bölmə yalnız psixoloqlar üçündür' : 'Bu bölmə giriş tələb edir'}
+          </h2>
           <p className="mt-1 text-[13px] leading-relaxed text-[var(--muted)]">
-            &quot;Öz İşim&quot; bölməsi boss admin təsdiqi ilə açılır. Giriş etmisinizsə kabinetdən
-            davam edin; adi istifadəçilər platformanın adi bölmələrindən istifadə edir.
+            {me
+              ? 'Sizin hesabınız adi istifadəçidir. Psixoloq rolunu yalnız baş admin verir.'
+              : 'Giriş edəndən sonra psixoloq paneli burada açılır.'}
           </p>
-        </div>
-        <div className="p-6">
-          <button
-            type="button"
-            onClick={() => setView('kabinet')}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[var(--deep)] py-3 text-[14.5px] font-semibold text-[var(--deep-ink)] transition-opacity hover:opacity-90"
-          >
-            Mütəxəssis kabinetinə keç
-          </button>
         </div>
       </div>
       <TipNote>
-        Yetkili hesabınız boss admin tərəfindən təsdiqlənibsə, kabinetə giriş etdikdən sonra
-        menyunun yuxarısında &quot;Öz İşim&quot; bölməsi avtomatik açılır.
+        Psixoloq rolunu almaq üçün baş adminə müraciət edin. Rol verildikdə profil avtomatik yaranır
+        və bu panel açılır.
       </TipNote>
     </div>
   )
 }
 
-// ---------- Vəzifə kartı ----------
+// ---------- Profil tabı ----------
 
-function TaskCard({
-  task, me, busy, onProgress,
-}: {
-  task: WTask
-  me: KabinetUser
-  busy: string | null
-  onProgress: (id: string, done: boolean, note?: string) => void
-}) {
-  const [note, setNote] = useState('')
-  const [noteOpen, setNoteOpen] = useState(false)
-  // "Bitdi" vəziyyəti — yetkiliyə öz son gedişatı, adminə kimlərəsə bitib
-  const myDone = task.myUpdates?.some((u) => u.done)
-  const doneBy = task.updates.filter((u) => u.done)
-  const busyThis = busy === task.id
+function ProfileTab({ token, onVerified }: { token: string; onVerified: (v: boolean) => void }) {
+  const { toast } = useToast()
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+
+  // Form sahələri
+  const [title, setTitle] = useState('')
+  const [about, setAbout] = useState('')
+  const [education, setEducation] = useState('')
+  const [certificates, setCertificates] = useState('')
+  const [tags, setTags] = useState('')
+  const [methods, setMethods] = useState('')
+  const [ageGroups, setAgeGroups] = useState('ergen,yetkin')
+  const [therapyFormat, setTherapyFormat] = useState('individual')
+  const [sessionFormat, setSessionFormat] = useState('both')
+  const [address, setAddress] = useState('')
+  const [languages, setLanguages] = useState('Azərbaycan dili')
+  const [price, setPrice] = useState(50)
+  const [firstPrice, setFirstPrice] = useState(40)
+  const [durationMin, setDurationMin] = useState(50)
+  const [instagram, setInstagram] = useState('')
+  const [whatsapp, setWhatsapp] = useState('')
+  const [linkedin, setLinkedin] = useState('')
+  const [phone, setPhone] = useState('')
+  const [verified, setVerified] = useState(false)
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    try {
+      const r = await fetch('/api/psy/profile', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' })
+      const j = await r.json()
+      if (!r.ok) throw new Error(j.error)
+      const p = j.profile as PsyProfileData
+      setVerified(p.verified)
+      onVerified(p.verified)
+      setTitle(p.title || '')
+      setAbout(p.about || '')
+      setEducation(p.education || '')
+      setCertificates(p.certificates || '')
+      setTags(p.tags || '')
+      setMethods(p.methods || '')
+      setAgeGroups(p.ageGroups || 'ergen,yetkin')
+      setTherapyFormat(p.therapyFormat || 'individual')
+      setSessionFormat(p.sessionFormat || 'both')
+      setAddress(p.address || '')
+      setLanguages(p.languages || 'Azərbaycan dili')
+      setPrice(p.price)
+      setFirstPrice(p.firstPrice)
+      setDurationMin(p.durationMin)
+      setInstagram(p.instagram || '')
+      setWhatsapp(p.whatsapp || '')
+      setLinkedin(p.linkedin || '')
+    } catch {
+      // profil yoxdursa boş form göstərilir
+    } finally {
+      setLoading(false)
+    }
+  }, [token, onVerified])
+
+  useEffect(() => { load() }, [load])
+
+  const save = async () => {
+    setSaving(true)
+    try {
+      const r = await fetch('/api/psy/profile', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          title, about, education, certificates, tags, methods, ageGroups,
+          therapyFormat, sessionFormat, address, languages,
+          price, firstPrice, durationMin,
+          instagram: instagram || undefined, whatsapp: whatsapp || undefined, linkedin: linkedin || undefined,
+          phone: phone || undefined,
+        }),
+      })
+      const j = await r.json()
+      if (!r.ok) throw new Error(j.error || 'Yadda saxlanmadı')
+      toast({ title: 'Profil yadda saxlanıldı', description: 'Dəyişikliklər kartınızda dərhal görünür.' })
+      await load()
+    } catch (e) {
+      toast({ title: 'Xəta', description: e instanceof Error ? e.message : 'Alınmadı' })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const inputCls = 'w-full rounded-[12px] border border-[var(--line)] bg-[var(--bg)] px-3.5 py-2.5 text-[14px] outline-none transition-colors focus:border-[var(--accent)]'
+  const labelCls = 'block text-[11.5px] font-bold uppercase tracking-wide text-[var(--muted)]'
+
+  if (loading) return <div className="pl-card p-6 text-center text-[14px] text-[var(--muted)]">Yüklənir...</div>
 
   return (
-    <div className={cn('pl-card p-4 sm:p-5', myDone && 'opacity-80')}>
-      <div className="flex items-start gap-3.5">
-        {/* Status ikonu */}
-        <div
-          className={cn(
-            'mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-full',
-            myDone ? 'bg-[var(--good)]/15 text-[var(--good)]' : 'bg-[var(--tint)] text-[var(--muted)]'
-          )}
-          aria-hidden="true"
-        >
-          {myDone ? <CheckCircle2 className="size-4.5" /> : <ClipboardList className="size-4.5" />}
+    <div className="space-y-4">
+      {!verified && (
+        <div className="pl-card flex items-start gap-3 border-[var(--alert)]/40 p-4">
+          <Ban className="mt-0.5 size-5 shrink-0 text-[var(--alert)]" aria-hidden="true" />
+          <div className="min-w-0">
+            <p className="text-[14px] font-bold text-[var(--alert)]">Profiliniz hələ doğrulanmayıb</p>
+            <p className="mt-0.5 text-[13px] leading-relaxed text-[var(--muted)]">
+              Baş admin diplom və sertifikatlarınızı yoxlamadığı müddətcə profiliniz kataloqda görünmür və
+              seans qəbul edilmir. Sənədlərinizi &quot;Doğrulama&quot; tabından yükləyin.
+            </p>
+          </div>
+        </div>
+      )}
+
+      <div className="pl-card p-5">
+        <p className={labelCls}>Unvan</p>
+        <input value={title} onChange={(e) => setTitle(e.target.value)} className={cn(inputCls, 'mt-1.5')} placeholder="Məs. Kliniki psixoloq" />
+
+        <p className={cn(labelCls, 'mt-4')}>Hakkında</p>
+        <textarea value={about} onChange={(e) => setAbout(e.target.value)} rows={3} className={cn(inputCls, 'mt-1.5 resize-none')} placeholder="Özünüz və iş tərziniz haqqında qısa..." />
+
+        <p className={cn(labelCls, 'mt-4')}>Təhsil</p>
+        <textarea value={education} onChange={(e) => setEducation(e.target.value)} rows={2} className={cn(inputCls, 'mt-1.5 resize-none')} placeholder="Universitet, dərəcə, ixtisas..." />
+
+        <p className={cn(labelCls, 'mt-4')}>Sertifikat və akreditasiyalar</p>
+        <textarea value={certificates} onChange={(e) => setCertificates(e.target.value)} rows={2} className={cn(inputCls, 'mt-1.5 resize-none')} placeholder="Peşəkar birliklər, təlimlər..." />
+
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div>
+            <p className={labelCls}>Çalışdığı alanlar (vergüllə)</p>
+            <input value={tags} onChange={(e) => setTags(e.target.value)} className={cn(inputCls, 'mt-1.5')} placeholder="Anksiyete,Stress,Yuxu" />
+          </div>
+          <div>
+            <p className={labelCls}>Terapi yöntemleri (vergüllə)</p>
+            <input value={methods} onChange={(e) => setMethods(e.target.value)} className={cn(inputCls, 'mt-1.5')} placeholder="KDT,EMDR,Nəfəs terapiyası" />
+          </div>
         </div>
 
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <p className={cn('text-[15px] font-bold text-[var(--ink)]', myDone && 'line-through decoration-[var(--good)]/60')}>{task.title}</p>
-            <span className={cn('tag shrink-0', PRIORITY_TONE[task.priority])}>{PRIORITY_LABEL[task.priority]}</span>
-            {me.isAdmin && <span className="tag shrink-0 border-[var(--line-strong)] text-[var(--muted)]">{ROLE_LABEL[task.role] ?? task.role}</span>}
+        <p className={cn(labelCls, 'mt-4')}>Yaş grubu</p>
+        <div className="mt-1.5 flex flex-wrap gap-1.5">
+          {[['uşaq', 'Uşaq'], ['ergen', 'Ergen'], ['yetkin', 'Yetkin']].map(([k, label]) => {
+            const on = ageGroups.includes(k)
+            return (
+              <button key={k} type="button" className="filter" data-active={on}
+                onClick={() => setAgeGroups(on ? ageGroups.split(',').filter((x) => x !== k).join(',') : [...ageGroups.split(',').filter(Boolean), k].join(','))}>
+                {label}
+              </button>
+            )
+          })}
+        </div>
+
+        <p className={cn(labelCls, 'mt-4')}>Terapi növü</p>
+        <div className="mt-1.5 flex flex-wrap gap-1.5">
+          {[['individual', 'Bireysel'], ['couple', 'Çift terapisi'], ['both', 'Hər ikisi']].map(([k, label]) => (
+            <button key={k} type="button" className="filter" data-active={therapyFormat === k} onClick={() => setTherapyFormat(k)}>{label}</button>
+          ))}
+        </div>
+
+        <p className={cn(labelCls, 'mt-4')}>Seans formatı</p>
+        <div className="mt-1.5 flex flex-wrap gap-1.5">
+          {[['online', 'Online'], ['inperson', 'Yüz üzə'], ['both', 'Hər ikisi']].map(([k, label]) => (
+            <button key={k} type="button" className="filter" data-active={sessionFormat === k} onClick={() => setSessionFormat(k)}>{label}</button>
+          ))}
+        </div>
+
+        {sessionFormat !== 'online' && (
+          <>
+            <p className={cn(labelCls, 'mt-4')}>Yüz üzə seans üçün ünvan</p>
+            <input value={address} onChange={(e) => setAddress(e.target.value)} className={cn(inputCls, 'mt-1.5')} placeholder="Bakı, dəqiq ünvan..." />
+          </>
+        )}
+
+        <p className={cn(labelCls, 'mt-4')}>Diller (vergüllə)</p>
+        <input value={languages} onChange={(e) => setLanguages(e.target.value)} className={cn(inputCls, 'mt-1.5')} placeholder="Azərbaycan dili,English,Russian" />
+
+        <div className="mt-4 grid gap-4 sm:grid-cols-3">
+          <div>
+            <p className={labelCls}>Seans ücreti (₼)</p>
+            <input type="number" min={0} value={price} onChange={(e) => setPrice(Number(e.target.value))} className={cn(inputCls, 'mt-1.5')} />
           </div>
-          <p className="mt-1.5 text-[13.5px] leading-relaxed text-[var(--muted)]">{task.description}</p>
+          <div>
+            <p className={labelCls}>İlk seans ücreti (₼)</p>
+            <input type="number" min={0} value={firstPrice} onChange={(e) => setFirstPrice(Number(e.target.value))} className={cn(inputCls, 'mt-1.5')} />
+          </div>
+          <div>
+            <p className={labelCls}>Müddət (dəq)</p>
+            <input type="number" min={20} max={180} value={durationMin} onChange={(e) => setDurationMin(Number(e.target.value))} className={cn(inputCls, 'mt-1.5')} />
+          </div>
+        </div>
 
-          {/* Kimlər bitirib — yalnız adminə görünür */}
-          {me.isAdmin && doneBy.length > 0 && (
-            <p className="mt-2 flex flex-wrap items-center gap-1.5 text-[12px] text-[var(--good)]">
-              <Check className="size-3.5" aria-hidden="true" />
-              {doneBy.slice(0, 4).map((u) => `${u.specialist?.name ?? 'Yetkili'} (${prettyWhen(u.createdAt)})`).join(' · ')}
-              {doneBy.length > 4 && ` +${doneBy.length - 4} daha`}
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div>
+            <p className={labelCls}>Instagram</p>
+            <input value={instagram} onChange={(e) => setInstagram(e.target.value)} className={cn(inputCls, 'mt-1.5')} placeholder="https://instagram.com/..." />
+          </div>
+          <div>
+            <p className={labelCls}>WhatsApp nömrəsi</p>
+            <input value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} className={cn(inputCls, 'mt-1.5')} placeholder="+994 50 123 45 67" />
+          </div>
+          <div>
+            <p className={labelCls}>LinkedIn</p>
+            <input value={linkedin} onChange={(e) => setLinkedin(e.target.value)} className={cn(inputCls, 'mt-1.5')} placeholder="https://linkedin.com/in/..." />
+          </div>
+          <div>
+            <p className={labelCls}>Telefon (profildə görünür)</p>
+            <input value={phone} onChange={(e) => setPhone(e.target.value)} className={cn(inputCls, 'mt-1.5')} placeholder="+994 50 123 45 67" />
+          </div>
+        </div>
+
+        <button type="button" disabled={saving} onClick={save}
+          className="mt-5 inline-flex items-center gap-2 rounded-full bg-[var(--deep)] px-6 py-2.5 text-[14px] font-semibold text-[var(--deep-ink)] transition-opacity hover:opacity-90 disabled:opacity-60">
+          {saving && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+          Profili yadda saxla
+        </button>
+      </div>
+    </div>
+  )
+}
+
+// ---------- Doğrulama tabı (diplom yükləmə) ----------
+
+function VerifyTab({ token, onVerified }: { token: string; onVerified: (v: boolean) => void }) {
+  const { toast } = useToast()
+  const [docs, setDocs] = useState<PsyDocInfo[]>([])
+  const [verified, setVerified] = useState(false)
+  const [uploading, setUploading] = useState(false)
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [previewDoc, setPreviewDoc] = useState<{ id: string; name: string; mime: string } | null>(null)
+  const [previewUrl, setPreviewUrl] = useState('')
+
+  const load = useCallback(async () => {
+    try {
+      const r = await fetch('/api/psy/profile', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' })
+      const j = await r.json()
+      if (r.ok) {
+        setDocs(j.profile.docs ?? [])
+        setVerified(j.profile.verified)
+        onVerified(j.profile.verified)
+      }
+    } catch { /* yenidən cəhd növbəti yükləmədə */ }
+  }, [token, onVerified])
+
+  useEffect(() => { load() }, [load])
+
+  const upload = async (file: File) => {
+    if (file.size > 3 * 1024 * 1024) {
+      toast({ title: 'Fayl çox böyükdür', description: 'Maksimum 3 MB.' })
+      return
+    }
+    setUploading(true)
+    try {
+      const dataUrl = await new Promise<string>((res, rej) => {
+        const fr = new FileReader()
+        fr.onload = () => res(String(fr.result))
+        fr.onerror = rej
+        fr.readAsDataURL(file)
+      })
+      const r = await fetch('/api/psy/docs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ name: file.name, mime: file.type || 'application/pdf', size: file.size, dataUrl }),
+      })
+      const j = await r.json()
+      if (!r.ok) throw new Error(j.error || 'Yüklənmədi')
+      toast({ title: 'Sənəd yükləndi', description: `${file.name} — baş admin yoxlayacaq.` })
+      await load()
+    } catch (e) {
+      toast({ title: 'Xəta', description: e instanceof Error ? e.message : 'Yüklənmədi' })
+    } finally {
+      setUploading(false)
+      if (fileRef.current) fileRef.current.value = ''
+    }
+  }
+
+  const removeDoc = async (id: string) => {
+    try {
+      const r = await fetch(`/api/psy/docs?id=${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } })
+      if (!r.ok) throw new Error((await r.json()).error)
+      toast({ title: 'Sənəd silindi' })
+      await load()
+    } catch (e) {
+      toast({ title: 'Xəta', description: e instanceof Error ? e.message : 'Alınmadı' })
+    }
+  }
+
+  const openDoc = async (d: { id: string; name: string; mime: string }) => {
+    try {
+      const r = await fetch(`/api/psy/docs?id=${d.id}`, { headers: { Authorization: `Bearer ${token}` } })
+      const j = await r.json()
+      if (!r.ok) throw new Error(j.error)
+      setPreviewUrl(j.doc.dataUrl)
+      setPreviewDoc(d)
+    } catch (e) {
+      toast({ title: 'Xəta', description: e instanceof Error ? e.message : 'Alınmadı' })
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className={cn('pl-card p-5', verified ? 'border-[var(--good)]/40' : 'border-[var(--accent)]/40')}>
+        <div className="flex items-start gap-3">
+          {verified
+            ? <BadgeCheck className="mt-0.5 size-6 shrink-0 text-[var(--good)]" aria-hidden="true" />
+            : <Upload className="mt-0.5 size-6 shrink-0 text-[var(--accent-text)]" aria-hidden="true" />}
+          <div>
+            <p className="text-[15px] font-bold text-[var(--ink)]">
+              {verified ? 'Profiliniz doğrulanıb ✓' : 'Diplom və sertifikatlarınızı yükləyin'}
             </p>
-          )}
-
-          {/* Öz keçmiş qeydlərim */}
-          {(task.myUpdates?.length ?? 0) > 0 && (
-            <details className="mt-2.5">
-              <summary className="inline-flex cursor-pointer items-center gap-1.5 text-[12px] font-semibold text-[var(--accent-text)]">
-                <History className="size-3.5" aria-hidden="true" /> Gedişatım ({task.myUpdates!.length})
-              </summary>
-              <ul className="mt-1.5 space-y-1 border-l border-[var(--line)] pl-3">
-                {task.myUpdates!.map((u) => (
-                  <li key={u.id} className="text-[12.5px] text-[var(--muted)]">
-                    <span className="font-semibold text-[var(--ink)]">{u.done ? '✓ Tamamlandı' : 'Qeyd'}</span> · {prettyWhen(u.createdAt)}
-                    {u.note && <span className="italic"> — &quot;{u.note}&quot;</span>}
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
-
-          {/* Qeyd yazma paneli */}
-          {noteOpen && (
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <input
-                type="text"
-                value={note}
-                maxLength={500}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder="Qısa qeyd (nə edildi, nə gözlənilir...)"
-                aria-label="Vəzifə qeydi"
-                className="min-w-[200px] flex-1 rounded-[12px] border border-[var(--line)] bg-[var(--bg)] px-3.5 py-2 text-[13.5px] outline-none focus:border-[var(--accent)]"
-              />
-              <button
-                type="button"
-                disabled={busyThis || !note.trim()}
-                onClick={() => { onProgress(task.id, false, note.trim()); setNote(''); setNoteOpen(false) }}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--deep)] px-3.5 py-2 text-[13px] font-semibold text-[var(--deep-ink)] transition-opacity hover:opacity-90 disabled:opacity-50"
-              >
-                Qeydi göndər
-              </button>
-              <button
-                type="button"
-                onClick={() => { setNoteOpen(false); setNote('') }}
-                className="rounded-full bg-[var(--raised)] px-3 py-2 text-[13px] font-semibold text-[var(--muted)]"
-              >
-                Bağla
-              </button>
-            </div>
-          )}
-
-          {/* Əməliyyat düymələri */}
-          <div className="mt-3 flex flex-wrap items-center gap-1.5">
-            {myDone ? (
-              <button
-                type="button"
-                disabled={busyThis}
-                onClick={() => onProgress(task.id, false)}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--raised)] px-3.5 py-1.5 text-[13px] font-semibold text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
-              >
-                <RotateCcw className="size-3.5" aria-hidden="true" /> Yenidən aç
-              </button>
-            ) : (
-              <button
-                type="button"
-                disabled={busyThis}
-                onClick={() => onProgress(task.id, true)}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--good)]/15 px-3.5 py-1.5 text-[13px] font-bold text-[var(--good)] transition-colors hover:bg-[var(--good)]/25"
-              >
-                {busyThis ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> : <Check className="size-3.5" aria-hidden="true" />} Tamamlandı
-              </button>
-            )}
-            {!me.isAdmin && (
-              <button
-                type="button"
-                onClick={() => setNoteOpen((o) => !o)}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--tint)] px-3.5 py-1.5 text-[13px] font-semibold text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
-              >
-                <StickyNote className="size-3.5" aria-hidden="true" /> Qeyd yaz
-              </button>
-            )}
+            <p className="mt-1 text-[13px] leading-relaxed text-[var(--muted)]">
+              {verified
+                ? 'Profiliniz kataloqda görünür və seans qəbul edə bilərsiniz.'
+                : 'Baş admin sənədləri yoxlayana qədər profiliniz gizli qalır və seans qəbul edilmir. PDF, JPG, PNG və ya WEBP (maks 3 MB). Sənədləri yalnız siz və baş admin görür.'}
+            </p>
           </div>
         </div>
       </div>
+
+      <div className="pl-card p-5">
+        <p className="text-[11.5px] font-bold uppercase tracking-wide text-[var(--muted)]">Yüklənmiş sənədlər</p>
+        {docs.length === 0 ? (
+          <p className="mt-3 text-[13.5px] text-[var(--muted)]">Hələ sənəd yükləməmisiniz.</p>
+        ) : (
+          <ul className="mt-3 space-y-2">
+            {docs.map((d) => (
+              <li key={d.id} className="flex items-center gap-3 rounded-[12px] border border-[var(--line)] p-3">
+                <FileText className="size-5 shrink-0 text-[var(--accent-text)]" aria-hidden="true" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[13.5px] font-semibold text-[var(--ink)]">{d.name}</p>
+                  <p className="text-[11.5px] text-[var(--muted)]">{(d.size / 1024).toFixed(0)} KB · {prettyWhen(d.createdAt)}</p>
+                </div>
+                <button type="button" onClick={() => openDoc({ id: d.id, name: d.name, mime: d.mime })}
+                  className="shrink-0 rounded-full bg-[var(--tint)] px-3 py-1.5 text-[12px] font-semibold text-[var(--muted)] transition-colors hover:text-[var(--ink)]">
+                  Bax
+                </button>
+                <button type="button" onClick={() => removeDoc(d.id)} aria-label="Sənədi sil"
+                  className="shrink-0 rounded-full p-2 text-[var(--muted)] transition-colors hover:bg-[var(--alert)]/10 hover:text-[var(--alert)]">
+                  <Trash2 className="size-4" aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <label className="mt-4 flex cursor-pointer items-center justify-center gap-2 rounded-[14px] border-2 border-dashed border-[var(--line-strong)] px-4 py-5 text-[13.5px] font-semibold text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]">
+          {uploading ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Upload className="size-4" aria-hidden="true" />}
+          {uploading ? 'Yüklənir...' : 'Sənəd seç (PDF / şəkil, maks 3 MB)'}
+          <input ref={fileRef} type="file" accept=".pdf,image/jpeg,image/png,image/webp" className="hidden"
+            onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f) }} />
+        </label>
+      </div>
+
+      {/* Sənəd önizləməsi */}
+      {previewDoc && (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={`Sənəd: ${previewDoc.name}`}>
+          <div className="absolute inset-0 bg-black/55 backdrop-blur-[6px]" onClick={() => setPreviewDoc(null)} aria-hidden="true" />
+          <div className="pl-modal-pop relative z-10 flex max-h-[88dvh] w-full max-w-[720px] flex-col overflow-hidden rounded-[20px] border border-[var(--line)] bg-[var(--bg)] shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[var(--line)] px-5 py-3.5">
+              <p className="truncate text-[14.5px] font-bold">{previewDoc.name}</p>
+              <button type="button" onClick={() => setPreviewDoc(null)} aria-label="Bağla"
+                className="rounded-full bg-[var(--raised)] px-3 py-1.5 text-[12.5px] font-semibold text-[var(--muted)]">Bağla</button>
+            </div>
+            <div className="min-h-0 flex-1 overflow-auto p-4">
+              {previewDoc.mime.startsWith('image/') ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={previewUrl} alt={previewDoc.name} className="mx-auto max-h-[70dvh] rounded-[12px]" />
+              ) : (
+                <iframe src={previewUrl} title={previewDoc.name} className="h-[70dvh] w-full rounded-[12px]" />
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ---------- Təqvim tabı ----------
+
+function CalendarTab({ token }: { token: string }) {
+  const { toast } = useToast()
+  const [slots, setSlots] = useState<CalSlot[]>([])
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const days = useMemo(() => nextDays(14), [])
+  const [selDay, setSelDay] = useState(days[0])
+  const HOURS = useMemo(() => Array.from({ length: 12 }, (_, i) => `${String(9 + i).padStart(2, '0')}:00`), [])
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    try {
+      const r = await fetch(`/api/psy/calendar?from=${days[0]}&to=${days[days.length - 1]}`, {
+        headers: { Authorization: `Bearer ${token}` }, cache: 'no-store',
+      })
+      const j = await r.json()
+      if (r.ok) setSlots(j.slots ?? [])
+    } finally {
+      setLoading(false)
+    }
+  }, [token, days])
+
+  useEffect(() => { load() }, [load])
+
+  const statusOf = (date: string, time: string): 'busy' | 'free' | undefined => {
+    const s = slots.find((x) => x.date === date && x.time === time)
+    return s ? (s.busy ? 'busy' : 'free') : undefined
+  }
+
+  /** Klik məntiqi: yoxdur → "boş" aç; boş → "dolu"; dolu → sil (neutral) */
+  const toggle = async (date: string, time: string) => {
+    const cur = statusOf(date, time)
+    setSaving(true)
+    try {
+      if (cur === undefined) {
+        await fetch('/api/psy/calendar', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ date, time, busy: false }),
+        })
+      } else if (cur === 'free') {
+        await fetch('/api/psy/calendar', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ date, time, busy: true }),
+        })
+      } else {
+        const s = slots.find((x) => x.date === date && x.time === time)!
+        await fetch(`/api/psy/calendar?id=${s.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } })
+      }
+      await load()
+    } catch {
+      toast({ title: 'Xəta', description: 'Təqvim yenilənmədi' })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="pl-card p-5">
+      <p className="text-[13.5px] leading-relaxed text-[var(--muted)]">
+        Saatlara kliklə: <span className="font-semibold text-[var(--good)]">boş</span> — müştəri seçə bilər;{' '}
+        <span className="font-semibold text-[var(--alert)]">dolu</span> — seçilə bilmir. Boz — hələ elan olunmayıb.
+      </p>
+
+      <div className="mt-4 flex gap-1.5 overflow-x-auto pb-1">
+        {days.map((d) => (
+          <button key={d} type="button" className="filter shrink-0" data-active={selDay === d} onClick={() => setSelDay(d)}>
+            {wdOf(d)} · {prettyDate(d)}
+          </button>
+        ))}
+      </div>
+
+      {loading ? (
+        <p className="mt-5 text-center text-[14px] text-[var(--muted)]">Yüklənir...</p>
+      ) : (
+        <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-6">
+          {HOURS.map((h) => {
+            const st = statusOf(selDay, h)
+            return (
+              <button key={h} type="button" disabled={saving} onClick={() => toggle(selDay, h)}
+                className={cn(
+                  'rounded-[12px] border px-3 py-2.5 text-[13.5px] font-semibold transition-colors',
+                  st === 'free' && 'border-[var(--good)]/50 bg-[var(--good)]/10 text-[var(--good)] hover:bg-[var(--good)]/20',
+                  st === 'busy' && 'border-[var(--alert)]/50 bg-[var(--alert)]/10 text-[var(--alert)] hover:bg-[var(--alert)]/20',
+                  !st && 'border-[var(--line)] text-[var(--muted)] hover:border-[var(--line-strong)]'
+                )}>
+                {h}
+                <span className="mt-0.5 block text-[10.5px] font-bold uppercase tracking-wide opacity-80">
+                  {st === 'free' ? 'Boş' : st === 'busy' ? 'Dolu' : '—'}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      )}
+
+      <TipNote>
+        Qəbul edilən seansın saatı avtomatik &quot;dolu&quot; olur; seans ləğv ediləndə təqvimə qaytarılır.
+        Müştəri yalnız &quot;boş&quot; işarəli saatlardan seçə bilər — eyni saata iki seans düşə bilməz.
+      </TipNote>
+    </div>
+  )
+}
+
+// ---------- Seanslar tabı ----------
+
+function SessionsTab({ token, onChanged }: { token: string; onChanged: () => void }) {
+  const { toast } = useToast()
+  const [sessions, setSessions] = useState<PsySession[]>([])
+  const [loading, setLoading] = useState(true)
+  const [busyId, setBusyId] = useState<string | null>(null)
+  const [cancelAsk, setCancelAsk] = useState<PsySession | null>(null)
+  const [cancelReason, setCancelReason] = useState('')
+  const [tab, setTab] = useState<'pending' | 'accepted' | 'all'>('pending')
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    try {
+      const r = await fetch('/api/psy/sessions', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' })
+      const j = await r.json()
+      if (r.ok) setSessions(j.sessions ?? [])
+    } finally {
+      setLoading(false)
+    }
+  }, [token])
+
+  useEffect(() => { load() }, [load])
+
+  const decide = async (id: string, decision: 'accept' | 'cancel' | 'done', reason?: string) => {
+    setBusyId(id)
+    try {
+      const r = await fetch(`/api/psy/sessions/${id}/decide`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ decision, reason }),
+      })
+      const j = await r.json()
+      if (!r.ok) throw new Error(j.error || 'Əməliyyat alınmadı')
+      toast({
+        title: decision === 'accept' ? 'Seans qəbul edildi' : decision === 'done' ? 'Seans bitdi' : 'Seans ləğv edildi',
+        description: decision === 'accept' ? 'Müştəriyə təsdiq bildirişi göndərildi.' : decision === 'cancel' ? 'Müştəriyə ləğv bildirişi göndərildi.' : 'Gəlir hesabına düşdü.',
+      })
+      setCancelAsk(null)
+      setCancelReason('')
+      await load()
+      onChanged()
+    } catch (e) {
+      toast({ title: 'Xəta', description: e instanceof Error ? e.message : 'Alınmadı' })
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  const pending = sessions.filter((s) => s.status === 'pending')
+  const accepted = sessions.filter((s) => s.status === 'accepted')
+  const list = tab === 'pending' ? pending : tab === 'accepted' ? accepted : sessions
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-1.5">
+        {([['pending', `Gözləyən (${pending.length})`], ['accepted', `Qəbul edilmiş (${accepted.length})`], ['all', `Hamısı (${sessions.length})`]] as const).map(([k, label]) => (
+          <button key={k} type="button" className="filter" data-active={tab === k} onClick={() => setTab(k)}>{label}</button>
+        ))}
+      </div>
+
+      {loading && <div className="pl-card p-5 text-center text-[14px] text-[var(--muted)]">Yüklənir...</div>}
+      {!loading && list.length === 0 && (
+        <div className="pl-card p-6 text-center text-[14px] text-[var(--muted)]">Bu siyahıda seans yoxdur.</div>
+      )}
+
+      <div className="space-y-2.5">
+        {list.map((s) => (
+          <div key={s.id} className="pl-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-[14.5px] font-bold text-[var(--ink)]">{s.client.name}</p>
+                <span className={cn('tag shrink-0', STATUS_TONE[s.status])}>{STATUS_LABEL[s.status]}</span>
+                <span className="tag shrink-0 border-[var(--line-strong)] text-[var(--muted)]">{s.format === 'online' ? 'Online' : 'Yüz üzə'}</span>
+              </div>
+              <p className="mt-1 text-[13px] text-[var(--muted)]">
+                {wdOf(s.date)}, {prettyDate(s.date)} · {s.time} · {s.topic} · <span className="font-bold text-[var(--ink)]">{s.price} ₼</span>
+              </p>
+              {s.note && (
+                <p className="mt-1.5 rounded-[10px] bg-[var(--tint)] px-3 py-2 text-[12.5px] italic leading-relaxed text-[var(--muted)]">
+                  &quot;{s.note}&quot;
+                </p>
+              )}
+              <p className="mt-1 flex items-center gap-1 text-[12px] text-[var(--muted)]">
+                <Mail className="size-3" aria-hidden="true" /> {s.client.email}
+              </p>
+            </div>
+
+            <div className="flex shrink-0 flex-wrap gap-1.5">
+              {s.status === 'pending' && (
+                <>
+                  <button type="button" disabled={busyId === s.id} onClick={() => decide(s.id, 'accept')}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[var(--good)]/15 px-3.5 py-1.5 text-[12.5px] font-bold text-[var(--good)] transition-colors hover:bg-[var(--good)]/25 disabled:opacity-50">
+                    {busyId === s.id ? <Loader2 className="size-3.5 animate-spin" /> : <Check className="size-3.5" />} Qəbul et
+                  </button>
+                  <button type="button" disabled={busyId === s.id} onClick={() => setCancelAsk(s)}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[var(--alert)]/10 px-3.5 py-1.5 text-[12.5px] font-bold text-[var(--alert)] transition-colors hover:bg-[var(--alert)]/20 disabled:opacity-50">
+                    <Ban className="size-3.5" /> Rədd et
+                  </button>
+                </>
+              )}
+              {s.status === 'accepted' && (
+                <>
+                  <button type="button" disabled={busyId === s.id} onClick={() => decide(s.id, 'done')}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[var(--deep)] px-3.5 py-1.5 text-[12.5px] font-bold text-[var(--deep-ink)] transition-opacity hover:opacity-90 disabled:opacity-50">
+                    <CalendarCheck className="size-3.5" /> Bitdi
+                  </button>
+                  <button type="button" disabled={busyId === s.id} onClick={() => setCancelAsk(s)}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[var(--raised)] px-3.5 py-1.5 text-[12.5px] font-semibold text-[var(--muted)] transition-colors hover:text-[var(--alert)] disabled:opacity-50">
+                    <CalendarX2 className="size-3.5" /> Ləğv et
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Ləğv onay pəncərəsi */}
+      {cancelAsk && (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Seansın ləğvi">
+          <div className="absolute inset-0 bg-black/55 backdrop-blur-[6px]" onClick={() => setCancelAsk(null)} aria-hidden="true" />
+          <div className="pl-modal-pop relative z-10 w-full max-w-[420px] rounded-[20px] border border-[var(--line)] bg-[var(--bg)] p-6 shadow-2xl">
+            <p className="text-[16px] font-bold text-[var(--ink)]">Seansı ləğv et?</p>
+            <p className="mt-1.5 text-[13.5px] leading-relaxed text-[var(--muted)]">
+              {cancelAsk.client.name} · {prettyDate(cancelAsk.date)} {cancelAsk.time}. Müştəriyə ləğv bildirişi gedəcək.
+            </p>
+            <input value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} maxLength={300}
+              placeholder="Səbəb (istəyə görə)" className="mt-3.5 w-full rounded-[12px] border border-[var(--line)] bg-[var(--bg)] px-3.5 py-2.5 text-[14px] outline-none focus:border-[var(--accent)]" />
+            <div className="mt-4 flex gap-2">
+              <button type="button" onClick={() => setCancelAsk(null)}
+                className="flex-1 rounded-full bg-[var(--raised)] py-2.5 text-[13.5px] font-semibold text-[var(--muted)] transition-colors hover:text-[var(--ink)]">
+                İmtina
+              </button>
+              <button type="button" disabled={busyId !== null} onClick={() => decide(cancelAsk.id, 'cancel', cancelReason || undefined)}
+                className="flex-1 rounded-full bg-[var(--alert)] py-2.5 text-[13.5px] font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-50">
+                Ləğv et
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ---------- Müştərilər + Gəlir ----------
+
+function ClientsIncomeTab({ token, mode }: { token: string; mode: 'clients' | 'income' }) {
+  const [stats, setStats] = useState<PsyStats | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [clientFilter, setClientFilter] = useState<'all' | 'new' | 'old'>('all')
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    try {
+      const r = await fetch('/api/psy/stats', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' })
+      if (r.ok) setStats(await r.json())
+    } finally {
+      setLoading(false)
+    }
+  }, [token])
+
+  useEffect(() => { load() }, [load])
+
+  if (loading) return <div className="pl-card p-5 text-center text-[14px] text-[var(--muted)]">Yüklənir...</div>
+  if (!stats) return <div className="pl-card p-5 text-center text-[14px] text-[var(--alert)]">Statistika yüklənmədi.</div>
+
+  if (mode === 'income') {
+    return (
+      <div className="space-y-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {[['Bugün', stats.income.day], ['Həftə', stats.income.week], ['Ay', stats.income.month], ['Cəmi', stats.income.total]].map(([label, v]) => (
+            <div key={String(label)} className="rounded-[16px] bg-[var(--tint)] p-4 text-center">
+              <p className="text-2xl font-extrabold text-[var(--accent-text)]">{v} ₼</p>
+              <p className="mt-1 text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">{label}</p>
+            </div>
+          ))}
+        </div>
+        <div className="pl-card p-5">
+          <p className="text-[11.5px] font-bold uppercase tracking-wide text-[var(--muted)]">Seans sayı — statuslara görə</p>
+          <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            {([['Gözləyir', stats.status.pending, 'muted'], ['Qəbul', stats.status.accepted, 'accent'], ['Ləğv', stats.status.cancelled, 'alert'], ['Bitib', stats.status.done, 'good']] as const).map(([label, n, tone]) => (
+              <div key={label} className={cn('rounded-[12px] border p-3 text-center',
+                tone === 'good' && 'border-[var(--good)]/40 bg-[var(--good)]/8',
+                tone === 'accent' && 'border-[var(--accent)]/40 bg-[var(--accent)]/8',
+                tone === 'alert' && 'border-[var(--alert)]/40 bg-[var(--alert)]/8',
+                tone === 'muted' && 'border-[var(--line)]')}>
+                <p className="text-xl font-extrabold">{n}</p>
+                <p className="mt-0.5 text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">{label}</p>
+              </div>
+            ))}
+          </div>
+          <p className="mt-3 text-[12.5px] leading-relaxed text-[var(--muted)]">
+            Gəlir yalnız <span className="font-semibold text-[var(--ink)]">tamamlanmış</span> (&quot;Bitdi&quot;) seanslardan hesablanır —
+            hər seansın bron anındakı profil qiyməti ilə.
+          </p>
+        </div>
+      </div>
+    )
+  }
+
+  const rows = clientFilter === 'new' ? stats.clients.rows.filter((c) => c.isNew)
+    : clientFilter === 'old' ? stats.clients.rows.filter((c) => !c.isNew)
+    : stats.clients.rows
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-3 gap-3">
+        {[['Ümumi', stats.clients.total], ['Yeni', stats.clients.newCount], ['Əski', stats.clients.oldCount]].map(([l, v]) => (
+          <div key={String(l)} className="rounded-[16px] bg-[var(--tint)] p-4 text-center">
+            <p className="text-2xl font-extrabold text-[var(--accent-text)]">{v}</p>
+            <p className="mt-1 text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">{l}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="flex flex-wrap gap-1.5">
+        {([['all', 'Hamısı'], ['new', 'Yeni'], ['old', 'Əski']] as const).map(([k, l]) => (
+          <button key={k} type="button" className="filter" data-active={clientFilter === k} onClick={() => setClientFilter(k)}>{l}</button>
+        ))}
+      </div>
+
+      <div className="space-y-2">
+        {rows.length === 0 && <div className="pl-card p-5 text-center text-[13.5px] text-[var(--muted)]">Müştəri yoxdur.</div>}
+        {rows.map((c) => (
+          <div key={c.id} className="pl-card flex items-center gap-3 p-4">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[var(--deep)] text-[13px] font-bold text-[var(--deep-ink)]" aria-hidden="true">
+              {c.name.split(' ').map((x) => x[0]).slice(0, 2).join('')}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[14px] font-semibold text-[var(--ink)]">{c.name}</p>
+              <p className="truncate text-[12px] text-[var(--muted)]">{c.email}</p>
+            </div>
+            {c.isNew && <span className="tag shrink-0 border-[var(--accent)]/40 bg-[var(--accent)]/10 text-[var(--accent)]">Yeni</span>}
+            <span className="shrink-0 text-[12.5px] font-bold text-[var(--muted)]">{c.sessions} seans</span>
+          </div>
+        ))}
+      </div>
+      <p className="text-[12px] leading-relaxed text-[var(--muted)]">
+        &quot;Yeni&quot; — son 30 gün içində ilk seansı olan müştərilər.
+      </p>
+    </div>
+  )
+}
+
+// ---------- Bildirişlər tabı ----------
+
+function NotificationsTab({ token, onRead }: { token: string; onRead: () => void }) {
+  const [list, setList] = useState<Notif[]>([])
+  const [loading, setLoading] = useState(true)
+  const [filter, setFilter] = useState<'all' | 'unread'>('all')
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    try {
+      const r = await fetch('/api/notifications', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' })
+      const j = await r.json()
+      if (r.ok) {
+        setList(j.notifications ?? [])
+        onRead()
+      }
+    } finally {
+      setLoading(false)
+    }
+  }, [token, onRead])
+
+  useEffect(() => { load() }, [load])
+
+  const markAll = async () => {
+    await fetch('/api/notifications', { method: 'PATCH', headers: { Authorization: `Bearer ${token}` } })
+    await load()
+  }
+
+  const markOne = async (id: string) => {
+    await fetch(`/api/notifications?id=${id}`, { method: 'PATCH', headers: { Authorization: `Bearer ${token}` } })
+    await load()
+  }
+
+  const unread = list.filter((n) => !n.read)
+  const rows = filter === 'unread' ? unread : list
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <button type="button" className="filter" data-active={filter === 'all'} onClick={() => setFilter('all')}>Hamısı ({list.length})</button>
+        <button type="button" className="filter" data-active={filter === 'unread'} onClick={() => setFilter('unread')}>Oxunmamış ({unread.length})</button>
+        {unread.length > 0 && (
+          <button type="button" onClick={markAll} className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-[var(--raised)] px-3.5 py-1.5 text-[12.5px] font-semibold text-[var(--muted)] transition-colors hover:text-[var(--ink)]">
+            <Check className="size-3.5" /> Hamısını oxunmuş et
+          </button>
+        )}
+      </div>
+
+      {loading && <div className="pl-card p-5 text-center text-[14px] text-[var(--muted)]">Yüklənir...</div>}
+      {!loading && rows.length === 0 && (
+        <div className="pl-card p-6 text-center text-[14px] text-[var(--muted)]">Bildiriş yoxdur.</div>
+      )}
+
+      <div className="space-y-2">
+        {rows.map((n) => (
+          <button key={n.id} type="button" onClick={() => !n.read && markOne(n.id)}
+            className={cn('pl-card block w-full p-4 text-left transition-colors', !n.read && 'border-[var(--accent)]/40')}>
+            <div className="flex items-start gap-3">
+              <span className={cn('mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full',
+                n.read ? 'bg-[var(--tint)] text-[var(--muted)]' : 'bg-[var(--accent)]/15 text-[var(--accent-text)]')} aria-hidden="true">
+                <Bell className="size-4" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className={cn('text-[14px]', n.read ? 'font-semibold text-[var(--muted)]' : 'font-bold text-[var(--ink)]')}>{n.title}</p>
+                <p className="mt-0.5 text-[13px] leading-relaxed text-[var(--muted)]">{n.body}</p>
+                <p className="mt-1 text-[11.5px] text-[var(--muted)]">{prettyWhen(n.createdAt)}</p>
+              </div>
+              {!n.read && <span className="mt-1.5 size-2 shrink-0 rounded-full bg-[var(--accent)]" aria-label="Oxunmamış" />}
+            </div>
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+// ---------- Vəzifələrim (psixoloq) ----------
+
+function TasksTab({ token }: { token: string }) {
+  const { toast } = useToast()
+  const [tasks, setTasks] = useState<WTask[]>([])
+  const [loading, setLoading] = useState(true)
+  const [busy, setBusy] = useState<string | null>(null)
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    try {
+      const r = await fetch('/api/work', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' })
+      const j = await r.json()
+      if (r.ok) setTasks(j.tasks ?? [])
+    } finally {
+      setLoading(false)
+    }
+  }, [token])
+
+  useEffect(() => { load() }, [load])
+
+  const progress = async (id: string, done: boolean, note?: string) => {
+    setBusy(id)
+    try {
+      const r = await fetch(`/api/work/${id}/progress`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ done, note }),
+      })
+      if (!r.ok) throw new Error((await r.json()).error)
+      toast({ title: done ? 'Vəzifə tamamlandı' : 'Qeyd yadda saxlanıldı' })
+      await load()
+    } catch (e) {
+      toast({ title: 'Xəta', description: e instanceof Error ? e.message : 'Alınmadı' })
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const PRIORITY: Record<string, string> = { high: 'Yüksək', normal: 'Normal', low: 'Aşağı' }
+
+  return (
+    <div className="space-y-3">
+      {loading && <div className="pl-card p-5 text-center text-[14px] text-[var(--muted)]">Yüklənir...</div>}
+      {!loading && tasks.length === 0 && (
+        <div className="pl-card p-5 text-center text-[14px] text-[var(--muted)]">Hal-hazırda vəzifə yoxdur.</div>
+      )}
+      {tasks.map((t) => {
+        const myDone = t.myUpdates?.some((u) => u.done)
+        return (
+          <div key={t.id} className={cn('pl-card p-4', myDone && 'opacity-75')}>
+            <div className="flex items-start gap-3">
+              <span className={cn('mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full',
+                myDone ? 'bg-[var(--good)]/15 text-[var(--good)]' : 'bg-[var(--tint)] text-[var(--muted)]')} aria-hidden="true">
+                <ClipboardList className="size-4" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className={cn('text-[14.5px] font-bold', myDone && 'line-through')}>{t.title}</p>
+                  <span className="tag border-[var(--line-strong)] text-[var(--muted)]">{PRIORITY[t.priority]}</span>
+                </div>
+                <p className="mt-1 text-[13px] leading-relaxed text-[var(--muted)]">{t.description}</p>
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {myDone ? (
+                    <button type="button" disabled={busy === t.id} onClick={() => progress(t.id, false)}
+                      className="rounded-full bg-[var(--raised)] px-3.5 py-1.5 text-[12.5px] font-semibold text-[var(--muted)] hover:text-[var(--ink)]">
+                      Yenidən aç
+                    </button>
+                  ) : (
+                    <button type="button" disabled={busy === t.id} onClick={() => progress(t.id, true)}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[var(--good)]/15 px-3.5 py-1.5 text-[12.5px] font-bold text-[var(--good)] hover:bg-[var(--good)]/25">
+                      {busy === t.id ? <Loader2 className="size-3.5 animate-spin" /> : <Check className="size-3.5" />} Tamamlandı
+                    </button>
+                  )}
+                  <input placeholder="Qısa qeyd yazıb Enter basın..." maxLength={200}
+                    onKeyDown={(e) => { if (e.key === 'Enter' && e.currentTarget.value.trim()) { progress(t.id, false, e.currentTarget.value.trim()); e.currentTarget.value = '' } }}
+                    className="min-w-[180px] flex-1 rounded-full border border-[var(--line)] bg-[var(--bg)] px-3.5 py-1.5 text-[12.5px] outline-none focus:border-[var(--accent)]" />
+                </div>
+              </div>
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+// ---------- ADMIN: İstifadəçilər ----------
+
+function AdminUsersTab({ token }: { token: string }) {
+  const { toast } = useToast()
+  const [q, setQ] = useState('')
+  const [rows, setRows] = useState<AdminUserRow[]>([])
+  const [loading, setLoading] = useState(true)
+  const [busy, setBusy] = useState<string | null>(null)
+
+  const load = useCallback(async (search?: string) => {
+    setLoading(true)
+    try {
+      const r = await fetch(`/api/admin/users${search ? `?q=${encodeURIComponent(search)}` : ''}`, {
+        headers: { Authorization: `Bearer ${token}` }, cache: 'no-store',
+      })
+      const j = await r.json()
+      if (r.ok) setRows(j.users ?? [])
+    } finally {
+      setLoading(false)
+    }
+  }, [token])
+
+  useEffect(() => { load() }, [load])
+
+  useEffect(() => {
+    if (!q) { load(); return }
+    const t = setTimeout(() => load(q), 300)
+    return () => clearTimeout(t)
+  }, [q, load])
+
+  const patch = async (id: string, data: Record<string, unknown>) => {
+    setBusy(id)
+    try {
+      const r = await fetch('/api/admin/users', {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ id, ...data }),
+      })
+      const j = await r.json()
+      if (!r.ok) throw new Error(j.error)
+      toast({ title: 'Dəyişiklik yadda saxlanıldı' })
+      await load(q || undefined)
+    } catch (e) {
+      toast({ title: 'Xəta', description: e instanceof Error ? e.message : 'Alınmadı' })
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const ROLE_LABEL: Record<string, string> = { user: 'İstifadəçi', psychologist: 'Psixoloq', admin: 'Baş admin' }
+
+  return (
+    <div className="space-y-3">
+      <label className="flex items-center gap-2.5 rounded-[14px] border border-[var(--line)] bg-[var(--bg)] px-3.5 py-2.5 transition-colors focus-within:border-[var(--accent)]">
+        <Search className="size-4 shrink-0 text-[var(--muted)]" aria-hidden="true" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ad və ya e-poçt axtar..." aria-label="İstifadəçi axtar"
+          className="w-full min-w-0 bg-transparent text-sm outline-none placeholder:text-[var(--muted)]" />
+      </label>
+
+      {loading && <div className="pl-card p-5 text-center text-[14px] text-[var(--muted)]">Yüklənir...</div>}
+
+      <div className="space-y-2">
+        {rows.map((u) => (
+          <div key={u.id} className="pl-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[var(--deep)] text-[13px] font-bold text-[var(--deep-ink)]" aria-hidden="true">
+              {u.name.split(' ').map((x) => x[0]).slice(0, 2).join('')}
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-[14px] font-bold text-[var(--ink)]">{u.name}</p>
+                <span className={cn('tag shrink-0',
+                  u.role === 'admin' ? 'border-[var(--deep)]/40 bg-[var(--deep)]/10 text-[var(--deep)]' :
+                  u.role === 'psychologist' ? 'border-[var(--accent)]/40 bg-[var(--accent)]/10 text-[var(--accent)]' :
+                  'border-[var(--line-strong)] text-[var(--muted)]')}>
+                  {ROLE_LABEL[u.role]}
+                </span>
+                {u.role === 'psychologist' && (
+                  <span className={cn('tag shrink-0', u.psy?.verified
+                    ? 'border-[var(--good)]/40 bg-[var(--good)]/10 text-[var(--good)]'
+                    : 'border-[var(--alert)]/40 bg-[var(--alert)]/10 text-[var(--alert)]')}>
+                    {u.psy?.verified ? 'Doğrulanıb' : 'Gözləyir'}
+                  </span>
+                )}
+              </div>
+              <p className="mt-0.5 truncate text-[12.5px] text-[var(--muted)]">{u.email}</p>
+              <p className="text-[11.5px] text-[var(--muted)]">Toplam seans: {u.totalSessions}</p>
+            </div>
+
+            {u.role !== 'admin' && (
+              <div className="flex shrink-0 flex-wrap gap-1.5">
+                {u.role === 'user' ? (
+                  <button type="button" disabled={busy === u.id} onClick={() => patch(u.id, { role: 'psychologist' })}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)]/12 px-3.5 py-1.5 text-[12.5px] font-bold text-[var(--accent-text)] hover:bg-[var(--accent)]/20 disabled:opacity-50">
+                    <UserRound className="size-3.5" /> Psixoloq et
+                  </button>
+                ) : (
+                  <button type="button" disabled={busy === u.id} onClick={() => patch(u.id, { role: 'user' })}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[var(--raised)] px-3.5 py-1.5 text-[12.5px] font-semibold text-[var(--muted)] hover:text-[var(--ink)] disabled:opacity-50">
+                    <Ban className="size-3.5" /> Rolu geri al
+                  </button>
+                )}
+                {u.role === 'psychologist' && (
+                  <button type="button" disabled={busy === u.id}
+                    onClick={() => patch(u.id, { verified: !u.psy?.verified })}
+                    className={cn('inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12.5px] font-bold disabled:opacity-50',
+                      u.psy?.verified ? 'bg-[var(--raised)] text-[var(--muted)]' : 'bg-[var(--good)]/15 text-[var(--good)] hover:bg-[var(--good)]/25')}>
+                    <BadgeCheck className="size-3.5" /> {u.psy?.verified ? 'Onayı geri al' : 'Doğrula'}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+// ---------- ADMIN: Doğrulamalar ----------
+
+interface ApprovalRow {
+  profileId: string; userId: string; name: string; email: string; title: string
+  about: string; education: string; certificates: string; docs: PsyDocInfo[]
+}
+
+function AdminApprovalsTab({ token }: { token: string }) {
+  const { toast } = useToast()
+  const [data, setData] = useState<{ pending: ApprovalRow[]; verified: { profileId: string; userId: string; name: string; title: string; docsCount: number }[]; totalSessions: number } | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [preview, setPreview] = useState<{ id: string; name: string; mime: string } | null>(null)
+  const [previewUrl, setPreviewUrl] = useState('')
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    try {
+      const r = await fetch('/api/admin/psy-approvals', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' })
+      if (r.ok) setData(await r.json())
+    } finally {
+      setLoading(false)
+    }
+  }, [token])
+
+  useEffect(() => { load() }, [load])
+
+  const approve = async (userId: string, verified: boolean) => {
+    try {
+      const r = await fetch('/api/admin/users', {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ id: userId, verified }),
+      })
+      const j = await r.json()
+      if (!r.ok) throw new Error(j.error)
+      toast({ title: verified ? 'Psixoloq doğrulandı ✓' : 'Onay geri alındı', description: 'Psixoloqa bildiriş göndərildi.' })
+      await load()
+    } catch (e) {
+      toast({ title: 'Xəta', description: e instanceof Error ? e.message : 'Alınmadı' })
+    }
+  }
+
+  const openDoc = async (d: { id: string; name: string; mime: string }) => {
+    try {
+      const r = await fetch(`/api/psy/docs?id=${d.id}`, { headers: { Authorization: `Bearer ${token}` } })
+      const j = await r.json()
+      if (!r.ok) throw new Error(j.error)
+      setPreviewUrl(j.doc.dataUrl)
+      setPreview(d)
+    } catch (e) {
+      toast({ title: 'Xəta', description: e instanceof Error ? e.message : 'Alınmadı' })
+    }
+  }
+
+  if (loading) return <div className="pl-card p-5 text-center text-[14px] text-[var(--muted)]">Yüklənir...</div>
+  if (!data) return null
+
+  return (
+    <div className="space-y-4">
+      {data.pending.length === 0 && (
+        <div className="pl-card p-5 text-center text-[14px] text-[var(--muted)]">Gözləyən doğrulama istəyi yoxdur.</div>
+      )}
+      {data.pending.map((p) => (
+        <div key={p.profileId} className="pl-card p-5">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-[15px] font-bold text-[var(--ink)]">{p.name}</p>
+            <span className="tag border-[var(--accent)]/40 bg-[var(--accent)]/10 text-[var(--accent)]">{p.title}</span>
+          </div>
+          <p className="mt-0.5 text-[12.5px] text-[var(--muted)]">{p.email}</p>
+          {p.about && <p className="mt-2 text-[13px] leading-relaxed text-[var(--muted)]">{p.about}</p>}
+          {p.education && <p className="mt-1 text-[12.5px] text-[var(--muted)]"><b>Təhsil:</b> {p.education}</p>}
+          {p.certificates && <p className="mt-1 text-[12.5px] text-[var(--muted)]"><b>Sertifikatlar:</b> {p.certificates}</p>}
+
+          {p.docs.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {p.docs.map((d) => (
+                <button key={d.id} type="button" onClick={() => openDoc({ id: d.id, name: d.name, mime: d.mime })}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[var(--tint)] px-3 py-1.5 text-[12.5px] font-semibold text-[var(--muted)] hover:text-[var(--ink)]">
+                  <FileText className="size-3.5" /> {d.name}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className="mt-4 flex gap-2">
+            <button type="button" onClick={() => approve(p.userId, true)}
+              className="rounded-full bg-[var(--good)]/15 px-5 py-2 text-[13.5px] font-bold text-[var(--good)] transition-colors hover:bg-[var(--good)]/25">
+              Doğrula ✓
+            </button>
+            <button type="button" onClick={() => approve(p.userId, false)}
+              className="rounded-full bg-[var(--raised)] px-5 py-2 text-[13.5px] font-semibold text-[var(--muted)] hover:text-[var(--ink)]">
+              Onayı saxla
+            </button>
+          </div>
+        </div>
+      ))}
+
+      {data.verified.length > 0 && (
+        <>
+          <p className="text-[11.5px] font-bold uppercase tracking-wide text-[var(--muted)]">Doğrulanmış psixoloqlar</p>
+          <div className="flex flex-wrap gap-1.5">
+            {data.verified.map((v) => (
+              <span key={v.profileId} className="tag border-[var(--good)]/40 bg-[var(--good)]/10 text-[var(--good)]">
+                {v.name} · {v.docsCount} sənəd
+              </span>
+            ))}
+          </div>
+        </>
+      )}
+
+      {preview && (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={`Sənəd: ${preview.name}`}>
+          <div className="absolute inset-0 bg-black/55 backdrop-blur-[6px]" onClick={() => setPreview(null)} aria-hidden="true" />
+          <div className="pl-modal-pop relative z-10 flex max-h-[88dvh] w-full max-w-[720px] flex-col overflow-hidden rounded-[20px] border border-[var(--line)] bg-[var(--bg)] shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[var(--line)] px-5 py-3.5">
+              <p className="truncate text-[14.5px] font-bold">{preview.name}</p>
+              <button type="button" onClick={() => setPreview(null)} className="rounded-full bg-[var(--raised)] px-3 py-1.5 text-[12.5px] font-semibold text-[var(--muted)]">Bağla</button>
+            </div>
+            <div className="min-h-0 flex-1 overflow-auto p-4">
+              {preview.mime.startsWith('image/') ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={previewUrl} alt={preview.name} className="mx-auto max-h-[70dvh] rounded-[12px]" />
+              ) : (
+                <iframe src={previewUrl} title={preview.name} className="h-[70dvh] w-full rounded-[12px]" />
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ---------- ADMIN: Vəzifə idarəsi ----------
+
+function AdminTasksTab({ token }: { token: string }) {
+  const { toast } = useToast()
+  const [tasks, setTasks] = useState<WTask[]>([])
+  const [loading, setLoading] = useState(true)
+  const [title, setTitle] = useState('')
+  const [description, setDescription] = useState('')
+  const [role, setRole] = useState('psychologist')
+  const [priority, setPriority] = useState('normal')
+  const [busy, setBusy] = useState(false)
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    try {
+      const r = await fetch('/api/work', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' })
+      const j = await r.json()
+      if (r.ok) setTasks(j.tasks ?? [])
+    } finally {
+      setLoading(false)
+    }
+  }, [token])
+
+  useEffect(() => { load() }, [load])
+
+  const create = async () => {
+    if (!title.trim() || !description.trim()) {
+      toast({ title: 'Ad və izah yazın' })
+      return
+    }
+    setBusy(true)
+    try {
+      const r = await fetch('/api/admin/tasks', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ role, title: title.trim(), description: description.trim(), priority }),
+      })
+      const j = await r.json()
+      if (!r.ok) throw new Error(j.error)
+      toast({ title: 'Vəzifə yaradıldı' })
+      setTitle(''); setDescription('')
+      await load()
+    } catch (e) {
+      toast({ title: 'Xəta', description: e instanceof Error ? e.message : 'Alınmadı' })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const remove = async (id: string) => {
+    try {
+      const r = await fetch(`/api/admin/tasks/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } })
+      if (!r.ok) throw new Error((await r.json()).error)
+      toast({ title: 'Vəzifə silindi' })
+      await load()
+    } catch (e) {
+      toast({ title: 'Xəta', description: e instanceof Error ? e.message : 'Alınmadı' })
+    }
+  }
+
+  const PRIORITY: Record<string, string> = { high: 'Yüksək', normal: 'Normal', low: 'Aşağı' }
+  const ROLE: Record<string, string> = { psychologist: 'Psixoloqlar', dietoloq: 'Dietoloqlar', all: 'Hamısı' }
+
+  return (
+    <div className="space-y-4">
+      <div className="pl-card p-5">
+        <p className="text-[11.5px] font-bold uppercase tracking-wide text-[var(--muted)]">Yeni vəzifə</p>
+        <div className="mt-2.5 grid gap-2.5 sm:grid-cols-2">
+          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Vəzifənin adı"
+            className="rounded-[12px] border border-[var(--line)] bg-[var(--bg)] px-3.5 py-2.5 text-[14px] outline-none focus:border-[var(--accent)]" />
+          <select value={role} onChange={(e) => setRole(e.target.value)}
+            className="rounded-[12px] border border-[var(--line)] bg-[var(--bg)] px-3.5 py-2.5 text-[14px] outline-none focus:border-[var(--accent)]">
+            <option value="psychologist">Psixoloqlar üçün</option>
+            <option value="dietoloq">Dietoloqlar üçün</option>
+            <option value="all">Bütün yetkililər</option>
+          </select>
+          <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} placeholder="Ətraflı izah — nə etməli..."
+            className="resize-none rounded-[12px] border border-[var(--line)] bg-[var(--bg)] px-3.5 py-2.5 text-[14px] outline-none focus:border-[var(--accent)] sm:col-span-2" />
+          <div className="flex flex-wrap items-center gap-1.5 sm:col-span-2">
+            {(['high', 'normal', 'low'] as const).map((p) => (
+              <button key={p} type="button" className="filter" data-active={priority === p} onClick={() => setPriority(p)}>{PRIORITY[p]}</button>
+            ))}
+            <button type="button" disabled={busy} onClick={create}
+              className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-[var(--deep)] px-5 py-2 text-[13.5px] font-bold text-[var(--deep-ink)] hover:opacity-90 disabled:opacity-50">
+              {busy ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />} Əlavə et
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {loading && <div className="pl-card p-5 text-center text-[14px] text-[var(--muted)]">Yüklənir...</div>}
+      <div className="space-y-2.5">
+        {tasks.map((t) => (
+          <div key={t.id} className="pl-card flex items-start gap-3 p-4">
+            <ClipboardList className="mt-0.5 size-5 shrink-0 text-[var(--muted)]" aria-hidden="true" />
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-[14.5px] font-bold">{t.title}</p>
+                <span className="tag border-[var(--line-strong)] text-[var(--muted)]">{PRIORITY[t.priority]}</span>
+                <span className="tag border-[var(--line-strong)] text-[var(--muted)]">{ROLE[t.role] ?? t.role}</span>
+              </div>
+              <p className="mt-1 text-[13px] leading-relaxed text-[var(--muted)]">{t.description}</p>
+              {t.updates.length > 0 && (
+                <p className="mt-1.5 flex items-center gap-1 text-[11.5px] text-[var(--good)]">
+                  <Check className="size-3" /> {t.updates.filter((u) => u.done).length} tamamlandı · {t.updates.length} gedişat
+                </p>
+              )}
+            </div>
+            <button type="button" onClick={() => remove(t.id)} aria-label="Vəzifəni sil"
+              className="shrink-0 rounded-full p-2 text-[var(--muted)] hover:bg-[var(--alert)]/10 hover:text-[var(--alert)]">
+              <Trash2 className="size-4" aria-hidden="true" />
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+// ---------- ADMIN: Statistika ----------
+
+function AdminOverviewTab({ token }: { token: string }) {
+  const [totalSessions, setTotalSessions] = useState<number | null>(null)
+  const [users, setUsers] = useState<AdminUserRow[]>([])
+  const [pendingCount, setPendingCount] = useState(0)
+
+  useEffect(() => {
+    fetch('/api/admin/psy-approvals', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d) {
+          setTotalSessions(d.totalSessions)
+          setPendingCount(d.pending?.length ?? 0)
+        }
+      })
+      .catch(() => {})
+    fetch('/api/admin/users', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d && setUsers(d.users ?? []))
+      .catch(() => {})
+  }, [token])
+
+  // GİZLİLİK: baş admin YALNIZ toplam seans sayını görür
+  const counts = {
+    users: users.filter((u) => u.role === 'user').length,
+    psy: users.filter((u) => u.role === 'psychologist').length,
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {[['Toplam seans', totalSessions ?? '—'], ['İstifadəçi', counts.users], ['Psixoloq', counts.psy], ['Gözləyən onay', pendingCount]].map(([l, v]) => (
+          <div key={String(l)} className="rounded-[16px] bg-[var(--tint)] p-4 text-center">
+            <p className="text-2xl font-extrabold text-[var(--accent-text)]">{v}</p>
+            <p className="mt-1 text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">{l}</p>
+          </div>
+        ))}
+      </div>
+      <TipNote>
+        Gizlilik qaydasına görə baş admin yalnız ÜMUMİ seans sayını görür — kimin hansı psixoloqdan
+        randevu aldığı yalnız o müştəri və psixoloq üçün görünür.
+      </TipNote>
     </div>
   )
 }
@@ -241,138 +1477,106 @@ function TaskCard({
 // ---------- Əsas görünüş ----------
 
 export default function OzIsimView() {
-  const kabinetUser = usePreLife((s) => s.kabinetUser)
-  const kabinetToken = usePreLife((s) => s.kabinetToken)
-  const [tasks, setTasks] = useState<WTask[]>([])
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState<string | null>(null)
-  const { toast } = useToast()
+  const authUser = usePreLife((s) => s.authUser)
+  const authToken = usePreLife((s) => s.authToken)
+  const logout = usePreLife((s) => s.logout)
+  const setUnread = usePreLife((s) => s.setUnread)
+  const [tab, setTab] = useState<PsyTab | AdminTab>('sessions')
+  const [psyVerified, setPsyVerified] = useState<boolean | null>(null)
 
-  const authHeaders = useMemo(() => ({ Authorization: `Bearer ${kabinetToken ?? ''}` }), [kabinetToken])
+  useEffect(() => {
+    if (authUser?.role === 'admin') setTab('users')
+    else if (authUser?.role === 'psychologist') setTab('sessions')
+    setPsyVerified(authUser?.psyVerified ?? null)
+  }, [authUser?.role, authUser?.psyVerified])
 
-  const reload = useCallback(async () => {
-    if (!kabinetToken) return
-    setLoading(true)
-    setError('')
-    try {
-      const r = await fetch('/api/work', { headers: authHeaders, cache: 'no-store' })
-      const j = await r.json()
-      if (!r.ok) throw new Error(j.error || 'Alınmadı')
-      setTasks(j.tasks ?? [])
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Alınmadı')
-    } finally {
-      setLoading(false)
-    }
-  }, [authHeaders, kabinetToken])
+  const refreshUnread = useCallback(() => {
+    if (!authToken) return
+    fetch('/api/auth/me', { headers: { Authorization: `Bearer ${authToken}` }, cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (d?.me) setUnread(d.unread ?? 0) })
+      .catch(() => {})
+  }, [authToken, setUnread])
 
-  useEffect(() => { reload() }, [reload])
-
-  const onProgress = async (id: string, done: boolean, note?: string) => {
-    setBusy(id)
-    try {
-      const r = await fetch(`/api/work/${id}/progress`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', ...authHeaders },
-        body: JSON.stringify({ done, note }),
-      })
-      const j = await r.json()
-      if (!r.ok) throw new Error(j.error || 'Əməliyyat alınmadı')
-      toast({ title: done ? 'Vəzifə tamamlandı kimi işarələndi' : note ? 'Qeyd yadda saxlanıldı' : 'Vəzifə yenidən açıldı' })
-      await reload()
-    } catch (e) {
-      toast({ title: 'Xəta', description: e instanceof Error ? e.message : 'Əməliyyat alınmadı' })
-    } finally {
-      setBusy(null)
-    }
-  }
-
-  // Girişsiz — bağlı kart
-  if (!kabinetUser || !kabinetToken) {
+  if (!authUser || !authToken) {
     return (
       <div>
-        <ViewHeader
-          eyebrow="PreLife · Yetkili bölməsi"
-          title="Öz İşim"
-          sub="Bu bölmə yalnız boss admin təsdiqli yetkililər üçün açıqdır"
-        />
-        <LockedCard />
+        <ViewHeader eyebrow="PreLife · Psixoloq paneli" title="Öz İşim" sub="Bu bölmə giriş tələb edir" />
+        <LockedCard me={null} />
+      </div>
+    )
+  }
+  if (authUser.role === 'user') {
+    return (
+      <div>
+        <ViewHeader eyebrow="PreLife · Psixoloq paneli" title="Öz İşim" sub="Psixoloq və admin paneli" />
+        <LockedCard me={authUser} />
       </div>
     )
   }
 
-  const mine = kabinetUser.isAdmin ? tasks : tasks.filter((t) => t.active)
-  const doneCount = mine.filter((t) => t.myUpdates?.some((u) => u.done)).length
-  const pct = mine.length ? Math.round((doneCount / mine.length) * 100) : 0
+  const isAdmin = authUser.role === 'admin'
+  const tabs = isAdmin ? ADMIN_TABS : PSY_TABS
+  const activeTab = tabs.some((t) => t.id === tab) ? tab : tabs[0].id
 
   return (
     <div>
       <ViewHeader
-        eyebrow="PreLife · Yetkili bölməsi"
-        title={`Öz İşim — ${kabinetUser.name.split(' ')[0]}`}
-        sub={
-          kabinetUser.isAdmin
-            ? 'Bütün rolların vəzifələri və kimin nə vaxt bitirdiyi — nəzarət görünüşü'
-            : `${kabinetUser.title} — sizə təyin olunan vəzifələri buradan icra edin`
-        }
+        eyebrow={isAdmin ? 'PreLife · Baş admin' : 'PreLife · Psixoloq paneli'}
+        title={`Öz İşim — ${authUser.name.split(' ')[0]}`}
+        sub={isAdmin ? 'İstifadəçilər, doğrulamalar və vəzifələr — bir paneldə' : 'Profil, təqvim, seanslar və gəliriniz — yalnız sizin üçün'}
         right={
           <button
             type="button"
-            onClick={reload}
+            onClick={async () => {
+              if (authToken) await fetch('/api/auth/me', { method: 'POST', headers: { Authorization: `Bearer ${authToken}` } }).catch(() => {})
+              logout()
+            }}
             className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line-strong)] bg-[var(--surface)] px-3.5 py-2 text-[13px] font-semibold text-[var(--muted)] shadow-[var(--shadow-1)] transition-colors hover:text-[var(--ink)]"
           >
-            <RefreshCw className={cn('size-3.5', loading && 'animate-spin')} aria-hidden="true" /> Yenilə
+            <LogOut className="size-3.5" aria-hidden="true" /> Çıxış
           </button>
         }
       />
 
-      {/* Gedişat xülasəsi */}
-      <div className="pl-card flex flex-wrap items-center gap-4 p-4 sm:p-5">
-        <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[var(--accent)]/12 text-[var(--accent-text)]" aria-hidden="true">
-          <BriefcaseBusiness className="size-5" />
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="text-[11.5px] font-bold uppercase tracking-wide text-[var(--muted)]">Bugünkü gedişatınız</p>
-          <p className="text-[15px] font-semibold text-[var(--ink)]">
-            {doneCount} / {mine.length} vəzifə tamamlandı <span className="font-normal text-[var(--muted)]">· {pct}%</span>
+      {!isAdmin && psyVerified === false && activeTab !== 'verify' && (
+        <div className="pl-card mb-4 flex items-center gap-3 border-[var(--alert)]/40 p-4">
+          <BadgeCheck className="size-5 shrink-0 text-[var(--alert)]" aria-hidden="true" />
+          <p className="min-w-0 flex-1 text-[13px] leading-relaxed text-[var(--muted)]">
+            Profiliniz hələ doğrulanmayıb —{' '}
+            <button type="button" className="font-bold text-[var(--accent-text)] underline" onClick={() => setTab('verify')}>
+              sənədləri yükləyin
+            </button>.
           </p>
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--raised)]">
-            <div className="h-full rounded-full bg-[var(--good)] transition-all" style={{ width: `${pct}%` }} />
-          </div>
         </div>
-        <span className="tag shrink-0 border-[var(--accent)]/40 bg-[var(--accent)]/10 text-[var(--accent)]">{kabinetUser.title}</span>
+      )}
+
+      <div className="flex flex-wrap gap-1.5">
+        {tabs.map((t) => (
+          <button key={t.id} type="button" data-active={activeTab === t.id} onClick={() => setTab(t.id)}
+            className="filter inline-flex items-center gap-1.5">
+            {t.icon} {t.label}
+          </button>
+        ))}
       </div>
 
-      {/* Vəzifələr */}
-      <div className="mt-5">
-        <SectionHead
-          eyebrow={kabinetUser.isAdmin ? 'Nəzarət' : 'Sizin vəzifələriniz'}
-          title={kabinetUser.isAdmin ? 'Rollara təyin olunan vəzifələr' : 'Bu işləri icra edin'}
-        />
-        {error && (
-          <div className="pl-card p-5 text-center text-[14px] text-[var(--alert)]">{error}</div>
+      <div className="mt-4">
+        {isAdmin ? (
+          activeTab === 'users' ? <AdminUsersTab token={authToken} />
+          : activeTab === 'approvals' ? <AdminApprovalsTab token={authToken} />
+          : activeTab === 'tasks' ? <AdminTasksTab token={authToken} />
+          : <AdminOverviewTab token={authToken} />
+        ) : (
+          activeTab === 'profile' ? <ProfileTab token={authToken} onVerified={setPsyVerified} />
+          : activeTab === 'verify' ? <VerifyTab token={authToken} onVerified={setPsyVerified} />
+          : activeTab === 'calendar' ? <CalendarTab token={authToken} />
+          : activeTab === 'sessions' ? <SessionsTab token={authToken} onChanged={refreshUnread} />
+          : activeTab === 'clients' ? <ClientsIncomeTab token={authToken} mode="clients" />
+          : activeTab === 'income' ? <ClientsIncomeTab token={authToken} mode="income" />
+          : activeTab === 'notifications' ? <NotificationsTab token={authToken} onRead={() => setUnread(0)} />
+          : <TasksTab token={authToken} />
         )}
-        {loading && tasks.length === 0 && (
-          <div className="pl-card p-5 text-center text-[14px] text-[var(--muted)]">Yüklənir...</div>
-        )}
-        {!loading && !error && mine.length === 0 && (
-          <div className="pl-card p-5 text-center text-[14px] text-[var(--muted)]">
-            Hal-hazırda sizə təyin olunan vəzifə yoxdur — boss admin vəzifə əlavə etdikdə burada görünəcək.
-          </div>
-        )}
-        <div className="space-y-3">
-          {mine.map((t) => (
-            <TaskCard key={t.id} task={t} me={kabinetUser} busy={busy} onProgress={onProgress} />
-          ))}
-        </div>
       </div>
-
-      <TipNote>
-        {kabinetUser.isAdmin
-          ? 'Vəzifə əlavə etmək və ya silmək üçün Kabinet → "Vəzifə idarəsi" bölməsindən istifadə edin.'
-          : 'Hər tamamladığınız iş admin panelində görünür — "Tamamlandı" düyməsini vaxtında basın, lazım olsa qısa qeyd yazın.'}
-      </TipNote>
     </div>
   )
 }

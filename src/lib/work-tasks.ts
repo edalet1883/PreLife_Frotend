@@ -1,119 +1,96 @@
 // "Öz İşim" — rol üzrə standart vəzifələr + avtomatik seed.
-// Boss admin vəzifələri /api/admin/tasks ilə idarə edir; buradakı
-// dəst YALNIZ ilkin (boş baza) vəziyyət üçün bir dəfə yazılır —
-// SeedVersion cədvəli eyni versiyanın iki dəfə yazılmasına imkan vermir.
-// Yeni rol dəsti lazım olanda WORK_TASKS_VERSION-i artır və massivə əlavə et:
-// yeni gələn vəzifələr (id-ləri ilə) əlavə olunur, köhnələr toxunulmaz qalır.
+// Baş admin vəzifələri idarə edir; buradakı dəst YALNIZ ilkin (boş baza)
+// vəziyyət üçün bir dəfə yazılır. Yeni dəst lazım olanda VERSION-i artır.
 import { db } from '@/lib/db'
 
-export const WORK_TASKS_VERSION = 1
+export const WORK_TASKS_VERSION = 2
 
 export interface WorkTaskSeed {
   id: string
-  role: 'psixoloq' | 'dietoloq' | 'all'
+  role: 'psychologist' | 'dietoloq' | 'all'
   title: string
   description: string
   priority: 'low' | 'normal' | 'high'
 }
 
-// ---- Psixoloqun standart vəzifələri (Aysu, Sabit və bütün psixoloqlar üçün) ----
 export const WORK_TASK_SEEDS: WorkTaskSeed[] = [
   {
     id: 'psy-01',
-    role: 'psixoloq',
-    title: 'Gələn bron istəklərini gündə 2 dəfə yoxla',
+    role: 'psychologist',
+    title: 'Gələn seans tələblərini gündə 2 dəfə yoxla',
     description:
-      'Səhər və axşam "Kabinet" bölməsindən gözləyən istəkləri aç: gələn hər istəyi 24 saat içində qəbul ya rədd et. Müştəri uzun müddət cavabsız qalmamalıdır.',
+      'Səhər və axşam "Seanslar" bölməsindən gözləyən tələbləri aç: hər birini 24 saat içində qəbul ya da ləğv et. Müştəri uzun müddət cavabsız qalmamalıdır.',
     priority: 'high',
   },
   {
     id: 'psy-02',
-    role: 'psixoloq',
+    role: 'psychologist',
     title: 'Hər seansdan əvvəl müştərinin qeydini oxu',
     description:
-      'Seans başlamazdan əvvəl müştərinin "əvvəlki qeyd" bölməsində yazdığını diqqətlə oxu, seansın mövzusuna uyğun hazırlaş. Zəruri hallarda əvvəlcədən qısa cavab yaz.',
+      'Seans başlamazdan əvvəl müştərinin yazdığı qeydi diqqətlə oxu, seansın mövzusuna uyğun hazırlaş. Zəruri hallarda əvvəlcədən qısa cavab yaz.',
     priority: 'normal',
   },
   {
     id: 'psy-03',
-    role: 'psixoloq',
+    role: 'psychologist',
     title: 'Seans bitəndə statusu "Bitdi" et',
     description:
-      'Keçirilən hər seansı kabinetdə "Bitdi" olaraq işarələ — bu, hesabatın və qazancın düzgün hesablanması üçün vacibdir.',
+      'Keçirilən hər seansı "Bitdi" olaraq işarələ — bu, gəlir hesabatının düzgün hesablanması üçün vacibdir (gəlir yalnız bitmiş seanslardan düşür).',
     priority: 'normal',
   },
   {
     id: 'psy-04',
-    role: 'psixoloq',
-    title: 'İstirahət və məşğul saatlarını əvvəlcədən blokla',
+    role: 'psychologist',
+    title: 'Həftəlik təqvimini əvvəlcədən aç',
     description:
-      'Həftəlik iş planın məlumdursa "Vaxt idarəsi"ndən dolu saatları əvvəlcədən əlavə et ki, müştərilər boş vaxtına bron edib sonra ləğv etmək məcburiyyətində qalmasın.',
+      '"Təqvim" bölməsindən gələcək həftənin boş saatlarını əvvəlcədən "boş" elan et ki, müştərilər yalnız sənin uyğun vaxtlarından seçə bilsin.',
     priority: 'low',
   },
   {
     id: 'psy-05',
-    role: 'psixoloq',
-    title: 'Əhval portalı və TDB videoları weekly gözden keçir',
+    role: 'psychologist',
+    title: 'Profil məlumatlarını aktual saxla',
     description:
-      '"Əhvalım", "Məşqlər və nəfəs" və "TDB videoları" bölmələrindəki məzmunun aktual və düzgün olmasına bax; səhv ya köhnə məzmun görünsə baş adminə bildir.',
+      'Qiymət, ünvan, təhsil və sertifikat məlumatlarını dəyişəndə profili dərhal yenilə — müştəri kartda gördüyü qiyməti ödəyir.',
     priority: 'low',
   },
-  // ---- Dietoloqun standart vəzifələri ----
   {
     id: 'diet-01',
     role: 'dietoloq',
-    title: 'Gələn bron istəklərini gündə 2 dəfə yoxla',
+    title: 'Qida planı sorğularını cavablandır',
     description:
-      'Səhər və axşam kabinetdəki gözləyən istəkləri cavablandır: 24 saat içində qəbul ya rədd et.',
+      'Müştərilərdən gələn qida planı istəklərini 24 saat içində cavablandır.',
     priority: 'high',
   },
   {
-    id: 'diet-02',
-    role: 'dietoloq',
-    title: 'Həftəlik qida planını yenilə',
+    id: 'all-01',
+    role: 'all',
+    title: 'Bildirişləri gündəlik yoxla',
     description:
-      '"Qida planları" bölməsindəki hazır planları mövsüm məhsullarına və abunəçilərin şərtlərinə uyğun yenilə.',
-    priority: 'normal',
-  },
-  {
-    id: 'diet-03',
-    role: 'dietoloq',
-    title: 'Seans bitəndə statusu "Bitdi" et',
-    description:
-      'Keçirilən hər məsləhət seansını "Bitdi" işarələ — hesabat düzgün hesablanması üçün vacibdir.',
+      '"Bildirişlər" bölməsindəki oxunmamış bildirişləri hər gün bir dəfə aç — ləğv və dəyişikliklər burada görünür.',
     priority: 'normal',
   },
 ]
 
-/** Standart vəzifələri YALNIZ bir dəfə yazır (SeedVersion ilə). */
-export async function ensureWorkTasksSeeded(): Promise<void> {
-  const key = 'work-tasks'
-  const current = await db.seedVersion.findUnique({ where: { id: key } })
-  if (current && current.version >= WORK_TASKS_VERSION) return
+/** Rol üçün filter — psixoloq öz rolunun + "all" vəzifələrini görür. */
+export function roleTasksFilter(role: string) {
+  return { active: true, role: { in: [role, 'all'] } }
+}
 
-  // Yeni versiyada gələn (hələ bazada olmayan) vəzifələri tap
-  const existing = await db.workTask.findMany({ where: { id: { in: WORK_TASK_SEEDS.map((t) => t.id) } }, select: { id: true } })
-  const known = new Set(existing.map((e) => e.id))
-  const fresh = WORK_TASK_SEEDS.filter((t) => !known.has(t.id))
-  if (fresh.length > 0) {
-    await db.workTask.createMany({
-      data: fresh.map((t) => ({
-        id: t.id,
-        role: t.role,
-        title: t.title,
-        description: t.description,
-        priority: t.priority,
-        createdBy: 'seed',
-      })),
+/** Standart vəzifələr hələ yazılmayıbsa — bir dəfəlik seed. */
+export async function ensureWorkTasksSeeded() {
+  const row = await db.seedVersion.findUnique({ where: { id: 'work-tasks' } })
+  if (row && row.version >= WORK_TASKS_VERSION) return
+  for (const t of WORK_TASK_SEEDS) {
+    await db.workTask.upsert({
+      where: { id: t.id },
+      create: { ...t },
+      update: { ...t },
     })
   }
   await db.seedVersion.upsert({
-    where: { id: key },
-    create: { id: key, version: WORK_TASKS_VERSION },
+    where: { id: 'work-tasks' },
+    create: { id: 'work-tasks', version: WORK_TASKS_VERSION },
     update: { version: WORK_TASKS_VERSION },
   })
-}
-
-export function roleTasksFilter(role: string) {
-  return { active: true, role: { in: [role, 'all'] } }
 }

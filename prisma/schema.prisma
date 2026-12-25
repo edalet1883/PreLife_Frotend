@@ -1,4 +1,6 @@
 // PreLife — Prisma sxemi
+// Arxitektura: hər kəs User kimi qeydiyyatdan keçir; "psixoloq" rolunu
+// YALNIZ baş admin verir. Psixoloq panelə girdikdə yalnız ÖZ məlumatlarını görür.
 
 generator client {
   provider = "prisma-client-js"
@@ -9,141 +11,284 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// İnkişaf — gündəlik qeydlər (çəki, əlavə kardio, yuxu)
-model DailyLog {
-  id        Int      @id @default(autoincrement())
-  date      String   @unique // YYYY-MM-DD
-  weightKg  Float?
-  cardioMin Int?
-  sleepH    Float?
+// ---------- İstifadəçi (hər kəs: adi istifadəçi, psixoloq, baş admin) ----------
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String // SHA-256 (demo) — production-da bcrypt olmalıdır
+  name         String
+  phone        String?
+  role         String   @default("user") // "user" | "psychologist" | "admin"
+  // Hesab e-poçtla doğrulanıbsa (OTP kod düzgün idi)
+  emailVerified Boolean @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  psyProfile  PsyProfile?
+  sessionsAsClient  Session[] @relation("ClientSessions")
+  sessionsAsPsy     Session[] @relation("PsychologistSessions")
+  tokens      UserToken[]
+  otps        OtpCode[]
+  notifications Notification[]
+  calendarSlots CalendarSlot[]
+  psyDocs     PsyDoc[]
+  workUpdates WorkTaskUpdate[]
+}
+
+// OTP kodları — e-poçt doğrulaması (girişin 2-ci mərhələsi)
+model OtpCode {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  code      String // 6 rəqəm
+  purpose   String   @default("login") // "login" (gələcəkdə: "register")
+  tries     Int      @default(0) // yanlış cəhdlər (3-dən çox olmaz)
+  consumed  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  expiresAt DateTime // 10 dəqiqə
+
+  @@index([userId, createdAt])
+}
+
+// Giriş sessiyası tokenları
+model UserToken {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  token     String   @unique
+  createdAt DateTime @default(now())
+  expiresAt DateTime // 30 gün
+
+  @@index([token])
+}
+
+// ---------- Psixoloq profili (rolu "psychologist" olan User üçün) ----------
+model PsyProfile {
+  id        String  @id @default(cuid())
+  userId    String  @unique
+  user      User    @relation(fields: [userId], references: [id])
+
+  photo     String  @default("/images/psixoloqlar/aysu.jpg") // avatar
+  title     String  @default("Psixoloq") // unvan (məs. "Kliniki psixoloq")
+  // Hakkında / təhsil / sertifikalar (sərbəst mətn)
+  about     String  @default("")
+  education String  @default("")
+  certificates String @default("") // akreditasiyalar (sərbəst mətn)
+  // Çalıştığı alanlar / terapi yöntemleri / yaş grupları (vergüllə ayrılmış)
+  tags      String  @default("") // ixtisas sahələri — filtrlərdə istifadə olunur
+  methods   String  @default("")
+  ageGroups String  @default("") // "uşaq,ergen,yetkin" alt sətri
+  // Bireysel / çift terapisi: "individual" | "couple" | "both"
+  therapyFormat String @default("individual")
+  // Online / yüz yüze: "online" | "inperson" | "both"; ünvan (inperson üçün)
+  sessionFormat String @default("both") // "online" | "inperson" | "both"
+  address   String  @default("")
+  languages String  @default("Azərbaycan dili")
+  // Seans ücreti / ilk seans ücreti / müddəti
+  price     Int     @default(50) // normal seans (₼)
+  firstPrice Int    @default(50) // ilk seans (₼)
+  durationMin Int   @default(50)
+  // Sosyal medya + telefon
+  instagram String?
+  whatsapp  String?
+  linkedin  String?
+  youtube   String?
+  web       String?
+
+  // DOĞRULAMA: admin onayı — onaysız profilictimİ göRÜNMEZ, seans kabul edilmez
+  verified  Boolean @default(false)
+  // Psixoloq diploma/sertifikatını yükləyibsə (fayl yolu | infodata)
+  docs      PsyDoc[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
 
-// Mütəxəssis kabineti — psixoloq / dietoloq. Hər mütəxəssis yalnız ÖZ
-// seanslarını görür; ümumi admin yoxdur.
-model Specialist {
-  id        String   @id // data.ts-dəki id (məs. "aysu", "nurlan")
-  email     String   @unique
-  password  String // demo üçün sadə hash (SHA-256)
-  name      String
-  role      String // "psixoloq" | "dietoloq"
-  title     String // kartdakı vəzifə (məs. "Kliniki psixoloq")
-  photo     String
-  price     Int // seans qiyməti (₼)
-  // Video görüş linki (Zoom/Google Meet) — admin panelində görünür, seansda istifadə olunur
-  meetLink  String?
-  // Baş admin (ümumi nəzarət paneli üçün)
-  isAdmin   Boolean @default(false)
+// Psixoloqun yüklədiyi diploma/sertifikatlar — YALNIZ psixoloq özü və baş admin görür
+model PsyDoc {
+  id        String   @id @default(cuid())
+  profileId String
+  profile   PsyProfile @relation(fields: [profileId], references: [id])
+  // Yükləyən istifadəçi (jurnal üçün)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  name      String // fayl adı
+  mime      String  @default("application/pdf")
+  size      Int      @default(0)
+  dataUrl   String // base64 data-URL (SQLite-a yazılır — demo həcmi: ~1MB)
   createdAt DateTime @default(now())
-  sessions  Session[]
-  tokens    Token[]
-  blocked   BlockedSlot[]
-  logs      SessionLog[]
-  workTaskUpdates WorkTaskUpdate[]
 }
 
-// Müştərinin seansı. Status axını:
-//   pending → accepted (mütəxəssis qəbul edir) → done
-//   pending → rejected (mütəxəssis rədd edir)
-//   accepted → cancelled (müştəri və ya mütəxəssis leğv edir)
+// ---------- Seans ----------
 model Session {
   id          String   @id @default(cuid())
-  specialistId String
-  specialist  Specialist @relation(fields: [specialistId], references: [id])
-  // Müştəri adı (bron zamanı yazılır; demo üçün "Demo müştəri" də olur)
-  clientName  String
-  clientEmail String
-  clientPhone String?
+  psychologistId String // psixoloq (User)
+  psychologist User    @relation("PsychologistSessions", fields: [psychologistId], references: [id])
+  clientId    String
+  client      User     @relation("ClientSessions", fields: [clientId], references: [id])
+
   date        String // YYYY-MM-DD
   time        String // HH:MM
   topic       String
-  note        String? // müştərinin şəxsi qeydi
-  price       Int
-  status      String   @default("pending") // pending|accepted|rejected|cancelled|done
+  note        String? // müştərinin şəxsi qeydi (yalnız bu ikili görür)
+  price       Int // bron anındakı profil qiyməti
+  format      String   @default("online") // "online" | "inperson"
+  status      String   @default("pending") // pending|accepted|cancelled|done
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   decidedAt   DateTime?
   doneAt      DateTime?
   cancelReason String?
+  cancelledBy String? // "client" | "psychologist"
 
-  @@index([specialistId, date])
-  @@index([specialistId, status])
+  @@unique([psychologistId, date, time, status]) // dolu saatı qoru — eyni vaxta 2 seans yox
+  @@index([psychologistId, date])
+  @@index([clientId, date])
+  @@index([psychologistId, status])
+  @@index([clientId, status])
 }
 
-// Mütəxəssisin manual "dolu" (məşğul) vaxtı — məs. "istirahət günü" blokları
-model BlockedSlot {
-  id           String   @id @default(cuid())
-  specialistId String
-  specialist   Specialist @relation(fields: [specialistId], references: [id])
-  date         String // YYYY-MM-DD
-  time         String // HH:MM (bu saat ± 50 dəq toqquşur)
-  reason       String?
-  createdAt    DateTime @default(now())
+// ---------- Təqvim — psixoloqun günlər/saatları ----------
+model CalendarSlot {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  // Təqvim slotu psixoloqun ÖZ təqvimi (free/busy) — müştəri bronsu deyil
+  date      String // YYYY-MM-DD
+  time      String // HH:MM
+  busy      Boolean @default(true) // true = dolu, false = boş (müştəri seçə bilir)
+  note      String?
+  createdAt DateTime @default(now())
 
-  @@index([specialistId, date])
+  @@unique([userId, date, time])
+  @@index([userId, date])
 }
 
-// Kabinetdəki hər dəyişiklik — jurnal (kim, nə etdi, nə vaxt)
-model SessionLog {
-  id           String   @id @default(cuid())
-  specialistId String
-  specialist   Specialist @relation(fields: [specialistId], references: [id])
-  sessionId     String? // əlaqəli seans (əgər varsa)
-  action       String // "session_new"|"accepted"|"rejected"|"cancelled"|"done"|"blocked_add"|"blocked_remove"
-  detail       String // insan oxunaqlı mətn
-  createdAt    DateTime @default(now())
+// ---------- Bildirişlər ----------
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  title     String
+  body      String
+  // Əlaqəli seans (varsa) — klikləndikdə açılır
+  sessionId String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
 
-  @@index([specialistId, createdAt])
+  @@index([userId, read])
+  @@index([userId, createdAt])
 }
 
-// Kabinet sessiya tokenları — giriş sonrası "mən" kimiyi saxlayır
-model Token {
-  id           String   @id @default(cuid())
-  specialistId String
-  specialist   Specialist @relation(fields: [specialistId], references: [id])
-  token        String   @unique
-  createdAt    DateTime @default(now())
-  expiresAt    DateTime
-
-  @@index([token])
-}
-
-// "Öz İşim" bölməsi — boss admin tərəfindən ROL üzrə təyin olunan vəzifələr.
-// Hər yetkili (psixoloq / dietoloq) YALNIZ öz roluna uyğun vəzifələri görür.
-// role: "psixoloq" | "dietoloq" | "all" (bütün yetkililər üçün)
+// ---------- "Öz İşim" vəzifələri (boss admin təyin edir) ----------
 model WorkTask {
   id          String   @id @default(cuid())
-  role        String // hansı rol üçün: "psixoloq" | "dietoloq" | "all"
-  title       String // vəzifənin adı
-  description String // ətraflı izah (nə etməli)
-  priority    String   @default("normal") // "low" | "normal" | "high"
-  active      Boolean  @default(true) // boss admin silirsə false olur (tarixçə qalır)
-  createdBy   String? // yaradan adminin id-si
+  role        String // "psychologist" | "dietoloq" | "all" — hansı rol üçün
+  title       String
+  description String
+  priority    String   @default("normal")
+  active      Boolean  @default(true)
+  createdBy   String?
   createdAt   DateTime @default(now())
   updates     WorkTaskUpdate[]
 
   @@index([role, active])
 }
 
-// Yetkilinin vəzifə üzrə gedişatı — "Tamamlandı" düyməsi və qeydlər
-// (hər yetkili yalnız öz adından yazır; hamının qeydi bir yerdə görünür)
 model WorkTaskUpdate {
-  id           String   @id @default(cuid())
-  taskId       String
-  task         WorkTask @relation(fields: [taskId], references: [id])
-  specialistId String
-  specialist   Specialist @relation(fields: [specialistId], references: [id])
-  note         String? // müvafiq qeyd (istəyə görə)
-  done         Boolean  @default(false) // "tamamlandı" işarəsi
-  createdAt    DateTime @default(now())
+  id          String   @id @default(cuid())
+  taskId      String
+  task        WorkTask @relation(fields: [taskId], references: [id])
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  note        String?
+  done        Boolean  @default(false)
+  createdAt   DateTime @default(now())
 
-  @@index([taskId, specialistId])
+  @@index([taskId, userId])
 }
 
-// Tətbiq-meyar seed versiyaları — hansı standart vəzifə dəstlərinin
-// bazaya yazıldığını yadda saxlayır (yenidən yazılmasın deyə).
+// Seed versiyaları
 model SeedVersion {
-  id      String  @id // versiya açarı (məs. "work-tasks")
-  version Int // son yazılan versiya
+  id      String  @id
+  version Int
+}
+
+// ---------- KÖHNƏ cədvəllər (dietoloq kabineti hələ istifadə edir — migrasiya sonrası silinəcək) ----------
+model Specialist {
+  id        String   @id
+  email     String   @unique
+  password  String
+  name      String
+  role      String
+  title     String
+  photo     String
+  price     Int
+  meetLink  String?
+  isAdmin   Boolean  @default(false)
+  createdAt DateTime @default(now())
+  sessions  Session_Old[]
+  tokens    Token[]
+  blocked   BlockedSlot[]
+  logs      SessionLog[]
+  workTaskUpdates WorkTaskUpdate_Old[]
+}
+
+model Session_Old {
+  id           String   @id @default(cuid())
+  specialistId String
+  specialist   Specialist @relation(fields: [specialistId], references: [id])
+  clientName   String
+  clientEmail  String
+  clientPhone  String?
+  date         String
+  time         String
+  topic        String
+  note         String?
+  price        Int
+  status       String   @default("pending")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  decidedAt    DateTime?
+  doneAt       DateTime?
+  cancelReason String?
+}
+
+model BlockedSlot {
+  id           String   @id @default(cuid())
+  specialistId String
+  specialist   Specialist @relation(fields: [specialistId], references: [id])
+  date         String
+  time         String
+  reason       String?
+  createdAt    DateTime @default(now())
+}
+
+model SessionLog {
+  id           String   @id @default(cuid())
+  specialistId String
+  specialist   Specialist @relation(fields: [specialistId], references: [id])
+  sessionId    String?
+  action       String
+  detail       String
+  createdAt    DateTime @default(now())
+}
+
+model Token {
+  id           String   @id @default(cuid())
+  specialistId String
+  specialist   Specialist @relation(fields: [specialistId], references: [id])
+  token        String   @unique
+  createdAt   DateTime @default(now())
+  expiresAt    DateTime
+}
+
+model WorkTaskUpdate_Old {
+  id          String   @id @default(cuid())
+  taskId      String
+  specialistId String
+  specialist  Specialist @relation(fields: [specialistId], references: [id])
+  note        String?
+  done        Boolean  @default(false)
+  createdAt   DateTime @default(now())
 }

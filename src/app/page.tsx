@@ -9,11 +9,12 @@ import { SideAmbience } from '@/components/prelife/side-ambience'
 import { AiWidget } from '@/components/prelife/ai-widget'
 import { MainFooter } from '@/components/prelife/view-shell'
 import { cn } from '@/lib/utils'
+import { Logo } from '@/components/prelife/logo'
 
 /**
- * Bütün görünümlər lazy yüklənir — ilk açılış yüngül və ani olur.
- * Hər görünüşün kodu (recharts, lodash daxil) yalnız o menyu açılanda
- * yüklənir → sürətli ilk render, rəvan keçidlər.
+ * GİRİŞ QAPISI: saytın bütün bölmələri yalnız DOĞRULAMADAN SONRA görünür.
+ * Token localStorage-da varsa /api/auth/me ilə yoxlanılır; etibarsızdırsa
+ * giriş ekranı göstərilir.
  */
 const ViewSkeleton = (
   <div className="flex min-h-[50vh] items-center justify-center" aria-busy="true" aria-live="polite">
@@ -47,25 +48,63 @@ const OxDaireleriView = dynamic(() => import('@/components/prelife/views/oxu-dai
 const OxMekanlariView = dynamic(() => import('@/components/prelife/views/oxu-mekanlari-view'), { loading: () => ViewSkeleton, ssr: false })
 const AbunelikView = dynamic(() => import('@/components/prelife/views/abunelik-view'), { loading: () => ViewSkeleton, ssr: false })
 const AyarlarView = dynamic(() => import('@/components/prelife/views/ayarlar-view'), { loading: () => ViewSkeleton, ssr: false })
-const KabinetView = dynamic(() => import('@/components/prelife/views/kabinet-view'), { loading: () => ViewSkeleton, ssr: false })
 const OzIsimView = dynamic(() => import('@/components/prelife/views/oz-isim-view'), { loading: () => ViewSkeleton, ssr: false })
+const AuthGate = dynamic(() => import('@/components/prelife/views/auth-gate'), { ssr: false })
 
-/**
- * Giriş sistemi yoxdur — sayt birbaşa açılır.
- * Bütün məzmun statik placeholder datadır, bir dəstə yüklənir →
- * menyu keçidləri ani olur.
- */
 export default function Page() {
-  const { view, sidebarOpen } = usePreLife()
+  const { view, sidebarOpen, authUser, authToken, authReady } = usePreLife()
+  const setAuth = usePreLife((s) => s.setAuth)
+  const logout = usePreLife((s) => s.logout)
+  const setView = usePreLife((s) => s.setView)
 
   useEffect(() => {
     hydrateStore()
   }, [])
 
-  // Aktiv görünüşə uyğun bölmə mövzusu (vurğu rəngləri)
+  // Token varsa serverdə yoxla (etibarsızdırsa çıxış)
+  useEffect(() => {
+    const token = usePreLife.getState().authToken
+    if (!token) {
+      usePreLife.setState({ authReady: true })
+      return
+    }
+    fetch('/api/auth/me', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error('401'))))
+      .then((d) => {
+        if (d?.me) {
+          setAuth({ ...d.me, psyVerified: d.psy?.verified, unread: d.unread ?? 0 }, token)
+        }
+      })
+      .catch(() => {
+        logout()
+      })
+      .finally(() => {
+        usePreLife.setState({ authReady: true })
+      })
+  }, [setAuth, logout])
+
+  // Aktiv görünüşə uyğun bölmə mövzusu
   useEffect(() => {
     applySectionTheme(view, groupOfView(view))
   }, [view])
+
+  // Giriş hazır deyilsə — splash (SEKİZ yoxlamasının gözləməsi)
+  if (!authReady) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4">
+        <Logo size="lg" />
+        <div className="flex items-center gap-2 text-sm text-[var(--muted)]">
+          <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-[var(--accent)] border-t-transparent" />
+          Yüklənir...
+        </div>
+      </div>
+    )
+  }
+
+  // GİRİŞ YOXDUR → AuthGate (bütün sayt bölümləri gizlidir)
+  if (!authUser || !authToken) {
+    return <AuthGate />
+  }
 
   return (
     <div className="flex min-h-screen">
@@ -77,11 +116,6 @@ export default function Page() {
         <main
           className={cn(
             'flex w-full flex-1 flex-col px-4 py-6 sm:px-6 lg:py-8',
-            // Menyu AÇIQ → məzmun sidebar-dan sonra bütün eni tutur.
-            // Menyu YIĞILI → məzmun SOLA sürüşür, ölçüsü DƏYİŞMİR
-            // (en = menyu açıq vaxtıki eyni en), sağda qalan zolaqda şəkil.
-            // Açarkən max-width dəyişməsi 300ms gecikir — sidebar
-            // açılan kimi məzmun reflow etmir, yalnız sağa sürüşür.
             sidebarOpen
               ? 'mx-auto max-w-[2400px] transition-[max-width] delay-300 duration-[1ms] ease-[var(--ease)]'
               : 'max-w-full lg:max-w-[min(2400px,calc(100vw-300px))]'
@@ -113,7 +147,6 @@ export default function Page() {
           {view === 'oxu-mekanlari' && <OxMekanlariView />}
           {view === 'abunelik' && <AbunelikView />}
           {view === 'ayarlar' && <AyarlarView />}
-          {view === 'kabinet' && <KabinetView />}
           {view === 'oz-isim' && <OzIsimView />}
           <MainFooter />
         </main>

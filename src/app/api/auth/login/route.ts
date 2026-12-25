@@ -1,9 +1,15 @@
-// POST /api/auth/login — kabinet girişi.
-// Gövdə: { email, password }. Uğurlu cavabda token qaytarır (sonrakı
-// sorğularda Authorization: Bearer <token> başlığı ilə göndərilir).
+// POST /api/auth/login — parol ilə giriş (mərhələ 1).
+// Parol düzgündəsə e-poçtla OTP kodu göndərilir → /api/auth/verify (mərhələ 2).
+// Gövdə: { email, password }
 import { NextRequest, NextResponse } from 'next/server'
-import { createHash, randomBytes } from 'node:crypto'
+import { createHash } from 'node:crypto'
 import { db } from '@/lib/db'
+import { sendOtpEmail } from '@/lib/mailer'
+
+const hash = (s: string) => createHash('sha256').update(s).digest('hex')
+
+// Sadə sürət limiti: eyni e-poçta 60 saniyədə 1 kod
+const lastSent = new Map<string, number>()
 
 export async function POST(req: NextRequest) {
   try {
@@ -13,20 +19,30 @@ export async function POST(req: NextRequest) {
     if (!email || !password) {
       return NextResponse.json({ error: 'E-poçt və parol tələb olunur' }, { status: 400 })
     }
-    const sp = await db.specialist.findUnique({ where: { email } })
-    const hash = (s: string) => createHash('sha256').update(s).digest('hex')
-    if (!sp || sp.password !== hash(password)) {
+
+    const user = await db.user.findUnique({ where: { email } })
+    if (!user || user.passwordHash !== hash(password)) {
       return NextResponse.json({ error: 'E-poçt və ya parol yanlışdır' }, { status: 401 })
     }
-    const token = randomBytes(24).toString('hex')
-    const expiresAt = new Date(Date.now() + 30 * 24 * 3600 * 1000)
-    await db.token.create({ data: { specialistId: sp.id, token, expiresAt } })
-    return NextResponse.json({
-      token,
-      me: { id: sp.id, name: sp.name, role: sp.role, title: sp.title, photo: sp.photo, email: sp.email, price: sp.price, isAdmin: sp.isAdmin, meetLink: sp.meetLink },
+
+    // 60 saniyəlik limit
+    const prev = lastSent.get(email) ?? 0
+    if (Date.now() - prev < 60_000) {
+      return NextResponse.json({ error: 'Kod az əvvəl göndərilib — 1 dəqiqə sonra yenidən cəhd edin' }, { status: 429 })
+    }
+
+    const code = String(Math.floor(100000 + Math.random() * 900000))
+    await db.otpCode.create({
+      data: { userId: user.id, code, purpose: 'login', expiresAt: new Date(Date.now() + 10 * 60 * 1000) },
     })
+    lastSent.set(email, Date.now())
+    const mail = await sendOtpEmail(email, code)
+
+    return NextResponse.json({ ok: true, email, devCode: mail.devCode })
   } catch (e) {
     console.error('login xətası:', e)
     return NextResponse.json({ error: 'Server xətası' }, { status: 500 })
   }
 }
+
+export const dynamic = 'force-dynamic'

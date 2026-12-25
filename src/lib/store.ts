@@ -28,7 +28,6 @@ export type ViewId =
   | 'oxu-mekanlari'
   | 'abunelik'
   | 'ayarlar'
-  | 'kabinet'
   | 'oz-isim'
 
 /** Tarix açarı — yyyy-mm-dd (yerli vaxt) */
@@ -78,28 +77,34 @@ export interface SessionEntry {
   note?: string
 }
 
-// ---------- Kabinet: mütəxəssis girişi (server token ilə) ----------
-export interface KabinetUser {
+// ---------- Auth: yeni User-əsaslı sistem (rol: user|psychologist|admin) ----------
+
+/** Giriş etmiş istifadəçi (token ilə birlikdə saxlanılır) */
+export interface AuthUser {
   id: string
   name: string
-  role: string // "psixoloq" | "dietoloq" | "admin"
-  title: string
-  photo: string
   email: string
-  price: number
-  isAdmin?: boolean
-  meetLink?: string | null
+  role: 'user' | 'psychologist' | 'admin'
+  emailVerified: boolean
+  /** Psixoloq doğrulaması (rol psychologist olduqda lazımdır) */
+  psyVerified?: boolean
+  /** Oxunmamış bildiriş sayı */
+  unread?: number
 }
 
 interface PreLifeState {
   // Görünüş
   view: ViewId
   setView: (v: ViewId) => void
-  // Kabinet girişi
-  kabinetUser: KabinetUser | null
-  kabinetToken: string | null
-  kabinetLogin: (u: KabinetUser, token: string) => void
-  kabinetLogout: () => void
+  // Giriş (auth) — token + istifadəçi; sayt bölümləri yalnız girişdən sonra
+  authUser: AuthUser | null
+  authToken: string | null
+  authReady: boolean // ilk /api/auth/me yoxlaması bitibmi (giriş ekranını göstərmək üçün)
+  setAuth: (u: AuthUser | null, token: string | null) => void
+  logout: () => void
+  // Oxunmamış bildiriş sayı (header/sidebarda işarə)
+  unread: number
+  setUnread: (n: number) => void
   // Notion üslubunda sidemenu (desktop) — yığılı / açıq
   sidebarOpen: boolean
   setSidebarOpen: (v: boolean) => void
@@ -156,7 +161,7 @@ interface PreLifeState {
 
 const LS_KEY = 'prelife-state-v1'
 
-/** Yalnız UI seçimləri və şəxsi qeydlər yadda saxlanılır — demo məlumat statikdir */
+/** Yalnız UI seçimləri, şəxsi qeydlər və GİRİŞ sessiyası yadda saxlanılır */
 interface PersistShape {
   dark?: boolean
   noAnim?: boolean
@@ -167,8 +172,8 @@ interface PersistShape {
   exStats?: Record<string, number>
   breathSessions?: number
   weightGoal?: number | null
-  kabinetUser?: KabinetUser | null
-  kabinetToken?: string | null
+  authUser?: AuthUser | null
+  authToken?: string | null
 }
 
 function loadLS(): PersistShape {
@@ -192,24 +197,27 @@ function saveLS(s: PreLifeState) {
     exStats: s.exStats,
     breathSessions: s.breathSessions,
     weightGoal: s.weightGoal,
-    kabinetUser: s.kabinetUser,
-    kabinetToken: s.kabinetToken,
+    authUser: s.authUser,
+    authToken: s.authToken,
   }
   window.localStorage.setItem(LS_KEY, JSON.stringify(data))
 }
 
 export const usePreLife = create<PreLifeState>((set, get) => ({
   view: 'plan',
-  kabinetUser: null,
-  kabinetToken: null,
-  kabinetLogin: (u, token) => {
-    set({ kabinetUser: u, kabinetToken: token })
+  authUser: null,
+  authToken: null,
+  authReady: false,
+  setAuth: (u, token) => {
+    set({ authUser: u, authToken: token, unread: u?.unread ?? 0 })
     saveLS(get())
   },
-  kabinetLogout: () => {
-    set({ kabinetUser: null, kabinetToken: null })
+  logout: () => {
+    set({ authUser: null, authToken: null, unread: 0 })
     saveLS(get())
   },
+  unread: 0,
+  setUnread: (unread) => set({ unread }),
   setView: (view) => {
     set({ view })
     window.scrollTo({ top: 0 })
@@ -310,7 +318,7 @@ export const usePreLife = create<PreLifeState>((set, get) => ({
   setAiOpen: (aiOpen) => set({ aiOpen }),
 }))
 
-/** Səhifə yüklənəndə UI seçimlərini bərpa et və bugünü seç */
+/** Səhifə yüklənəndə UI seçimlərini və GİRİŞ sessiyasını bərpa et */
 export function hydrateStore() {
   if (typeof window === 'undefined') return
   const d = loadLS()
@@ -325,8 +333,9 @@ export function hydrateStore() {
     exStats: d.exStats ?? {},
     breathSessions: d.breathSessions ?? 0,
     weightGoal: d.weightGoal ?? null,
-    kabinetUser: d.kabinetUser ?? null,
-    kabinetToken: d.kabinetToken ?? null,
+    authUser: d.authUser ?? null,
+    authToken: d.authToken ?? null,
+    authReady: false,
   })
   document.documentElement.classList.toggle('dark', d.dark ?? false)
   document.documentElement.classList.toggle('pl-no-anim', d.noAnim ?? false)

@@ -1,18 +1,26 @@
-// GET /api/auth/me — token-dən hazırkı mütəxəssisi qaytarır.
+// GET  /api/auth/me — token-dən hazırkı istifadəçini qaytarır (+ psixoloq profili xülasəsi).
+// POST /api/auth/me — çıxış: tokeni silir.
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { authSpecialist } from '@/lib/auth'
+import { authUser } from '@/lib/auth'
 
 export async function GET(req: NextRequest) {
-  const auth = await authSpecialist(req)
-  if (!auth) return NextResponse.json({ error: 'Giriş lazımdır' }, { status: 401 })
-  return NextResponse.json({ me: auth })
+  const me = await authUser(req)
+  if (!me) return NextResponse.json({ error: 'Giriş lazımdır' }, { status: 401 })
+
+  let psy: { verified: boolean } | null = null
+  if (me.role === 'psychologist') {
+    const p = await db.psyProfile.findUnique({ where: { userId: me.id }, select: { verified: true } })
+    psy = p ? { verified: p.verified } : { verified: false }
+  }
+
+  const unread = await db.notification.count({ where: { userId: me.id, read: false } })
+  return NextResponse.json({ me, psy, unread })
 }
 
-// POST /api/auth/logout — token-i ləğv edir.
 export async function POST(req: NextRequest) {
   const token = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '').trim()
-  if (token) await db.token.deleteMany({ where: { token } })
+  if (token) await db.userToken.deleteMany({ where: { token } })
   return NextResponse.json({ ok: true })
 }
 
