@@ -10,9 +10,42 @@
 // Parollar hamısı SHA-256 ilə hash olunur.
 // İşə salma: node prisma/seed.mjs
 import { createHash } from 'node:crypto'
+import fs from 'node:fs'
+import path from 'node:path'
 import { PrismaClient } from '@prisma/client'
 
-const db = new PrismaClient()
+// DATABASE_URL yalnız ARXASINDA REAL FAYL OLDUĞUNDA qəbul olunur.
+// Render-də render.yaml yalnız Blueprint xidmətlərində oxunur — manual
+// xidmətdə env verilməyəndə seed burada çökürdü (PrismaClientInitializationError).
+// Buna görə db.ts-dəki resolveDbUrl məntiqi burada da tətbiq olunur:
+// env yoxdursa/ölüdürsə namizəd yollar sırayla yoxlanılır
+// (standalone maketi, repo kökü, Render repo kökü).
+function resolveDbUrl() {
+  const env = process.env.DATABASE_URL
+  if (env) {
+    const m = /^file:(.+)$/.exec(env)
+    if (m) {
+      const p = decodeURIComponent(m[1])
+      if (path.isAbsolute(p)) {
+        try {
+          if (fs.existsSync(p) && fs.statSync(p).isFile()) return env
+        } catch { /* yoxlama alınmadı — namizədlərə keç */ }
+      }
+    }
+  }
+  const candidates = [
+    path.join(process.cwd(), 'db', 'custom.db'),
+    '/opt/render/project/src/db/custom.db',
+  ]
+  for (const c of candidates) {
+    try {
+      if (fs.existsSync(c) && fs.statSync(c).isFile()) return 'file:' + c
+    } catch { /* növbəti namizəd */ }
+  }
+  return 'file:' + path.join(process.cwd(), 'db', 'custom.db')
+}
+
+const db = new PrismaClient({ datasourceUrl: resolveDbUrl() })
 const hash = (s) => createHash('sha256').update(s).digest('hex')
 
 // data.ts-dəki 8 psixoloqun kart məlumatları (şəkil yolları ilə)
