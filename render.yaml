@@ -12,6 +12,10 @@ services:
         value: "24"
       - key: HOSTNAME
         value: 0.0.0.0
+      # Build zamanı yaddaş limiti: Render free tier 512MB — V8 heap-i 440MB-də
+      # saxlayırıq ki, next build OOM verməsin (cpus:1 ilə birlikdə).
+      - key: NODE_OPTIONS
+        value: "--max-old-space-size=440"
       - key: DATABASE_URL
         value: file:/opt/render/project/src/db/custom.db
       # AI köməkçi üçün (gizli dəyərlər Render panelində əlavə olunur — sync: false):
