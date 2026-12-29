@@ -851,44 +851,94 @@ function SessionsTab({ token, base, onChanged }: { token: string; base: string; 
 
   const pending = sessions.filter((s) => s.status === 'pending')
   const accepted = sessions.filter((s) => s.status === 'accepted')
+  const done = sessions.filter((s) => s.status === 'done')
+  const upcoming = accepted.filter((s) => s.date >= dateKey()).length
   const list = tab === 'pending' ? pending : tab === 'accepted' ? accepted : sessions
+
+  // Mini statistika — hamısı /sessions cavabından hesablanır (əlavə API lazım deyil)
+  const stats: { icon: React.ReactNode; value: number; label: string; tone: string }[] = [
+    { icon: <Bell className="size-4" aria-hidden="true" />, value: pending.length, label: 'Gözləyən sorğu', tone: 'bg-[var(--accent)]/15 text-[var(--accent-text)]' },
+    { icon: <CalendarClock className="size-4" aria-hidden="true" />, value: upcoming, label: 'Yaxınlaşan seans', tone: 'bg-[var(--good)]/15 text-[var(--good)]' },
+    { icon: <Check className="size-4" aria-hidden="true" />, value: accepted.length, label: 'Aktiv seans', tone: 'bg-[var(--deep)]/15 text-[var(--deep)]' },
+    { icon: <CalendarCheck className="size-4" aria-hidden="true" />, value: done.length, label: 'Bitmiş seans', tone: 'bg-[var(--tint)] text-[var(--muted)]' },
+  ]
 
   return (
     <div className="space-y-4">
+      {/* Stat kartları */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {stats.map((st) => (
+          <div key={st.label} className="flex items-center gap-3 rounded-[16px] border border-[var(--line)] bg-[var(--tint)] px-3.5 py-3">
+            <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-full', st.tone)}>{st.icon}</span>
+            <div className="min-w-0">
+              <p className="text-[20px] font-extrabold leading-none tracking-tight text-[var(--ink)]">{st.value}</p>
+              <p className="mt-1 truncate text-[10.5px] font-bold uppercase tracking-wide text-[var(--muted)]">{st.label}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+
       <div className="flex flex-wrap gap-1.5">
         {([['pending', `Gözləyən (${pending.length})`], ['accepted', `Qəbul edilmiş (${accepted.length})`], ['all', `Hamısı (${sessions.length})`]] as const).map(([k, label]) => (
           <button key={k} type="button" className="filter" data-active={tab === k} onClick={() => setTab(k)}>{label}</button>
         ))}
       </div>
 
-      {loading && <div className="pl-card p-5 text-center text-[14px] text-[var(--muted)]">Yüklənir...</div>}
+      {loading && (
+        <div className="pl-card flex items-center justify-center gap-2.5 p-8 text-[14px] font-medium text-[var(--muted)]">
+          <Loader2 className="size-4 animate-spin" aria-hidden="true" /> Seanslar yüklənir...
+        </div>
+      )}
       {!loading && list.length === 0 && (
-        <div className="pl-card p-6 text-center text-[14px] text-[var(--muted)]">Bu siyahıda seans yoxdur.</div>
+        <div className="pl-card flex flex-col items-center gap-3 p-10 text-center">
+          <span className="flex size-12 items-center justify-center rounded-full bg-[var(--accent)]/15 text-[var(--accent-text)]">
+            <CalendarCheck className="size-6" aria-hidden="true" />
+          </span>
+          <p className="text-[15px] font-bold text-[var(--ink)]">Bu siyahıda seans yoxdur</p>
+          <p className="max-w-[340px] text-[13px] leading-relaxed text-[var(--muted)]">
+            Yeni randevu sorğuları gələndə burada görünəcək — müştərilər üçün təqviminizi açıq saxlayın.
+          </p>
+        </div>
       )}
 
       <div className="space-y-2.5">
         {list.map((s) => (
-          <div key={s.id} className="pl-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+          <div key={s.id} className="pl-card flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:gap-5">
+            {/* Təqvim lövhəsi — gün / ay / həftə günü */}
+            <div className="flex w-full shrink-0 flex-col items-center rounded-[14px] border border-[var(--line)] bg-[var(--tint)] px-3 py-2 sm:w-[74px]">
+              <span className="text-[9.5px] font-extrabold uppercase tracking-[0.14em] text-[var(--accent-text)]">{wdOf(s.date)}</span>
+              <span className="text-[24px] font-extrabold leading-none tracking-tight text-[var(--ink)]">{s.date.split('-')[2]}</span>
+              <span className="mt-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--muted)]">{MONTHS[Number(s.date.split('-')[1]) - 1]}</span>
+            </div>
+
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-[14.5px] font-bold text-[var(--ink)]">{s.client.name}</p>
-                <span className={cn('tag shrink-0', STATUS_TONE[s.status])}>{STATUS_LABEL[s.status]}</span>
+                <span className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11.5px] font-semibold', STATUS_TONE[s.status])}>
+                  <i className="size-1.5 rounded-full bg-current" aria-hidden="true" />
+                  {STATUS_LABEL[s.status]}
+                </span>
                 <span className="tag shrink-0 border-[var(--line-strong)] text-[var(--muted)]">{s.format === 'online' ? 'Online' : 'Yüz üzə'}</span>
               </div>
-              <p className="mt-1 text-[13px] text-[var(--muted)]">
-                {wdOf(s.date)}, {prettyDate(s.date)} · {s.time} · {s.topic} · <span className="font-bold text-[var(--ink)]">{s.price} ₼</span>
-              </p>
+              <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center rounded-full border border-[var(--line)] px-2 py-0.5 text-[11.5px] font-bold text-[var(--ink)]">{s.time}</span>
+                <span className="text-[13px] text-[var(--muted)]">{s.topic}</span>
+              </div>
               {s.note && (
                 <p className="mt-1.5 rounded-[10px] bg-[var(--tint)] px-3 py-2 text-[12.5px] italic leading-relaxed text-[var(--muted)]">
                   &quot;{s.note}&quot;
                 </p>
               )}
-              <p className="mt-1 flex items-center gap-1 text-[12px] text-[var(--muted)]">
+              <p className="mt-1.5 flex items-center gap-1 text-[12px] text-[var(--muted)]">
                 <Mail className="size-3" aria-hidden="true" /> {s.client.email}
               </p>
             </div>
 
-            <div className="flex shrink-0 flex-wrap gap-1.5">
+            <div className="flex shrink-0 flex-row flex-wrap items-center gap-2 sm:flex-col sm:items-end">
+              <p className="text-[16.5px] font-extrabold tracking-tight text-[var(--ink)]">
+                {s.price} <span className="text-[12px] font-bold text-[var(--muted)]">₼</span>
+              </p>
+              <div className="flex flex-wrap gap-1.5">
               {s.status === 'pending' && (
                 <>
                   <button type="button" disabled={busyId === s.id} onClick={() => decide(s.id, 'accept')}
@@ -913,6 +963,7 @@ function SessionsTab({ token, base, onChanged }: { token: string; base: string; 
                   </button>
                 </>
               )}
+              </div>
             </div>
           </div>
         ))}
@@ -1763,32 +1814,50 @@ export default function OzIsimView() {
   const tabs = tabsForRole(authUser.role)
   const activeTab = tabs.some((t) => t.id === ozTab) ? (ozTab as PsyTab | DietTab | AdminTab | StaffTab | SalonTab | SaticiTab | MekanTab | LibTab) : tabs[0].id
   const setTab = (t: PsyTab | DietTab | AdminTab | StaffTab | SalonTab | SaticiTab | MekanTab | LibTab) => setOzTab(t as string)
+  // Hero-dakı "bugün" çipi: "B.e., 29 dek"
+  const todayKey = dateKey()
+  const todayChip = `${wdOf(todayKey)}, ${prettyDate(todayKey)}`
 
   return (
     <div>
-      <ViewHeader
-        eyebrow={`PreLife · ${roleLabel(authUser.role)} paneli`}
-        title={`Öz İşim — ${authUser.name.split(' ')[0]}`}
-        sub={isAdmin
-          ? 'İstifadəçilər, doğrulamalar və vəzifələr — bir paneldə'
-          : isPsy
-            ? 'Profil, təqvim, seanslar və gəliriniz — yalnız sizin üçün'
-            : isDiet
-              ? 'Profil, təqvim, görüşlər, anketlər və yemək planları — yalnız sizin üçün'
-              : 'Vəzifələriniz və bildirişləriniz — yalnız sizin üçün'}
-        right={
-          <button
-            type="button"
-            onClick={async () => {
-              if (authToken) await fetch('/api/auth/me', { method: 'POST', headers: { Authorization: `Bearer ${authToken}` } }).catch(() => {})
-              logout()
-            }}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line-strong)] bg-[var(--surface)] px-3.5 py-2 text-[13px] font-semibold text-[var(--muted)] shadow-[var(--shadow-1)] transition-colors hover:text-[var(--ink)]"
-          >
-            <LogOut className="size-3.5" aria-hidden="true" /> Çıxış
-          </button>
-        }
-      />
+      {/* Panel başlığı — hero kart: avatar + rol çipi + bugün çipi + çıxış.
+          (Köhnə sadə başlığın altındakı izah mətni silindi — istək üzrə.) */}
+      <header className="relative mb-5 overflow-hidden rounded-[var(--r-xl)] border border-[var(--line)] shadow-[var(--shadow-1)]">
+        <div
+          aria-hidden="true"
+          className="absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(130% 170% at 88% -25%, color-mix(in srgb, var(--accent) 24%, transparent) 0%, transparent 55%), linear-gradient(125deg, color-mix(in srgb, var(--accent) 8%, var(--bg)) 0%, var(--bg) 58%)',
+          }}
+        />
+        <div className="relative z-10 flex flex-wrap items-center gap-4 p-5 sm:gap-6 sm:p-6">
+          <InitialsAvatar name={authUser.name} size="lg" className="ring-4 ring-[var(--bg)]" />
+          <div className="min-w-0 flex-1">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)]/15 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--accent-text)]">
+              <BadgeCheck className="size-3.5" aria-hidden="true" />
+              {roleLabel(authUser.role)} paneli
+            </span>
+            <h1 className="pl-display mt-2 truncate">Öz İşim — {authUser.name.split(' ')[0]}</h1>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--bg)]/70 px-3 py-1.5 text-[12px] font-semibold text-[var(--muted)] backdrop-blur">
+              <CalendarClock className="size-3.5" aria-hidden="true" />
+              {todayChip}
+            </span>
+            <button
+              type="button"
+              onClick={async () => {
+                if (authToken) await fetch('/api/auth/me', { method: 'POST', headers: { Authorization: `Bearer ${authToken}` } }).catch(() => {})
+                logout()
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line-strong)] bg-[var(--surface)] px-3.5 py-2 text-[13px] font-semibold text-[var(--muted)] shadow-[var(--shadow-1)] transition-colors hover:text-[var(--ink)]"
+            >
+              <LogOut className="size-3.5" aria-hidden="true" /> Çıxış
+            </button>
+          </div>
+        </div>
+      </header>
 
       {(!isAdmin && (isPsy || isDiet)) && psyVerified === false && activeTab !== 'verify' && (
         <div className="pl-card mb-4 flex items-center gap-3 border-[var(--alert)]/40 p-4">
