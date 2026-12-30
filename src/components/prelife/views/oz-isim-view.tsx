@@ -17,8 +17,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Apple, BadgeCheck, Ban, Bell, CalendarCheck, CalendarClock, CalendarX2, Check,
-  ClipboardList, FileText, Loader2, LockKeyhole, LogOut, Mail, Plus, RefreshCw,
-  Search, Trash2, TrendingUp, Upload, UserRound, Users, Wallet,
+  ClipboardList, Clock, FileText, Loader2, LockKeyhole, LogOut, Mail, Moon, Plus, RefreshCw,
+  Search, Sun, Sunrise, Trash2, TrendingUp, Upload, UserRound, Users, Wallet,
 } from 'lucide-react'
 import { ViewHeader, TipNote } from '@/components/prelife/view-shell'
 import { InitialsAvatar } from '@/components/prelife/initials-avatar'
@@ -141,6 +141,12 @@ const STATUS_TONE: Record<string, string> = {
   cancelled: 'border-[var(--alert)]/40 bg-[var(--alert)]/10 text-[var(--alert)]',
   done: 'border-[var(--good)]/40 bg-[var(--good)]/10 text-[var(--good)]',
 }
+
+// Panelin tab sətirində GÖSTƏRİLMƏYƏN tablar — yalnız sidebar menyu ilə açılır.
+// İstək üzrə: "Seanslar" və "Gəlir" panel sətirində təkrar olmasın (sidebar-da
+// artıq 1 yerdə var). Mövzu özü qalır — sidebar-dakı "Seanslar"/"Gəlir" itemləri
+// həmin tabların məzmununu açır.
+const HIDDEN_PILL_TABS = new Set(['sessions', 'income'])
 
 // ---------- Tab konstantları ----------
 
@@ -753,48 +759,114 @@ function CalendarTab({ token, base }: { token: string; base: string }) {
     }
   }
 
+  // Günün xülasə sayğacıları
+  const freeCountOf = (d: string) => slots.filter((s) => s.date === d && !s.busy).length
+  const busyCountOf = (d: string) => slots.filter((s) => s.date === d && s.busy).length
+
+  // Saatları gün hissələrinə ayır (səhər / gündüz / axşam)
+  const hOf = (t: string) => Number(t.slice(0, 2))
+  const parts = [
+    { label: 'Səhər', icon: <Sunrise className="size-4" aria-hidden="true" />, hours: HOURS.filter((h) => hOf(h) < 12) },
+    { label: 'Gündüz', icon: <Sun className="size-4" aria-hidden="true" />, hours: HOURS.filter((h) => hOf(h) >= 12 && hOf(h) < 17) },
+    { label: 'Axşam', icon: <Moon className="size-4" aria-hidden="true" />, hours: HOURS.filter((h) => hOf(h) >= 17) },
+  ]
+
   return (
     <div className="pl-card p-5">
-      <p className="text-[13.5px] leading-relaxed text-[var(--muted)]">
-        Saatlara kliklə: <span className="font-semibold text-[var(--good)]">boş</span> — müştəri seçə bilər;{' '}
-        <span className="font-semibold text-[var(--alert)]">dolu</span> — seçilə bilmir. Boz — hələ elan olunmayıb.
-      </p>
-
-      <div className="mt-4 flex gap-1.5 overflow-x-auto pb-1">
-        {days.map((d) => (
-          <button key={d} type="button" className="filter shrink-0" data-active={selDay === d} onClick={() => setSelDay(d)}>
-            {wdOf(d)} · {prettyDate(d)}
-          </button>
-        ))}
+      {/* Başlıq + seçilmiş günün xülasə çipləri */}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="pl-eyebrow">
+            <i aria-hidden="true" />Qəbul saatları
+          </p>
+          <h2 className="mt-1.5 text-xl font-semibold tracking-tight sm:text-[22px]">
+            {wdOf(selDay)}, {prettyDate(selDay)}
+          </h2>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--good)]/40 bg-[var(--good)]/10 px-2.5 py-1 text-[12px] font-bold text-[var(--good)]">
+            <Check className="size-3.5" aria-hidden="true" /> {freeCountOf(selDay)} boş
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--alert)]/40 bg-[var(--alert)]/10 px-2.5 py-1 text-[12px] font-bold text-[var(--alert)]">
+            <Ban className="size-3.5" aria-hidden="true" /> {busyCountOf(selDay)} dolu
+          </span>
+        </div>
       </div>
 
+      {/* Gün seçimi — təqvim lövhələri (seans kartlarındakı lövhə ilə eyni dil) */}
+      <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
+        {days.map((d) => {
+          const active = selDay === d
+          const free = freeCountOf(d)
+          return (
+            <button key={d} type="button" onClick={() => setSelDay(d)} aria-pressed={active}
+              className={cn(
+                'flex w-[62px] shrink-0 flex-col items-center rounded-[14px] border px-2 py-2.5 transition-colors',
+                active
+                  ? 'border-transparent bg-[var(--deep)] text-[var(--deep-ink)] shadow-[var(--shadow-1)]'
+                  : 'border-[var(--line)] bg-[var(--bg)] hover:border-[var(--line-strong)]'
+              )}>
+              <span className={cn('text-[9.5px] font-extrabold uppercase tracking-[0.14em]', active ? 'opacity-75' : 'text-[var(--accent-text)]')}>{wdOf(d)}</span>
+              <span className="text-[20px] font-extrabold leading-none tracking-tight">{d.split('-')[2]}</span>
+              <span className={cn('mt-0.5 text-[9.5px] font-bold uppercase', active ? 'opacity-75' : 'text-[var(--muted)]')}>{MONTHS[Number(d.split('-')[1]) - 1]}</span>
+              {/* Boş saatı olan gündə yaşıl nöqtə */}
+              <i className={cn('mt-1.5 size-1.5 rounded-full', free > 0 ? 'bg-[var(--good)]' : 'bg-transparent')} aria-hidden="true" />
+            </button>
+          )
+        })}
+      </div>
+
+      {/* Saatlar — vaxt xətti, hissələrə ayrılmış (Excel cədvəli YOX) */}
       {loading ? (
-        <p className="mt-5 text-center text-[14px] text-[var(--muted)]">Yüklənir...</p>
+        <div className="flex items-center justify-center gap-2.5 py-8 text-[14px] font-medium text-[var(--muted)]">
+          <Loader2 className="size-4 animate-spin" aria-hidden="true" /> Saatlar yüklənir...
+        </div>
       ) : (
-        <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-6">
-          {HOURS.map((h) => {
-            const st = statusOf(selDay, h)
-            return (
-              <button key={h} type="button" disabled={saving} onClick={() => toggle(selDay, h)}
-                className={cn(
-                  'rounded-[12px] border px-3 py-2.5 text-[13.5px] font-semibold transition-colors',
-                  st === 'free' && 'border-[var(--good)]/50 bg-[var(--good)]/10 text-[var(--good)] hover:bg-[var(--good)]/20',
-                  st === 'busy' && 'border-[var(--alert)]/50 bg-[var(--alert)]/10 text-[var(--alert)] hover:bg-[var(--alert)]/20',
-                  !st && 'border-[var(--line)] text-[var(--muted)] hover:border-[var(--line-strong)]'
-                )}>
-                {h}
-                <span className="mt-0.5 block text-[10.5px] font-bold uppercase tracking-wide opacity-80">
-                  {st === 'free' ? 'Boş' : st === 'busy' ? 'Dolu' : '—'}
+        <div className="mt-1">
+          {parts.map((p) => (
+            <div key={p.label} className="mt-4 first:mt-3">
+              <div className="mb-2 flex items-center gap-2 border-b border-[var(--line)] pb-1.5">
+                <span className="text-[var(--accent-text)]">{p.icon}</span>
+                <span className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[var(--muted)]">{p.label}</span>
+                <span className="text-[11.5px] font-semibold text-[var(--muted)]">
+                  · {p.hours.filter((h) => statusOf(selDay, h) === 'free').length} boş
                 </span>
-              </button>
-            )
-          })}
+              </div>
+              <div className="grid gap-1.5 sm:grid-cols-2">
+                {p.hours.map((h) => {
+                  const st = statusOf(selDay, h)
+                  return (
+                    <button key={h} type="button" disabled={saving} onClick={() => toggle(selDay, h)}
+                      className={cn(
+                        'flex items-center justify-between gap-3 rounded-[12px] border px-3.5 py-2.5 text-left transition-colors disabled:opacity-60',
+                        st === 'free' && 'border-[var(--good)]/50 bg-[var(--good)]/10 hover:bg-[var(--good)]/20',
+                        st === 'busy' && 'border-[var(--alert)]/50 bg-[var(--alert)]/10 hover:bg-[var(--alert)]/20',
+                        !st && 'border-[var(--line)] hover:border-[var(--line-strong)] hover:bg-[var(--tint)]'
+                      )}>
+                      <span className="flex items-center gap-2.5">
+                        <Clock className={cn('size-4 shrink-0', st === 'free' ? 'text-[var(--good)]' : st === 'busy' ? 'text-[var(--alert)]' : 'text-[var(--muted)]')} aria-hidden="true" />
+                        <span className={cn('text-[14.5px] font-bold tabular-nums', st ? 'text-[var(--ink)]' : 'text-[var(--muted)]')}>{h}</span>
+                      </span>
+                      <span className={cn(
+                        'shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-bold',
+                        st === 'free' && 'border-[var(--good)]/40 bg-[var(--good)]/15 text-[var(--good)]',
+                        st === 'busy' && 'border-[var(--alert)]/40 bg-[var(--alert)]/15 text-[var(--alert)]',
+                        !st && 'border-[var(--line)] text-[var(--muted)]'
+                      )}>
+                        {st === 'free' ? 'Boş' : st === 'busy' ? 'Dolu' : '—'}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          ))}
         </div>
       )}
 
       <TipNote>
-        Qəbul edilən seansın saatı avtomatik &quot;dolu&quot; olur; seans ləğv ediləndə təqvimə qaytarılır.
-        Müştəri yalnız &quot;boş&quot; işarəli saatlardan seçə bilər — eyni saata iki seans düşə bilməz.
+        Saata kliklə: <b>boş</b> — müştəri seçə bilər; <b>dolu</b> — seçilə bilmir. Qəbul edilən seansın
+        saatı avtomatik &quot;dolu&quot; olur; seans ləğv ediləndə təqvimə qaytarılır — eyni saata iki seans düşə bilməz.
       </TipNote>
     </div>
   )
@@ -1872,7 +1944,8 @@ export default function OzIsimView() {
       )}
 
       <div className="flex flex-wrap gap-1.5">
-        {tabs.map((t) => (
+        {/* "Seanslar" və "Gəlir" burada göstərilmir — sidebar menyuda 1 yerdə var */}
+        {tabs.filter((t) => !HIDDEN_PILL_TABS.has(t.id)).map((t) => (
           <button key={t.id} type="button" data-active={activeTab === t.id} onClick={() => setTab(t.id)}
             className="filter inline-flex items-center gap-1.5">
             {t.icon} {t.label}
