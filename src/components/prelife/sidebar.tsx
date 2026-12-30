@@ -112,6 +112,7 @@ export function isStaffView(v: ViewId): boolean {
 // ---------- "Öz İşim" alt-bölmələri — rolə görə (panelin tab-ları ilə eyni) ----------
 // Qrup açılanda altında bunlar görünür; klik panelin həmin tabına keçir.
 const OZ_PSY_ITEMS: { tab: string; label: string }[] = [
+  { tab: 'overview', label: 'İcmal' },
   { tab: 'sessions', label: 'Seanslar' },
   { tab: 'calendar', label: 'Təqvim' },
   { tab: 'clients', label: 'Müştərilər' },
@@ -123,6 +124,7 @@ const OZ_PSY_ITEMS: { tab: string; label: string }[] = [
 ]
 // Dietoloq — psixoloq panelindəki hər şey + anketlər + yemək planları
 const OZ_DIET_ITEMS: { tab: string; label: string }[] = [
+  { tab: 'overview', label: 'İcmal' },
   { tab: 'sessions', label: 'Seanslar' },
   { tab: 'calendar', label: 'Təqvim' },
   { tab: 'clients', label: 'Müştərilər' },

@@ -17,8 +17,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Apple, BadgeCheck, Ban, Bell, CalendarCheck, CalendarClock, CalendarX2, Check, ChevronLeft, ChevronRight,
-  ClipboardList, Coffee, Eraser, FileText, Loader2, LockKeyhole, LogOut, Mail, MoonStar, Plus, RefreshCw,
-  Search, Trash2, TrendingUp, Upload, UserRound, Users, Wallet,
+  ClipboardList, Coffee, Eraser, FileText, LayoutDashboard, Loader2, LockKeyhole, LogOut, Mail, MoonStar, Plus, RefreshCw,
+  Search, Sparkles, Trash2, TrendingUp, Upload, UserRound, Users, Wallet,
 } from 'lucide-react'
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { ViewHeader, TipNote } from '@/components/prelife/view-shell'
@@ -168,8 +168,8 @@ const HIDDEN_PILL_TABS = new Set(['sessions', 'income'])
 
 // ---------- Tab konstantları ----------
 
-type PsyTab = 'sessions' | 'calendar' | 'clients' | 'income' | 'profile' | 'verify' | 'notifications' | 'tasks'
-type DietTab = 'sessions' | 'calendar' | 'clients' | 'income' | 'plans' | 'surveys' | 'profile' | 'verify' | 'notifications' | 'tasks'
+type PsyTab = 'overview' | 'sessions' | 'calendar' | 'clients' | 'income' | 'profile' | 'verify' | 'notifications' | 'tasks'
+type DietTab = 'overview' | 'sessions' | 'calendar' | 'clients' | 'income' | 'plans' | 'surveys' | 'profile' | 'verify' | 'notifications' | 'tasks'
 type AdminTab = 'users' | 'approvals' | 'gyms' | 'places' | 'clubs' | 'tasks' | 'overview'
 type StaffTab = 'notifications' | 'tasks'
 type SalonTab = 'salon' | 'equipment' | 'trainers' | 'products' | 'orders' | 'stats' | 'notifications' | 'tasks'
@@ -178,6 +178,7 @@ type MekanTab = 'places' | 'notifications' | 'tasks'
 type LibTab = 'library' | 'clubs' | 'notifications' | 'tasks'
 
 const PSY_TABS: { id: PsyTab; label: string; icon: React.ReactNode }[] = [
+  { id: 'overview', label: 'İcmal', icon: <LayoutDashboard className="size-3.5" /> },
   { id: 'sessions', label: 'Seanslar', icon: <CalendarCheck className="size-3.5" /> },
   { id: 'calendar', label: 'Təqvim', icon: <CalendarClock className="size-3.5" /> },
   { id: 'clients', label: 'Müştərilər', icon: <Users className="size-3.5" /> },
@@ -191,6 +192,7 @@ const PSY_TABS: { id: PsyTab; label: string; icon: React.ReactNode }[] = [
 // Dietoloq — psixoloq panelindəki HƏR ŞEY + anketlər və yemək planları
 // (uzmanlıq: kilo verme / kilo alma / sporcu / çocuk beslenmesi).
 const DIET_TABS: { id: DietTab; label: string; icon: React.ReactNode }[] = [
+  { id: 'overview', label: 'İcmal', icon: <LayoutDashboard className="size-3.5" /> },
   { id: 'sessions', label: 'Seanslar', icon: <CalendarCheck className="size-3.5" /> },
   { id: 'calendar', label: 'Təqvim', icon: <CalendarClock className="size-3.5" /> },
   { id: 'clients', label: 'Müştərilər', icon: <Users className="size-3.5" /> },
@@ -294,6 +296,396 @@ function LockedCard({ me }: { me: AuthUser | null }) {
       </TipNote>
     </div>
   )
+}
+
+// ---------- İcmal (dashboard) — panelin giriş lövhəsi ----------
+
+/** Saata görə salamlama */
+function greetOf(): string {
+  const h = new Date().getHours()
+  if (h >= 5 && h < 12) return 'Sabah xeyir'
+  if (h >= 12 && h < 18) return 'Gün xeyir'
+  if (h >= 18 && h < 22) return 'Axşam xeyir'
+  return 'Salam'
+}
+
+/** Kart bölməsinin mini başlığı — təqvimdəki «tirjobs» üslubunda */
+function OzSectionTitle({ title, right }: { title: string; right?: React.ReactNode }) {
+  return (
+    <div className="mb-3 flex items-center justify-between gap-3">
+      <h2 className="flex items-center gap-2 text-[11.5px] font-extrabold uppercase tracking-[0.14em] text-[var(--muted)]">
+        <span className="h-3.5 w-1 rounded-full bg-[var(--accent)]" aria-hidden="true" />
+        {title}
+      </h2>
+      {right}
+    </div>
+  )
+}
+
+const PRIORITY_AZ: Record<string, string> = { high: 'Yüksək', normal: 'Normal', low: 'Aşağı' }
+const PRIORITY_DOT: Record<string, string> = {
+  high: 'bg-[var(--alert)]', normal: 'bg-[var(--accent)]', low: 'bg-[var(--line-strong)]',
+}
+
+function OzOverviewTab({
+  token, base, isDiet, onGo,
+}: {
+  token: string
+  base: string
+  isDiet: boolean
+  onGo: (tab: 'sessions' | 'calendar' | 'clients' | 'income' | 'plans' | 'surveys' | 'profile' | 'notifications' | 'tasks') => void
+}) {
+  const [stats, setStats] = useState<PsyStats | null>(null)
+  const [sessions, setSessions] = useState<PsySession[]>([])
+  const [slots, setSlots] = useState<CalSlot[]>([])
+  const [notifs, setNotifs] = useState<Notif[]>([])
+  const [tasks, setTasks] = useState<WTask[]>([])
+  const [loading, setLoading] = useState(true)
+
+  const weekStart = useMemo(() => mondayOf(dateKey()), [])
+  const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)), [weekStart])
+  const todayKey = dateKey()
+
+  // Bir dəfəyə 5 yüngül sorğu — hamısı paralel gedir
+  useEffect(() => {
+    let alive = true
+    setLoading(true)
+    const H = { Authorization: `Bearer ${token}` }
+    Promise.all([
+      fetch(`${base}/stats`, { headers: H, cache: 'no-store' }),
+      fetch(`${base}/sessions`, { headers: H, cache: 'no-store' }),
+      fetch(`${base}/calendar?from=${days[0]}&to=${days[6]}`, { headers: H, cache: 'no-store' }),
+      fetch('/api/notifications', { headers: H, cache: 'no-store' }),
+      fetch('/api/work', { headers: H, cache: 'no-store' }),
+    ]).then(async ([rs, rss, rcal, rnot, rwork]) => {
+      const jstats = await rs.json().catch(() => null)
+      const js = await rss.json().catch(() => null)
+      const jcal = await rcal.json().catch(() => null)
+      const jnot = await rnot.json().catch(() => null)
+      const jwork = await rwork.json().catch(() => null)
+      if (!alive) return
+      if (rs.ok) setStats(jstats)
+      if (rss.ok) setSessions(js?.sessions ?? [])
+      if (rcal.ok) setSlots(jcal?.slots ?? [])
+      if (rnot.ok) setNotifs(jnot?.notifications ?? [])
+      if (rwork.ok) setTasks(jwork?.tasks ?? [])
+    }).catch(() => {}).finally(() => { if (alive) setLoading(false) })
+    return () => { alive = false }
+  }, [token, base, days])
+
+  // Günün təqvim işarələri: boş / istirahət / dolu
+  const marksOf = (d: string) => {
+    const ds = slots.filter((x) => x.date === d)
+    return {
+      free: ds.filter((x) => !x.busy).length,
+      rest: ds.filter((x) => x.busy && x.note === 'istirahet').length,
+      busy: ds.filter((x) => x.busy && x.note !== 'istirahet').length,
+    }
+  }
+  const todayMarks = marksOf(todayKey)
+  const todaySessions = sessions
+    .filter((s) => s.date === todayKey && s.status !== 'cancelled')
+    .sort((a, b) => a.time.localeCompare(b.time))
+  const pending = stats?.status.pending ?? sessions.filter((s) => s.status === 'pending').length
+  const unread = notifs.filter((n) => !n.read).length
+  const openTasks = tasks.filter((t) => t.active && !t.myUpdates?.some((u) => u.done))
+
+  const kpis: { label: string; value: string; sub: string; icon: React.ReactNode; tile: string; glow: string; go: 'sessions' | 'income' | 'clients' }[] = [
+    {
+      label: 'Gözləyən sorğu', value: String(pending),
+      sub: pending > 0 ? 'dərhal cavablandırın' : 'yeni sorğu yoxdur',
+      icon: <Bell className="size-5" aria-hidden="true" />,
+      tile: 'bg-[var(--alert)]/12 text-[var(--alert)]', glow: 'var(--alert)', go: 'sessions',
+    },
+    {
+      label: 'Bugünkü seans', value: String(todaySessions.length),
+      sub: todayChipOf(),
+      icon: <CalendarCheck className="size-5" aria-hidden="true" />,
+      tile: 'bg-[var(--accent)]/15 text-[var(--accent-text)]', glow: 'var(--accent)', go: 'sessions',
+    },
+    {
+      label: 'Həftəlik gəlir', value: `${(stats?.income.week ?? 0).toLocaleString('az-AZ')} ₼`,
+      sub: 'son 7 gün · tamamlanmış',
+      icon: <Wallet className="size-5" aria-hidden="true" />,
+      tile: 'bg-[var(--deep)]/15 text-[var(--deep)]', glow: 'var(--deep)', go: 'income',
+    },
+    {
+      label: 'Müştərilər', value: String(stats?.clients.total ?? 0),
+      sub: `${stats?.clients.newCount ?? 0} yeni bu ayda`,
+      icon: <Users className="size-5" aria-hidden="true" />,
+      tile: 'bg-[var(--good)]/12 text-[var(--good)]', glow: 'var(--good)', go: 'clients',
+    },
+  ]
+
+  const actions: { label: string; icon: React.ReactNode; tab: 'calendar' | 'sessions' | 'income' | 'profile' | 'clients' | 'plans' | 'surveys' }[] = [
+    { label: 'Təqvimi idarə et', icon: <CalendarClock className="size-4" aria-hidden="true" />, tab: 'calendar' },
+    { label: 'Seans sorğuları', icon: <CalendarCheck className="size-4" aria-hidden="true" />, tab: 'sessions' },
+    { label: 'Gəlir sxemi', icon: <TrendingUp className="size-4" aria-hidden="true" />, tab: 'income' },
+    { label: 'Profilim', icon: <UserRound className="size-4" aria-hidden="true" />, tab: 'profile' },
+    ...(isDiet
+      ? [
+          { label: 'Yemək planları', icon: <Apple className="size-4" aria-hidden="true" />, tab: 'plans' as const },
+          { label: 'Danışan anketləri', icon: <ClipboardList className="size-4" aria-hidden="true" />, tab: 'surveys' as const },
+        ]
+      : [{ label: 'Müştərilərim', icon: <Users className="size-4" aria-hidden="true" />, tab: 'clients' as const }]),
+  ]
+
+  if (loading) {
+    return (
+      <div className="space-y-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="h-[132px] animate-pulse rounded-[18px] border border-[var(--line)] bg-[var(--tint)]" />
+          ))}
+        </div>
+        <div className="grid gap-4 lg:grid-cols-5">
+          <div className="h-[260px] animate-pulse rounded-[18px] border border-[var(--line)] bg-[var(--tint)] lg:col-span-3" />
+          <div className="h-[260px] animate-pulse rounded-[18px] border border-[var(--line)] bg-[var(--tint)] lg:col-span-2" />
+        </div>
+        <div className="h-[150px] animate-pulse rounded-[18px] border border-[var(--line)] bg-[var(--tint)]" />
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-4">
+      {/* KPI kartları — bütün göstəricilər bir baxışda */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {kpis.map((k) => (
+          <button
+            key={k.label}
+            type="button"
+            onClick={() => onGo(k.go)}
+            className="group relative overflow-hidden rounded-[18px] border border-[var(--line)] bg-[var(--raised)] p-4 text-left shadow-[var(--shadow-1)] transition-all hover:-translate-y-0.5 hover:border-[var(--line-strong)] hover:shadow-[var(--shadow-2)]"
+          >
+            <span
+              aria-hidden="true"
+              className="absolute -right-5 -top-7 size-24 rounded-full opacity-20 blur-2xl transition-opacity group-hover:opacity-30"
+              style={{ background: k.glow }}
+            />
+            <span className={cn('flex size-10 items-center justify-center rounded-[13px]', k.tile)}>{k.icon}</span>
+            <p className="mt-3 text-[24px] font-extrabold leading-none tracking-tight text-[var(--ink)]">{k.value}</p>
+            <p className="mt-1.5 text-[10.5px] font-extrabold uppercase tracking-[0.1em] text-[var(--muted)]">{k.label}</p>
+            <p className="mt-1 truncate text-[11.5px] text-[var(--muted)]/75">{k.sub}</p>
+          </button>
+        ))}
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-5">
+        {/* Bugünün proqramı */}
+        <section className="pl-card p-5 lg:col-span-3">
+          <OzSectionTitle
+            title="Bugünün proqramı"
+            right={<span className="tag">{wdOf(todayKey)}, {prettyDate(todayKey)}</span>}
+          />
+          {todaySessions.length === 0 ? (
+            <div className="flex flex-col items-center gap-2.5 rounded-[16px] border border-dashed border-[var(--line-strong)] bg-[var(--tint)]/60 px-4 py-8 text-center">
+              <span className="flex size-12 items-center justify-center rounded-full bg-[var(--accent)]/12 text-[var(--accent-text)]">
+                <Sparkles className="size-5" aria-hidden="true" />
+              </span>
+              <p className="text-[15px] font-bold text-[var(--ink)]">Bugün planlaşdırılmış seans yoxdur</p>
+              <p className="max-w-[380px] text-[12.5px] leading-relaxed text-[var(--muted)]">
+                {todayMarks.free + todayMarks.rest + todayMarks.busy > 0
+                  ? <>Təqvimdəki bu günkü işarələriniz: <b className="text-[var(--good)]">{todayMarks.free} boş</b> · <b className="text-[var(--warn)]">{todayMarks.rest} istirahət</b> · <b className="text-[var(--alert)]">{todayMarks.busy} dolu</b> saat.</>
+                  : 'Təqvimdəki saatlarınızı «Boş» işarələyin ki, müştərilər bron edə bilsin.'}
+              </p>
+              <button
+                type="button"
+                onClick={() => onGo('calendar')}
+                className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-[var(--deep)] px-4 py-2 text-[12.5px] font-bold text-[var(--deep-ink)] transition-transform hover:opacity-90"
+              >
+                <CalendarClock className="size-3.5" aria-hidden="true" /> Təqvimi idarə et
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {todaySessions.map((s) => (
+                <div key={s.id} className="flex items-center gap-3 rounded-[14px] border border-[var(--line)] bg-[var(--tint)] px-3.5 py-2.5">
+                  <span className="w-[44px] shrink-0 text-right text-[12.5px] font-extrabold tabular-nums text-[var(--ink)]">{s.time}</span>
+                  <span className="h-8 w-px shrink-0 bg-[var(--line-strong)]" aria-hidden="true" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-[13.5px] font-bold text-[var(--ink)]">{s.client.name}</p>
+                      <span className={cn('inline-flex items-center gap-1.5 rounded-full border px-2 py-px text-[10.5px] font-semibold', STATUS_TONE[s.status])}>
+                        <i className="size-1.5 rounded-full bg-current" aria-hidden="true" />
+                        {STATUS_LABEL[s.status] ?? s.status}
+                      </span>
+                      <span className="text-[11px] font-semibold text-[var(--muted)]">{s.format === 'online' ? 'Online' : 'Üz-üzə'}</span>
+                    </div>
+                    <p className="mt-0.5 truncate text-[12px] text-[var(--muted)]">{s.topic || (isDiet ? 'Qidalanma görüşü' : 'Seans')}</p>
+                  </div>
+                  <span className="hidden shrink-0 text-[12.5px] font-bold text-[var(--deep)] sm:block">{s.price} ₼</span>
+                </div>
+              ))}
+              <button
+                type="button"
+                onClick={() => onGo('sessions')}
+                className="w-full rounded-full border border-[var(--line)] bg-[var(--raised)] py-2 text-[12px] font-bold text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
+              >
+                Bütün seanslara bax
+              </button>
+            </div>
+          )}
+        </section>
+
+        {/* Sağ sütun: bildirişlər + vəzifələr */}
+        <div className="space-y-4 lg:col-span-2">
+          <section className="pl-card p-5">
+            <OzSectionTitle
+              title="Son bildirişlər"
+              right={unread > 0 ? (
+                <span className="inline-flex items-center rounded-full bg-[var(--accent)]/15 px-2 py-0.5 text-[10.5px] font-extrabold text-[var(--accent-text)]">{unread} yeni</span>
+              ) : undefined}
+            />
+            {notifs.length === 0 ? (
+              <p className="px-1 text-[13px] text-[var(--muted)]">Bildiriş yoxdur.</p>
+            ) : (
+              <div className="space-y-0.5">
+                {notifs.slice(0, 3).map((n) => (
+                  <button
+                    key={n.id}
+                    type="button"
+                    onClick={() => onGo('notifications')}
+                    className="flex w-full items-start gap-2.5 rounded-[12px] px-2 py-2 text-left transition-colors hover:bg-[var(--tint)]"
+                  >
+                    <span className={cn('mt-[7px] size-1.5 shrink-0 rounded-full', n.read ? 'bg-[var(--line-strong)]' : 'bg-[var(--accent)]')} aria-hidden="true" />
+                    <span className="min-w-0 flex-1">
+                      <span className={cn('block truncate text-[13px]', n.read ? 'font-semibold text-[var(--muted)]' : 'font-bold text-[var(--ink)]')}>{n.title}</span>
+                      <span className="mt-0.5 block truncate text-[11.5px] text-[var(--muted)]/80">{prettyWhen(n.createdAt)}</span>
+                    </span>
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => onGo('notifications')}
+                  className="mt-1 w-full rounded-full border border-[var(--line)] py-1.5 text-[11.5px] font-bold text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
+                >
+                  Hamısına bax
+                </button>
+              </div>
+            )}
+          </section>
+
+          <section className="pl-card p-5">
+            <OzSectionTitle
+              title="Aktiv vəzifələrim"
+              right={openTasks.length > 0 ? (
+                <span className="inline-flex items-center rounded-full bg-[var(--tint)] px-2 py-0.5 text-[10.5px] font-extrabold text-[var(--muted)]">{openTasks.length}</span>
+              ) : undefined}
+            />
+            {openTasks.length === 0 ? (
+              <p className="px-1 text-[13px] text-[var(--muted)]">
+                {tasks.length === 0 ? 'Hal-hazırda vəzifə yoxdur.' : 'Bütün vəzifələr tamamlanıb — əla!'}
+              </p>
+            ) : (
+              <div className="space-y-0.5">
+                {openTasks.slice(0, 3).map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => onGo('tasks')}
+                    className="flex w-full items-start gap-2.5 rounded-[12px] px-2 py-2 text-left transition-colors hover:bg-[var(--tint)]"
+                  >
+                    <span className={cn('mt-[7px] size-1.5 shrink-0 rounded-full', PRIORITY_DOT[t.priority] ?? 'bg-[var(--line-strong)]')} aria-hidden="true" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13px] font-bold text-[var(--ink)]">{t.title}</span>
+                      <span className="mt-0.5 block text-[11.5px] text-[var(--muted)]/80">{PRIORITY_AZ[t.priority] ?? 'Normal'} prioritet</span>
+                    </span>
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => onGo('tasks')}
+                  className="mt-1 w-full rounded-full border border-[var(--line)] py-1.5 text-[11.5px] font-bold text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
+                >
+                  Hamısına bax
+                </button>
+              </div>
+            )}
+          </section>
+        </div>
+      </div>
+
+      {/* Bu həftənin təqvimi — 7 günün icmalı */}
+      <section className="pl-card p-5">
+        <OzSectionTitle
+          title="Bu həftənin təqvimi"
+          right={<span className="tag">{prettyDate(days[0])} – {prettyDate(days[6])}</span>}
+        />
+        <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+          {days.map((d) => {
+            const m = marksOf(d)
+            const sess = sessions.filter((s) => s.date === d && s.status !== 'cancelled').length
+            const isToday = d === todayKey
+            const hasMarks = m.free + m.rest + m.busy > 0
+            return (
+              <button
+                key={d}
+                type="button"
+                onClick={() => onGo('calendar')}
+                className={cn(
+                  'flex min-w-[86px] flex-1 flex-col items-center gap-1 rounded-[16px] border px-2 py-3 transition-all hover:-translate-y-0.5 hover:shadow-[var(--shadow-1)]',
+                  isToday
+                    ? 'border-[var(--accent)]/60 bg-[var(--accent)]/10'
+                    : 'border-[var(--line)] bg-[var(--raised)] hover:border-[var(--line-strong)]',
+                )}
+              >
+                <span className={cn('text-[9.5px] font-extrabold uppercase tracking-[0.12em]', isToday ? 'text-[var(--accent-text)]' : 'text-[var(--muted)]')}>
+                  {wdOf(d)}
+                </span>
+                <span className={cn('text-[22px] font-extrabold leading-none tracking-tight', isToday ? 'text-[var(--accent-text)]' : 'text-[var(--ink)]')}>
+                  {d.split('-')[2]}
+                </span>
+                {sess > 0 ? (
+                  <span className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-[var(--deep)]/15 px-2 py-px text-[10px] font-extrabold text-[var(--deep)]">
+                    <CalendarCheck className="size-2.5" aria-hidden="true" /> {sess} seans
+                  </span>
+                ) : (
+                  <span className="mt-0.5 flex h-[17px] items-center gap-1">
+                    {hasMarks ? (
+                      <>
+                        {m.free > 0 && <i className="size-1.5 rounded-full bg-[var(--good)]" aria-hidden="true" />}
+                        {m.rest > 0 && <i className="size-1.5 rounded-full bg-[var(--warn)]" aria-hidden="true" />}
+                        {m.busy > 0 && <i className="size-1.5 rounded-full bg-[var(--alert)]" aria-hidden="true" />}
+                      </>
+                    ) : (
+                      <span className="text-[10px] text-[var(--muted)]/45">—</span>
+                    )}
+                  </span>
+                )}
+              </button>
+            )
+          })}
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-[var(--line)] pt-3 text-[11px] font-semibold text-[var(--muted)]">
+          <span className="inline-flex items-center gap-1.5"><i className="size-1.5 rounded-full bg-[var(--good)]" aria-hidden="true" /> Boş saatlar</span>
+          <span className="inline-flex items-center gap-1.5"><i className="size-1.5 rounded-full bg-[var(--warn)]" aria-hidden="true" /> İstirahət</span>
+          <span className="inline-flex items-center gap-1.5"><i className="size-1.5 rounded-full bg-[var(--alert)]" aria-hidden="true" /> Dolu</span>
+          <span className="inline-flex items-center gap-1.5"><i className="size-1.5 rounded-full bg-[var(--deep)]" aria-hidden="true" /> Seans günü</span>
+        </div>
+      </section>
+
+      {/* Qısa keçidlər */}
+      <div className="flex flex-wrap gap-2">
+        {actions.map((a) => (
+          <button
+            key={a.label}
+            type="button"
+            onClick={() => onGo(a.tab)}
+            className="inline-flex items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--raised)] px-4 py-2.5 text-[13px] font-bold text-[var(--ink)] shadow-[var(--shadow-1)] transition-all hover:-translate-y-0.5 hover:border-[var(--accent)]/50"
+          >
+            <span className="text-[var(--accent-text)]">{a.icon}</span> {a.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/** «B.e., 29 dek» formatlı bu gün çipi */
+function todayChipOf(): string {
+  const k = dateKey()
+  return `${wdOf(k)}, ${prettyDate(k)}`
 }
 
 // ---------- Profil tabı ----------
@@ -2222,11 +2614,11 @@ export default function OzIsimView() {
   // Hero-dakı "bugün" çipi: "B.e., 29 dek"
   const todayKey = dateKey()
   const todayChip = `${wdOf(todayKey)}, ${prettyDate(todayKey)}`
+  const unread = usePreLife((s) => s.unread)
 
   return (
     <div>
-      {/* Panel başlığı — hero kart: avatar + rol çipi + bugün çipi + çıxış.
-          (Köhnə sadə başlığın altındakı izah mətni silindi — istək üzrə.) */}
+      {/* Panel başlığı — hero kart: saata görə salamlama + rol çipi + bugün çipi + çıxış */}
       <header className="relative mb-5 overflow-hidden rounded-[var(--r-xl)] border border-[var(--line)] shadow-[var(--shadow-1)]">
         <div
           aria-hidden="true"
@@ -2236,14 +2628,37 @@ export default function OzIsimView() {
               'radial-gradient(130% 170% at 88% -25%, color-mix(in srgb, var(--accent) 24%, transparent) 0%, transparent 55%), linear-gradient(125deg, color-mix(in srgb, var(--accent) 8%, var(--bg)) 0%, var(--bg) 58%)',
           }}
         />
-        <div className="relative z-10 flex flex-wrap items-center gap-4 p-5 sm:gap-6 sm:p-6">
-          <InitialsAvatar name={authUser.name} size="lg" className="ring-4 ring-[var(--bg)]" />
-          <div className="min-w-0 flex-1">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)]/15 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--accent-text)]">
-              <BadgeCheck className="size-3.5" aria-hidden="true" />
-              {roleLabel(authUser.role)} paneli
-            </span>
-            <h1 className="pl-display mt-2 truncate">Öz İşim — {authUser.name.split(' ')[0]}</h1>
+        {/* Dekorativ halqalar + nöqtə şəbəkəsi — «boş» görünüşü aradan qaldırır */}
+        <div aria-hidden="true" className="absolute -right-24 -top-28 size-72 rounded-full border border-[var(--line-strong)]/50" />
+        <div aria-hidden="true" className="absolute -right-10 -top-14 size-40 rounded-full border border-[var(--line-strong)]/40" />
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 bottom-0 h-16 opacity-50"
+          style={{
+            backgroundImage: 'radial-gradient(color-mix(in srgb, var(--ink) 9%, transparent) 1px, transparent 1px)',
+            backgroundSize: '18px 18px',
+            maskImage: 'linear-gradient(to top, black, transparent)',
+            WebkitMaskImage: 'linear-gradient(to top, black, transparent)',
+          }}
+        />
+        {/* Mobil: 2 sətir (avatar+mətn / çiplər) · Desktop: tək sətir — üst-üstə düşmə olmasın */}
+        <div className="relative z-10 flex flex-col gap-4 p-5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-6 sm:p-6">
+          <div className="flex min-w-0 items-center gap-4 sm:min-w-[240px] sm:flex-1">
+            <InitialsAvatar name={authUser.name} size="lg" className="ring-4 ring-[var(--bg)]" />
+            <div className="min-w-0 flex-1">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)]/15 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--accent-text)]">
+                <BadgeCheck className="size-3.5" aria-hidden="true" />
+                {roleLabel(authUser.role)} paneli
+              </span>
+              <h1 className="pl-display mt-2 truncate">{greetOf()}, {authUser.name.split(' ')[0]}</h1>
+              <p className="mt-1.5 text-[13.5px] font-medium text-[var(--muted)]">
+                {(isPsy || isDiet) && activeTab === 'overview' && (
+                  <>Bugünkü vəziyyətiniz aşağıdadır — {unread > 0
+                    ? <b className="text-[var(--accent-text)]">{unread} oxunmamış bildirişiniz</b>
+                    : 'yeni bildirişiniz yoxdur'}.</>
+                )}
+              </p>
+            </div>
           </div>
           <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--bg)]/70 px-3 py-1.5 text-[12px] font-semibold text-[var(--muted)] backdrop-blur">
@@ -2276,17 +2691,39 @@ export default function OzIsimView() {
         </div>
       )}
 
-      <div className="flex flex-wrap gap-1.5">
-        {/* "Seanslar" və "Gəlir" burada göstərilmir — sidebar menyuda 1 yerdə var */}
-        {tabs.filter((t) => !HIDDEN_PILL_TABS.has(t.id)).map((t) => (
-          <button key={t.id} type="button" data-active={activeTab === t.id} onClick={() => setTab(t.id)}
-            className="filter inline-flex items-center gap-1.5">
-            {t.icon} {t.label}
-          </button>
-        ))}
-      </div>
+      {/* Tab «dok»u — seqment üslubunda; "Seanslar" və "Gəlir" burada
+          göstərilmir (sidebar-da 1 yerdə var), "İcmal" isə ilk tabdır */}
+      <nav className="mb-4 flex flex-wrap gap-1.5 rounded-[20px] border border-[var(--line)] bg-[var(--tint)] p-1.5" aria-label="Panel bölmələri">
+        {tabs.filter((t) => !HIDDEN_PILL_TABS.has(t.id)).map((t) => {
+          const active = activeTab === t.id
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id)}
+              aria-current={active ? 'page' : undefined}
+              className={cn(
+                'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-2 text-[13px] font-bold transition-all',
+                active
+                  ? 'bg-[var(--ink)] text-[var(--bg)] shadow-[var(--shadow-1)]'
+                  : 'text-[var(--muted)] hover:bg-[var(--raised)] hover:text-[var(--ink)]',
+              )}
+            >
+              {t.icon} {t.label}
+              {t.id === 'notifications' && unread > 0 && (
+                <span className={cn(
+                  'ml-0.5 inline-flex items-center justify-center rounded-full px-1.5 text-[10.5px] font-extrabold leading-[18px]',
+                  active ? 'bg-white/20' : 'bg-[var(--accent)]/20 text-[var(--accent-text)]',
+                )}>
+                  {unread}
+                </span>
+              )}
+            </button>
+          )
+        })}
+      </nav>
 
-      <div className="mt-4">
+      <div>
         {isAdmin ? (
           activeTab === 'users' ? <AdminUsersTab token={authToken} />
           : activeTab === 'approvals' ? <AdminApprovalsTab token={authToken} />
@@ -2296,7 +2733,8 @@ export default function OzIsimView() {
           : activeTab === 'tasks' ? <AdminTasksTab token={authToken} />
           : <AdminOverviewTab token={authToken} />
         ) : isPsy ? (
-          activeTab === 'profile' ? <ProfileTab token={authToken} onVerified={setPsyVerified} />
+          activeTab === 'overview' ? <OzOverviewTab token={authToken} base={base} isDiet={false} onGo={(t) => setTab(t)} />
+          : activeTab === 'profile' ? <ProfileTab token={authToken} onVerified={setPsyVerified} />
           : activeTab === 'verify' ? <VerifyTab token={authToken} base={base} onVerified={setPsyVerified} />
           : activeTab === 'calendar' ? <CalendarTab token={authToken} base={base} />
           : activeTab === 'sessions' ? <SessionsTab token={authToken} base={base} onChanged={refreshUnread} />
@@ -2306,7 +2744,8 @@ export default function OzIsimView() {
           : <TasksTab token={authToken} />
         ) : isDiet ? (
           // DİETOLOQ — psixoloq panelindəki hər şey + anketlər + yemək planları
-          activeTab === 'profile' ? <DietProfileTab token={authToken} onVerified={setPsyVerified} />
+          activeTab === 'overview' ? <OzOverviewTab token={authToken} base={base} isDiet onGo={(t) => setTab(t)} />
+          : activeTab === 'profile' ? <DietProfileTab token={authToken} onVerified={setPsyVerified} />
           : activeTab === 'verify' ? <VerifyTab token={authToken} base={base} onVerified={setPsyVerified} />
           : activeTab === 'calendar' ? <CalendarTab token={authToken} base={base} />
           : activeTab === 'sessions' ? <SessionsTab token={authToken} base={base} onChanged={refreshUnread} />

@@ -233,7 +233,7 @@ export const usePreLife = create<PreLifeState>((set, get) => ({
     set({ view })
     window.scrollTo({ top: 0 })
   },
-  ozTab: 'calendar',
+  ozTab: 'overview',
   setOzTab: (ozTab) => set({ ozTab }),
   sidebarOpen: true,
   setSidebarOpen: (sidebarOpen) => {
