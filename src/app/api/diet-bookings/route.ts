@@ -50,10 +50,12 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Bu saat artıq doludur — başqa saat seçin' }, { status: 409 })
   }
 
-  // Təqvim slotu açıqdırmı? (dietoloq heç bir slot açmayıbsa — hər saat "boş" sayılır)
+  // Təqvim idarə olunurmu? Dietoloq həmin gün üçün HEÇ OLMAZA bir slot işarələyibsə
+  // (boş / dolu / istirahət) — gün "idarə olunan" sayılır və bron YALNIZ açıq
+  // (boş) işarələnmiş saatlarda mümkündür. Heç bir işarə yoxdursa — bütün saatlar açıq
+  // sayılır (köhnə davranış qorunur).
   const slots = await db.calendarSlot.findMany({ where: { userId: profile.userId, date } })
-  const hasAnyOpen = slots.some((s) => !s.busy)
-  if (hasAnyOpen) {
+  if (slots.length > 0) {
     const open = slots.find((s) => s.time === time && !s.busy)
     if (!open) {
       return NextResponse.json({ error: 'Bu saat dietoloqun təqvimində açıq deyil — boş saatlardan seçin' }, { status: 409 })

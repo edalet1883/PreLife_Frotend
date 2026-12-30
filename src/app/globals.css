@@ -47,6 +47,7 @@
   --deep-ink: #f7ece4;
   --alert: #d2452c;
   --good: #2e7d46;
+  --warn: #a86a0e;
   --radius: 1rem;
   --r-sm: 12px;
   --r-md: 16px;
@@ -74,6 +75,7 @@
   --deep-ink: #f7ece4;
   --alert: #d2452c;
   --good: #5cb96b;
+  --warn: #f0a83f;
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 16px -6px rgba(0, 0, 0, 0.35);
   --shadow-2: 0 2px 6px rgba(0, 0, 0, 0.35), 0 20px 40px -16px rgba(0, 0, 0, 0.45);
   --shadow-3: 0 4px 10px rgba(0, 0, 0, 0.4), 0 28px 56px -20px rgba(0, 0, 0, 0.5);

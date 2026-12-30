@@ -16,9 +16,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  Apple, BadgeCheck, Ban, Bell, CalendarCheck, CalendarClock, CalendarX2, Check,
-  ClipboardList, FileText, Loader2, LockKeyhole, LogOut, Mail, MoonStar, Plus, RefreshCw,
-  Search, Sun, SunMoon, Sunrise, Trash2, TrendingUp, Upload, UserRound, Users, Wallet,
+  Apple, BadgeCheck, Ban, Bell, CalendarCheck, CalendarClock, CalendarX2, Check, ChevronLeft, ChevronRight,
+  ClipboardList, Coffee, Eraser, FileText, Loader2, LockKeyhole, LogOut, Mail, MoonStar, Plus, RefreshCw,
+  Search, Trash2, TrendingUp, Upload, UserRound, Users, Wallet,
 } from 'lucide-react'
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { ViewHeader, TipNote } from '@/components/prelife/view-shell'
@@ -90,7 +90,7 @@ interface PsyStats {
   }
 }
 
-interface CalSlot { id: string; date: string; time: string; busy: boolean }
+interface CalSlot { id: string; date: string; time: string; busy: boolean; note: string | null }
 
 interface Notif { id: string; title: string; body: string; read: boolean; createdAt: string; sessionId: string | null }
 
@@ -128,6 +128,20 @@ function nextDays(n: number): string[] {
     out.push(dateKey(d.getTime()))
   }
   return out
+}
+
+// ISO tarixdən n gün əvvəl/sonra (təqvim həftəsinin hesablanması üçün)
+function addDays(key: string, n: number): string {
+  const [y, m, d] = key.split('-').map(Number)
+  return dateKey(new Date(y, m - 1, d + n).getTime())
+}
+
+// Həftənin bazar ertəsi (ISO tarix)
+function mondayOf(key: string): string {
+  const [y, m, d] = key.split('-').map(Number)
+  const dt = new Date(y, m - 1, d)
+  const wd = (dt.getDay() + 6) % 7 // 0 = bazar ertəsi
+  return dateKey(new Date(y, m - 1, d - wd).getTime())
 }
 
 function prettyWhen(iso: string): string {
@@ -705,18 +719,60 @@ function VerifyTab({ token, base, onVerified }: { token: string; base: string; o
   )
 }
 
-// ---------- Təqvim tabı (psixoloq + dietoloq) ----------
+// ---------- Təqvim tabı (psixoloq + dietoloq) — ÖZ idarəetməsi ----------
+// Yeni dizayn: həftə zolağı + "firça" vəziyyət seçimi + şaquli zaman xətti.
+// Psixoloq/dietoloq ÖZÜ hər saatı 3 vəziyyətə salır: BOŞ / İSTİRahət / DOLU
+// (və ya işarəni silir). Görüş saatları "seans" kartı kimi kilidli görünür.
+
+type SlotState = 'free' | 'busy' | 'rest'
+type Brush = SlotState | 'clear'
+
+// Firça seçimləri — klikləməzdən əvvəl vəziyyəti seçirsən
+const BRUSHES: { id: Brush; label: string; sub: string; icon: React.ReactNode; on: string }[] = [
+  { id: 'free', label: 'Boş', sub: 'bron üçün açıq', icon: <Check className="size-4" aria-hidden="true" />, on: 'border-transparent bg-[var(--good)]/15 text-[var(--good)]' },
+  { id: 'rest', label: 'İstirahət', sub: 'bron qapalı', icon: <Coffee className="size-4" aria-hidden="true" />, on: 'border-transparent bg-[var(--warn)]/15 text-[var(--warn)]' },
+  { id: 'busy', label: 'Dolu', sub: 'başqa iş var', icon: <Ban className="size-4" aria-hidden="true" />, on: 'border-transparent bg-[var(--alert)]/15 text-[var(--alert)]' },
+  { id: 'clear', label: 'Sil', sub: 'işarəni götür', icon: <Eraser className="size-4" aria-hidden="true" />, on: 'border-transparent bg-[var(--ink)]/10 text-[var(--ink)]' },
+]
+
+// Zaman xətti sətri — vəziyyətə görə görünüş
+const STATE_ROW: Record<SlotState, { label: string; sub: string; cls: string; dot: string; text: string; icon: React.ReactNode }> = {
+  free: {
+    label: 'Boş', sub: 'müştəri bu saatı seçə bilər',
+    cls: 'border-[var(--good)]/45 bg-[var(--good)]/10 hover:bg-[var(--good)]/20',
+    dot: 'bg-[var(--good)]', text: 'text-[var(--good)]',
+    icon: <Check className="size-4" aria-hidden="true" />,
+  },
+  rest: {
+    label: 'İstirahət', sub: 'bron üçün qapalıdır',
+    cls: 'border-[var(--warn)]/45 bg-[var(--warn)]/10 hover:bg-[var(--warn)]/20',
+    dot: 'bg-[var(--warn)]', text: 'text-[var(--warn)]',
+    icon: <Coffee className="size-4" aria-hidden="true" />,
+  },
+  busy: {
+    label: 'Dolu', sub: 'bu saatda məşğulam',
+    cls: 'border-[var(--alert)]/45 bg-[var(--alert)]/10 hover:bg-[var(--alert)]/20',
+    dot: 'bg-[var(--alert)]', text: 'text-[var(--alert)]',
+    icon: <Ban className="size-4" aria-hidden="true" />,
+  },
+}
 
 function CalendarTab({ token, base }: { token: string; base: string }) {
   const { toast } = useToast()
   const [slots, setSlots] = useState<CalSlot[]>([])
+  const [sessions, setSessions] = useState<PsySession[]>([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const days = useMemo(() => nextDays(14), [])
-  const [selDay, setSelDay] = useState(days[0])
-  // İş günü 09:00-dan gecə 02:00-a qədər — istək üzrə saat xətti gecə 1–2 radələrinə
-  // qədər uzadılır. 00:00–02:00 saatları həmin günün axşamının davamı kimi SONDA
-  // göstərilir və elə həmin günə yazılır (iş günü modeli).
+  const [brush, setBrush] = useState<Brush>('free')
+  const [weekStart, setWeekStart] = useState(() => mondayOf(dateKey()))
+  const [selDay, setSelDay] = useState(() => dateKey())
+
+  // Həftənin 7 günü
+  const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)), [weekStart])
+  const todayKey = dateKey()
+
+  // İş günü 09:00-dan gecə 02:00-a qədər — 00:00–02:00 saatları həmin günün
+  // axşamının davamı kimi SONDA göstərilir və elə həmin günə yazılır.
   const HOURS = useMemo(() => [
     ...Array.from({ length: 15 }, (_, i) => `${String(9 + i).padStart(2, '0')}:00`),
     '00:00', '01:00', '02:00',
@@ -725,11 +781,16 @@ function CalendarTab({ token, base }: { token: string; base: string }) {
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const r = await fetch(`${base}/calendar?from=${days[0]}&to=${days[days.length - 1]}`, {
-        headers: { Authorization: `Bearer ${token}` }, cache: 'no-store',
-      })
-      const j = await r.json()
-      if (r.ok) setSlots(j.slots ?? [])
+      const [r, rs] = await Promise.all([
+        fetch(`${base}/calendar?from=${days[0]}&to=${days[6]}`, {
+          headers: { Authorization: `Bearer ${token}` }, cache: 'no-store',
+        }),
+        fetch(`${base}/sessions`, { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' }),
+      ])
+      const j = await r.json().catch(() => null)
+      const js = await rs.json().catch(() => null)
+      if (r.ok) setSlots(j?.slots ?? [])
+      if (rs.ok) setSessions(js?.sessions ?? [])
     } finally {
       setLoading(false)
     }
@@ -737,30 +798,26 @@ function CalendarTab({ token, base }: { token: string; base: string }) {
 
   useEffect(() => { load() }, [load])
 
-  const statusOf = (date: string, time: string): 'busy' | 'free' | undefined => {
+  const stateOf = (date: string, time: string): SlotState | undefined => {
     const s = slots.find((x) => x.date === date && x.time === time)
-    return s ? (s.busy ? 'busy' : 'free') : undefined
+    if (!s) return undefined
+    return s.note === 'istirahet' ? 'rest' : s.busy ? 'busy' : 'free'
   }
 
-  /** Klik məntiqi: yoxdur → "boş" aç; boş → "dolu"; dolu → sil (neutral) */
-  const toggle = async (date: string, time: string) => {
-    const cur = statusOf(date, time)
+  const post = async (date: string, time: string, state: Brush) => {
+    const r = await fetch(`${base}/calendar`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ date, time, state }),
+    })
+    if (!r.ok) throw new Error('server')
+  }
+
+  /** Bir saata seçilmiş firçanı tətbiq et */
+  const apply = async (date: string, time: string, state: Brush) => {
     setSaving(true)
     try {
-      if (cur === undefined) {
-        await fetch(`${base}/calendar`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-          body: JSON.stringify({ date, time, busy: false }),
-        })
-      } else if (cur === 'free') {
-        await fetch(`${base}/calendar`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-          body: JSON.stringify({ date, time, busy: true }),
-        })
-      } else {
-        const s = slots.find((x) => x.date === date && x.time === time)!
-        await fetch(`${base}/calendar?id=${s.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } })
-      }
+      await post(date, time, state)
       await load()
     } catch {
       toast({ title: 'Xəta', description: 'Təqvim yenilənmədi' })
@@ -769,120 +826,292 @@ function CalendarTab({ token, base }: { token: string; base: string }) {
     }
   }
 
-  // Günün xülasə sayğacıları
-  const freeCountOf = (d: string) => slots.filter((s) => s.date === d && !s.busy).length
-  const busyCountOf = (d: string) => slots.filter((s) => s.date === d && s.busy).length
+  /** Bütün günə firçanı tətbiq et */
+  const applyAll = async () => {
+    setSaving(true)
+    try {
+      for (const h of HOURS) await post(selDay, h, brush)
+      await load()
+      const label = BRUSHES.find((b) => b.id === brush)!.label
+      toast({
+        title: 'Gün yeniləndi',
+        description: brush === 'clear'
+          ? `${prettyDate(selDay)} — bütün işarələr silindi.`
+          : `${prettyDate(selDay)} — bütün saatlar «${label}» oldu.`,
+      })
+    } catch {
+      toast({ title: 'Xəta', description: 'Təqvim yenilənmədi' })
+    } finally {
+      setSaving(false)
+    }
+  }
 
-  // Saatları gün hissələrinə ayır (səhər / gündüz / axşam / gecə).
-  // 00:00–05:59 "gecə" saatları +24 kimi hesablanır → günün sonunda düzülür.
-  const hvOf = (t: string) => { const h = Number(t.slice(0, 2)); return h < 6 ? h + 24 : h }
-  const parts = [
-    { label: 'Səhər', icon: <Sunrise className="size-4" aria-hidden="true" />, hours: HOURS.filter((h) => hvOf(h) < 12) },
-    { label: 'Gündüz', icon: <Sun className="size-4" aria-hidden="true" />, hours: HOURS.filter((h) => hvOf(h) >= 12 && hvOf(h) < 17) },
-    { label: 'Axşam', icon: <SunMoon className="size-4" aria-hidden="true" />, hours: HOURS.filter((h) => hvOf(h) >= 17 && hvOf(h) < 21) },
-    { label: 'Gecə', icon: <MoonStar className="size-4" aria-hidden="true" />, hours: HOURS.filter((h) => hvOf(h) >= 21) },
-  ]
+  const goWeek = (dir: 1 | -1) => {
+    const ws = addDays(weekStart, dir * 7)
+    setWeekStart(ws)
+    const nd = Array.from({ length: 7 }, (_, i) => addDays(ws, i))
+    if (!nd.includes(selDay)) setSelDay(nd.includes(todayKey) ? todayKey : nd[0])
+  }
+
+  const resetWeek = () => {
+    setWeekStart(mondayOf(todayKey))
+    setSelDay(todayKey)
+  }
+
+  // Günün sayğacıları (seçilmiş gün üçün)
+  const cnt = useMemo(() => {
+    const c = { free: 0, rest: 0, busy: 0 }
+    for (const s of slots) {
+      if (s.date !== selDay) continue
+      if (s.note === 'istirahet') c.rest += 1
+      else if (s.busy) c.busy += 1
+      else c.free += 1
+    }
+    return c
+  }, [slots, selDay])
+
+  // Zaman xətti sətirləri: saatlar + görüşlərin qeyri-standart dəqiqələri
+  const wdMin = (t: string) => {
+    const h = Number(t.slice(0, 2))
+    const m = Number(t.slice(3, 5))
+    return (h < 6 ? h + 24 : h) * 60 + m
+  }
+  const daySess = useMemo(
+    () => sessions.filter((s) => s.date === selDay && s.status !== 'cancelled'),
+    [sessions, selDay],
+  )
+  const rowTimes = useMemo(() => {
+    const extra = daySess.map((s) => s.time).filter((t) => !HOURS.includes(t))
+    return [...HOURS, ...Array.from(new Set(extra))].sort((a, b) => wdMin(a) - wdMin(b))
+  }, [HOURS, daySess])
+  const dayRows = rowTimes.filter((t) => wdMin(t) < 24 * 60)
+  const nightRows = rowTimes.filter((t) => wdMin(t) >= 24 * 60)
+  const nowHour = `${String(new Date().getHours()).padStart(2, '0')}:00`
+  const brushLabel = BRUSHES.find((b) => b.id === brush)!.label
+
+  /** Saat sətri (işarələnə bilən) */
+  const hourRow = (time: string) => {
+    const st = stateOf(selDay, time)
+    const info = st ? STATE_ROW[st] : null
+    const isNow = selDay === todayKey && time === nowHour
+    return (
+      <div key={time} className="flex items-center gap-3">
+        <div className="flex w-[46px] shrink-0 flex-col items-end">
+          <span className={cn('text-[12px] font-extrabold tabular-nums leading-none', st ? 'text-[var(--ink)]' : 'text-[var(--muted)]/70')}>
+            {time}
+          </span>
+          {isNow && (
+            <span className="mt-1 rounded-full bg-[var(--accent)]/15 px-1.5 py-px text-[8.5px] font-extrabold uppercase tracking-wide text-[var(--accent-text)]">
+              indi
+            </span>
+          )}
+        </div>
+        <span className={cn('size-2 shrink-0 rounded-full border', info ? cn(info.dot, 'border-transparent') : 'border-[var(--line-strong)]')}
+          aria-hidden="true" />
+        <button type="button" disabled={saving} onClick={() => apply(selDay, time, brush)}
+          className={cn(
+            'group flex flex-1 items-center justify-between gap-3 rounded-[13px] border px-3.5 py-2.5 text-left transition-all active:scale-[0.99] disabled:opacity-60 disabled:active:scale-100',
+            info ? info.cls : 'border-[var(--line)] bg-[var(--bg)] hover:border-[var(--line-strong)] hover:bg-[var(--tint)]',
+          )}>
+          <div className="min-w-0">
+            <p className={cn('text-[13px] font-bold leading-tight', info ? info.text : 'text-[var(--muted)]')}>
+              {info ? info.label : 'Təyin edilməyib'}
+            </p>
+            <p className="mt-0.5 truncate text-[10.5px] text-[var(--muted)]/75">
+              {info ? info.sub : brush === 'clear' ? 'işarə yoxdur' : `«${brushLabel}» kimi işarələ`}
+            </p>
+          </div>
+          <span className={cn('shrink-0', info ? info.text : 'text-[var(--muted)]/40 group-hover:text-[var(--muted)]')}>
+            {info ? info.icon : <Plus className="size-4" aria-hidden="true" />}
+          </span>
+        </button>
+      </div>
+    )
+  }
+
+  /** Seans sətri — kilidli, psixoloq tərəfindən dəyişdirilmir */
+  const sessionRow = (time: string, s: PsySession) => {
+    const active = s.status === 'pending' || s.status === 'accepted'
+    const isNow = selDay === todayKey && time === nowHour
+    return (
+      <div key={`s-${s.id}`} className="flex items-center gap-3">
+        <div className="flex w-[46px] shrink-0 flex-col items-end">
+          <span className="text-[12px] font-extrabold tabular-nums leading-none text-[var(--ink)]">{time}</span>
+          {isNow && (
+            <span className={cn('mt-1 rounded-full px-1.5 py-px text-[8.5px] font-extrabold uppercase tracking-wide',
+              active ? 'bg-white/20 text-[var(--deep-ink)]' : 'bg-[var(--accent)]/15 text-[var(--accent-text)]')}>
+              indi
+            </span>
+          )}
+        </div>
+        <span className={cn('size-2 shrink-0 rounded-full border border-transparent', active ? 'bg-[var(--accent)]' : 'bg-[var(--line-strong)]')}
+          aria-hidden="true" />
+        <div className={cn('flex flex-1 items-center justify-between gap-3 rounded-[13px] border px-3.5 py-2.5',
+          active
+            ? 'border-[var(--deep)]/35 bg-[var(--deep)] text-[var(--deep-ink)]'
+            : 'border-[var(--line)] bg-[var(--tint)] text-[var(--muted)]')}>
+          <div className="flex min-w-0 items-center gap-2.5">
+            <LockKeyhole className="size-3.5 shrink-0 opacity-60" aria-hidden="true" />
+            <div className="min-w-0">
+              <p className="truncate text-[13px] font-bold leading-tight">{s.client.name}</p>
+              <p className="mt-0.5 truncate text-[10.5px] opacity-70">{s.topic || 'Seans'} · seans saatı — avtomatik dolu</p>
+            </div>
+          </div>
+          <span className={cn('shrink-0 rounded-full border px-2 py-0.5 text-[9.5px] font-extrabold uppercase tracking-wide',
+            active ? 'border-white/25 bg-white/10' : 'border-[var(--line)] bg-[var(--bg)] text-[var(--muted)]')}>
+            {STATUS_LABEL[s.status] ?? s.status}
+          </span>
+        </div>
+      </div>
+    )
+  }
+
+  const rowsOf = (times: string[]) =>
+    times.map((t) => {
+      const sess = daySess.find((s) => s.time === t)
+      return sess ? sessionRow(t, sess) : hourRow(t)
+    })
 
   return (
-    <div className="pl-card p-5">
-      {/* Başlıq + seçilmiş günün xülasə çipləri */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="pl-eyebrow">
-            <i aria-hidden="true" />Qəbul saatları
+    <div className="space-y-4">
+      {/* 1) Gün başlığı + həftə zolağı */}
+      <div className="pl-card p-4 sm:p-5">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="pl-eyebrow"><i aria-hidden="true" />Qəbul saatları — öz təqvimin</p>
+            <h2 className="mt-1.5 text-xl font-semibold tracking-tight sm:text-[22px]">
+              {wdOf(selDay)}, {prettyDate(selDay)}
+            </h2>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--good)]/40 bg-[var(--good)]/10 px-2.5 py-1 text-[12px] font-bold text-[var(--good)]">
+              <Check className="size-3.5" aria-hidden="true" /> {cnt.free} boş
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--warn)]/40 bg-[var(--warn)]/10 px-2.5 py-1 text-[12px] font-bold text-[var(--warn)]">
+              <Coffee className="size-3.5" aria-hidden="true" /> {cnt.rest} istirahət
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--alert)]/40 bg-[var(--alert)]/10 px-2.5 py-1 text-[12px] font-bold text-[var(--alert)]">
+              <Ban className="size-3.5" aria-hidden="true" /> {cnt.busy} dolu
+            </span>
+          </div>
+        </div>
+
+        {/* Həftə zolağı — 7 gün, hər birində işarə nöqtələri */}
+        <div className="mt-4 flex items-center gap-1">
+          <button type="button" onClick={() => goWeek(-1)} aria-label="Əvvəlki həftə"
+            className="flex size-8 shrink-0 items-center justify-center rounded-full border border-[var(--line)] text-[var(--muted)] transition-colors hover:border-[var(--line-strong)] hover:text-[var(--ink)]">
+            <ChevronLeft className="size-4" aria-hidden="true" />
+          </button>
+          <div className="grid flex-1 grid-cols-7 gap-1">
+            {days.map((d) => {
+              const active = selDay === d
+              const isToday = d === todayKey
+              const c = { free: 0, rest: 0, busy: 0 }
+              for (const s of slots) {
+                if (s.date !== d) continue
+                if (s.note === 'istirahet') c.rest += 1
+                else if (s.busy) c.busy += 1
+                else c.free += 1
+              }
+              return (
+                <button key={d} type="button" onClick={() => setSelDay(d)} aria-pressed={active}
+                  className={cn(
+                    'flex flex-col items-center rounded-[12px] border py-2 transition-colors',
+                    active
+                      ? 'border-transparent bg-[var(--deep)] text-[var(--deep-ink)]'
+                      : isToday
+                        ? 'border-[var(--accent)]/60 bg-[var(--accent)]/10 hover:bg-[var(--accent)]/15'
+                        : 'border-[var(--line)] hover:border-[var(--line-strong)]',
+                  )}>
+                  <span className={cn('text-[8.5px] font-extrabold uppercase tracking-[0.12em]', active ? 'opacity-75' : 'text-[var(--muted)]')}>
+                    {wdOf(d)}
+                  </span>
+                  <span className="mt-0.5 text-[16px] font-extrabold leading-none tracking-tight">
+                    {Number(d.split('-')[2])}
+                  </span>
+                  <span className="mt-1.5 flex h-[5px] items-center gap-[3px]" aria-hidden="true">
+                    <i className={cn('size-[5px] rounded-full', c.free > 0 ? 'bg-[var(--good)]' : 'bg-transparent')} />
+                    <i className={cn('size-[5px] rounded-full', c.rest > 0 ? 'bg-[var(--warn)]' : 'bg-transparent')} />
+                    <i className={cn('size-[5px] rounded-full', c.busy > 0 ? 'bg-[var(--alert)]' : 'bg-transparent')} />
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+          <button type="button" onClick={() => goWeek(1)} aria-label="Növbəti həftə"
+            className="flex size-8 shrink-0 items-center justify-center rounded-full border border-[var(--line)] text-[var(--muted)] transition-colors hover:border-[var(--line-strong)] hover:text-[var(--ink)]">
+            <ChevronRight className="size-4" aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="mt-2.5 flex items-center justify-between gap-3">
+          <p className="text-[11px] font-medium text-[var(--muted)]">
+            {prettyDate(days[0])} – {prettyDate(days[6])}
           </p>
-          <h2 className="mt-1.5 text-xl font-semibold tracking-tight sm:text-[22px]">
-            {wdOf(selDay)}, {prettyDate(selDay)}
-          </h2>
-        </div>
-        <div className="flex flex-wrap gap-1.5">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--good)]/40 bg-[var(--good)]/10 px-2.5 py-1 text-[12px] font-bold text-[var(--good)]">
-            <Check className="size-3.5" aria-hidden="true" /> {freeCountOf(selDay)} boş
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--alert)]/40 bg-[var(--alert)]/10 px-2.5 py-1 text-[12px] font-bold text-[var(--alert)]">
-            <Ban className="size-3.5" aria-hidden="true" /> {busyCountOf(selDay)} dolu
-          </span>
+          <button type="button" onClick={resetWeek}
+            className="rounded-full bg-[var(--tint)] px-3 py-1 text-[11.5px] font-bold text-[var(--muted)] transition-colors hover:bg-[var(--line)] hover:text-[var(--ink)]">
+            Bu həftə
+          </button>
         </div>
       </div>
 
-      {/* Gün seçimi — təqvim lövhələri (seans kartlarındakı lövhə ilə eyni dil) */}
-      <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
-        {days.map((d) => {
-          const active = selDay === d
-          const free = freeCountOf(d)
-          return (
-            <button key={d} type="button" onClick={() => setSelDay(d)} aria-pressed={active}
+      {/* 2) Firça + zaman xətti */}
+      <div className="pl-card p-4 sm:p-5">
+        {/* Firça seçimi */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[var(--muted)]">
+            Vəziyyəti seç — saatlara kliklə
+          </p>
+          <button type="button" disabled={saving} onClick={applyAll}
+            className="rounded-full bg-[var(--deep)] px-3.5 py-1.5 text-[11.5px] font-bold text-[var(--deep-ink)] transition-opacity hover:opacity-90 disabled:opacity-60">
+            {saving ? 'Yenilənir...' : brush === 'clear' ? 'Bütün günün işarələrini sil' : `Bütün günü «${brushLabel}» et`}
+          </button>
+        </div>
+        <div className="mt-2.5 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+          {BRUSHES.map((b) => (
+            <button key={b.id} type="button" onClick={() => setBrush(b.id)} aria-pressed={brush === b.id}
               className={cn(
-                'flex w-[62px] shrink-0 flex-col items-center rounded-[14px] border px-2 py-2.5 transition-colors',
-                active
-                  ? 'border-transparent bg-[var(--deep)] text-[var(--deep-ink)] shadow-[var(--shadow-1)]'
-                  : 'border-[var(--line)] bg-[var(--bg)] hover:border-[var(--line-strong)]'
+                'flex items-center gap-2.5 rounded-[13px] border px-3 py-2.5 text-left transition-colors',
+                brush === b.id ? b.on : 'border-[var(--line)] text-[var(--muted)] hover:border-[var(--line-strong)] hover:text-[var(--ink)]',
               )}>
-              <span className={cn('text-[9.5px] font-extrabold uppercase tracking-[0.14em]', active ? 'opacity-75' : 'text-[var(--accent-text)]')}>{wdOf(d)}</span>
-              <span className="text-[20px] font-extrabold leading-none tracking-tight">{d.split('-')[2]}</span>
-              <span className={cn('mt-0.5 text-[9.5px] font-bold uppercase', active ? 'opacity-75' : 'text-[var(--muted)]')}>{MONTHS[Number(d.split('-')[1]) - 1]}</span>
-              {/* Boş saatı olan gündə yaşıl nöqtə */}
-              <i className={cn('mt-1.5 size-1.5 rounded-full', free > 0 ? 'bg-[var(--good)]' : 'bg-transparent')} aria-hidden="true" />
+              <span className="shrink-0">{b.icon}</span>
+              <span className="min-w-0">
+                <span className="block text-[13px] font-extrabold leading-tight">{b.label}</span>
+                <span className="mt-0.5 block truncate text-[10px] font-semibold uppercase tracking-wide opacity-70">{b.sub}</span>
+              </span>
             </button>
-          )
-        })}
-      </div>
-
-      {/* Saatlar — kompak çip kartları, hissələrə ayrılmış (Excel cədvəli YOX) */}
-      {loading ? (
-        <div className="flex items-center justify-center gap-2.5 py-8 text-[14px] font-medium text-[var(--muted)]">
-          <Loader2 className="size-4 animate-spin" aria-hidden="true" /> Saatlar yüklənir...
+          ))}
         </div>
-      ) : (
-        <div className="mt-1">
-          {parts.map((p) => {
-            const freeInPart = p.hours.filter((h) => statusOf(selDay, h) === 'free').length
-            return (
-            <div key={p.label} className="mt-4 first:mt-3">
-              <div className="mb-2 flex items-center gap-2">
-                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[var(--accent)]/12 text-[var(--accent-text)]">{p.icon}</span>
-                <span className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[var(--muted)]">{p.label}</span>
-                <span className="h-px flex-1 bg-[var(--line)]" aria-hidden="true" />
-                <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-bold',
-                  freeInPart > 0 ? 'bg-[var(--good)]/12 text-[var(--good)]' : 'text-[var(--muted)]/70')}>
-                  {freeInPart} boş
-                </span>
-              </div>
-              <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
-                {p.hours.map((h) => {
-                  const st = statusOf(selDay, h)
-                  return (
-                    <button key={h} type="button" disabled={saving} onClick={() => toggle(selDay, h)}
-                      aria-pressed={st === 'free'}
-                      className={cn(
-                        'flex flex-col items-center rounded-[13px] border py-2.5 transition-all active:scale-[0.97] disabled:opacity-60 disabled:active:scale-100',
-                        st === 'free' && 'border-[var(--good)]/55 bg-[var(--good)]/12 hover:bg-[var(--good)]/20',
-                        st === 'busy' && 'border-[var(--alert)]/55 bg-[var(--alert)]/12 hover:bg-[var(--alert)]/20',
-                        !st && 'border-[var(--line)] hover:border-[var(--line-strong)] hover:bg-[var(--tint)]'
-                      )}>
-                      <span className={cn('text-[14px] font-extrabold tabular-nums leading-none', st ? 'text-[var(--ink)]' : 'text-[var(--muted)]')}>{h}</span>
-                      <span className={cn('mt-1 text-[9.5px] font-bold uppercase tracking-[0.1em]',
-                        st === 'free' && 'text-[var(--good)]',
-                        st === 'busy' && 'text-[var(--alert)]',
-                        !st && 'text-[var(--muted)]/60'
-                      )}>
-                        {st === 'free' ? 'Boş' : st === 'busy' ? 'Dolu' : '—'}
-                      </span>
-                    </button>
-                  )
-                })}
-              </div>
+
+        {/* Zaman xətti */}
+        {loading ? (
+          <div className="flex items-center justify-center gap-2.5 py-8 text-[14px] font-medium text-[var(--muted)]">
+            <Loader2 className="size-4 animate-spin" aria-hidden="true" /> Saatlar yüklənir...
+          </div>
+        ) : (
+          <div className="mt-4 space-y-1.5">
+            {rowsOf(dayRows)}
+            {/* Gecə ayırıcısı — 00:00-dan sonra saatlar həmin günün davamıdır */}
+            <div className="flex items-center gap-2.5 px-1 pb-1 pt-3">
+              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[var(--tint)] text-[var(--muted)]">
+                <MoonStar className="size-3.5" aria-hidden="true" />
+              </span>
+              <span className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[var(--muted)]">
+                Gecə yarısı — günün davamı
+              </span>
+              <span className="h-px flex-1 bg-[var(--line)]" aria-hidden="true" />
             </div>
-            )
-          })}
-        </div>
-      )}
+            {rowsOf(nightRows)}
+          </div>
+        )}
 
-      <TipNote>
-        Saat xətti <b>09:00-dan gecə 02:00-a</b> qədərdir — axşamdan sonra <b>gecə</b> bölməsi var.
-        Saata kliklə: <b>boş</b> — müştəri seçə bilər; <b>dolu</b> — seçilə bilmir. Qəbul edilən seansın saatı
-        avtomatik &quot;dolu&quot; olur; seans ləğv ediləndə təqvimə qaytarılır — eyni saata iki seans düşə bilməz.
-      </TipNote>
+        <TipNote>
+          Saatları <b>özün ayarlaya bilərsən</b>: yuxarıdan vəziyyəti seç (<b>Boş</b> — müştəri seçə bilər,
+          <b> İstirahət</b> — qısa fasilə, <b> Dolu</b> — məşğul saat), sonra saat sətirlərinə kliklə.
+          «Bütün günü» düyməsi seçilən vəziyyəti günün bütün saatlarına (09:00–02:00) tətbiq edir.
+          Qəbul edilən seansın saatı avtomatik &quot;dolu&quot; olur — həmin sətirlər kilidlidir.
+        </TipNote>
+      </div>
     </div>
   )
 }
@@ -1139,8 +1368,8 @@ function ClientsIncomeTab({ token, base, mode }: { token: string; base: string; 
       <div className="space-y-4">
         {/* Hero — ümumi gəlir + dövr kiçik statistikası */}
         <div className="relative overflow-hidden rounded-[20px] border border-[var(--line)] bg-[var(--deep)] p-5 text-[var(--deep-ink)]">
-          <span className="pointer-events-none absolute -right-10 -top-14 size-40 rounded-full bg-white/8" aria-hidden="true" />
-          <span className="pointer-events-none absolute -bottom-16 right-16 size-32 rounded-full bg-white/6" aria-hidden="true" />
+          <span className="pointer-events-none absolute -right-10 -top-14 size-40 rounded-full bg-white/10" aria-hidden="true" />
+          <span className="pointer-events-none absolute -bottom-16 right-16 size-32 rounded-full bg-white/5" aria-hidden="true" />
           <div className="relative flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="flex items-center gap-2 text-[10.5px] font-extrabold uppercase tracking-[0.16em] opacity-80">
@@ -1151,7 +1380,7 @@ function ClientsIncomeTab({ token, base, mode }: { token: string; base: string; 
               </p>
               <p className="mt-2 text-[12px] font-medium opacity-75">Yalnız tamamlanmış (&quot;Bitdi&quot;) seanslardan hesablanır</p>
             </div>
-            <div className="grid grid-cols-3 divide-x divide-white/15 rounded-[14px] border border-white/15 bg-white/6">
+            <div className="grid grid-cols-3 divide-x divide-white/15 rounded-[14px] border border-white/15 bg-white/5">
               {([['Bugün', stats.income.day], ['Həftə', stats.income.week], ['Ay', stats.income.month]] as const).map(([l, v]) => (
                 <div key={l} className="flex flex-col items-center px-3.5 py-2.5">
                   <span className="text-[15.5px] font-extrabold leading-none">{v} ₼</span>

@@ -1,6 +1,9 @@
-// /api/psy/calendar — psixoloqun təqvimi (ÖZ təqvimi; hər gün/saat "boş" və ya "dolu").
+// /api/psy/calendar — psixoloqun ÖZ təqvimi (ÖZ idarəetməsi).
 //   GET ?from=&to= — öz slotları (yalnız psixoloq).
-//   POST  — slot əlavə et / varsa tərsinə çevir: { date, time, busy } (toggle)
+//   POST  — slotu AYDIN vəziyyətə sal: { date, time, state }
+//           state: "free" (boş) | "busy" (dolu) | "rest" (istirahət) | "clear" (sil)
+//           İstirahət = bron üçün qapalı, amma müştəriyə "dolu"dan fərqli göstərilir.
+//           (Köhnə { busy } boolean göndərənlər üçün də işləyir.)
 //   DELETE ?id= — slotu sil
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
@@ -8,6 +11,18 @@ import { requirePsychologist } from '@/lib/auth'
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/
+const REST_NOTE = 'istirahet'
+
+// state → DB sahələri. rest = busy:true + note işarəsi
+function fieldsOf(state: string, busyFromClient?: boolean): { busy: boolean; note: string | null } | null {
+  if (state === 'free') return { busy: false, note: null }
+  if (state === 'busy') return { busy: true, note: null }
+  if (state === 'rest') return { busy: true, note: REST_NOTE }
+  if (state === 'clear') return null
+  // Köhnə müştərilər: { busy: true/false } göndərirdi — "clear" yoxdur
+  if (typeof busyFromClient === 'boolean') return { busy: busyFromClient, note: null }
+  return undefined as never
+}
 
 export async function GET(req: NextRequest) {
   const me = await requirePsychologist(req)
@@ -29,29 +44,27 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null)
   const date = String(body?.date ?? '')
   const time = String(body?.time ?? '')
-  const busy = Boolean(body?.busy)
-  const note = body?.note ? String(body.note).slice(0, 200) : null
+  const state = String(body?.state ?? '')
   if (!DATE_RE.test(date) || !TIME_RE.test(time)) {
     return NextResponse.json({ error: 'Tarix (YYYY-MM-DD) və saat (HH:MM) tələb olunur' }, { status: 400 })
   }
 
-  // Varolan slotu toggle et: busy → free, free → busy
-  const existing = await db.calendarSlot.findUnique({ where: { userId_date_time: { userId: me.id, date, time } } })
-  if (existing) {
-    const updated = await db.calendarSlot.update({
-      where: { id: existing.id },
-      data: { busy: busy !== existing.busy ? existing.busy : busy, note },
-    })
-    // Sadələşdirilmiş toggle: həmişə göndərilən busy tətbiq olunmur — əvəzinə
-    // "eyni dəyər gəlirsə slot silinir, fərqli gəlirsə dəyişir"
-    if (existing.busy === busy) {
-      await db.calendarSlot.delete({ where: { id: existing.id } })
-      return NextResponse.json({ removed: true })
-    }
-    return NextResponse.json({ slot: updated })
+  const fields = fieldsOf(state, Boolean(body?.busy))
+  const unique = { userId_date_time: { userId: me.id, date, time } }
+  const existing = await db.calendarSlot.findUnique({ where: unique })
+
+  // clear — slotu tamamilə sil
+  if (fields === null) {
+    if (existing) await db.calendarSlot.delete({ where: { id: existing.id } })
+    return NextResponse.json({ cleared: true })
   }
 
-  const slot = await db.calendarSlot.create({ data: { userId: me.id, date, time, busy, note } })
+  if (existing) {
+    const slot = await db.calendarSlot.update({ where: { id: existing.id }, data: fields })
+    return NextResponse.json({ slot })
+  }
+
+  const slot = await db.calendarSlot.create({ data: { userId: me.id, date, time, ...fields } })
   return NextResponse.json({ slot }, { status: 201 })
 }
 
