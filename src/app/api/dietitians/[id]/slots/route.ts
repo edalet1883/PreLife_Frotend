@@ -33,7 +33,15 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   ])
   const freeSet = new Set<string>(slots.filter((s) => !s.busy).map((s) => s.time))
 
-  const times = Array.from(new Set([...freeSet, ...busySet])).sort()
+  // İş günü sırası: 00:00–05:59 "gecə" saatları 23:00-dən SONRA göstərilir —
+  // dietoloq gecə yarısı qəbul saatları (00:00, 01:00, 02:00...) aça bilər və
+  // bunlar həmin günün axşamının davamı kimi sonda çıxır.
+  const wd = (t: string) => {
+    const h = Number(t.slice(0, 2))
+    const m = Number(t.slice(3, 5))
+    return (h < 6 ? h + 24 : h) * 60 + m
+  }
+  const times = Array.from(new Set([...freeSet, ...busySet])).sort((a, b) => wd(a) - wd(b))
   const rows = times.map((t) => ({ time: t, free: freeSet.has(t) && !busySet.has(t) }))
 
   return NextResponse.json({ date, slots: rows, hasFree: freeSet.size > 0 })

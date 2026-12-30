@@ -17,9 +17,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Apple, BadgeCheck, Ban, Bell, CalendarCheck, CalendarClock, CalendarX2, Check,
-  ClipboardList, Clock, FileText, Loader2, LockKeyhole, LogOut, Mail, Moon, Plus, RefreshCw,
-  Search, Sun, Sunrise, Trash2, TrendingUp, Upload, UserRound, Users, Wallet,
+  ClipboardList, FileText, Loader2, LockKeyhole, LogOut, Mail, MoonStar, Plus, RefreshCw,
+  Search, Sun, SunMoon, Sunrise, Trash2, TrendingUp, Upload, UserRound, Users, Wallet,
 } from 'lucide-react'
+import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { ViewHeader, TipNote } from '@/components/prelife/view-shell'
 import { InitialsAvatar } from '@/components/prelife/initials-avatar'
 import { dateKey, usePreLife, type AuthUser } from '@/lib/store'
@@ -79,7 +80,10 @@ interface PsySession {
 interface PsyStats {
   status: { pending: number; accepted: number; cancelled: number; done: number }
   total: number
-  income: { day: number; week: number; month: number; total: number }
+  income: {
+    day: number; week: number; month: number; total: number
+    history?: { key: string; label: string; total: number }[]
+  }
   clients: {
     total: number; newCount: number; oldCount: number
     rows: { id: string; name: string; email: string; phone: string | null; sessions: number; isNew: boolean }[]
@@ -710,7 +714,13 @@ function CalendarTab({ token, base }: { token: string; base: string }) {
   const [saving, setSaving] = useState(false)
   const days = useMemo(() => nextDays(14), [])
   const [selDay, setSelDay] = useState(days[0])
-  const HOURS = useMemo(() => Array.from({ length: 12 }, (_, i) => `${String(9 + i).padStart(2, '0')}:00`), [])
+  // İş günü 09:00-dan gecə 02:00-a qədər — istək üzrə saat xətti gecə 1–2 radələrinə
+  // qədər uzadılır. 00:00–02:00 saatları həmin günün axşamının davamı kimi SONDA
+  // göstərilir və elə həmin günə yazılır (iş günü modeli).
+  const HOURS = useMemo(() => [
+    ...Array.from({ length: 15 }, (_, i) => `${String(9 + i).padStart(2, '0')}:00`),
+    '00:00', '01:00', '02:00',
+  ], [])
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -763,12 +773,14 @@ function CalendarTab({ token, base }: { token: string; base: string }) {
   const freeCountOf = (d: string) => slots.filter((s) => s.date === d && !s.busy).length
   const busyCountOf = (d: string) => slots.filter((s) => s.date === d && s.busy).length
 
-  // Saatları gün hissələrinə ayır (səhər / gündüz / axşam)
-  const hOf = (t: string) => Number(t.slice(0, 2))
+  // Saatları gün hissələrinə ayır (səhər / gündüz / axşam / gecə).
+  // 00:00–05:59 "gecə" saatları +24 kimi hesablanır → günün sonunda düzülür.
+  const hvOf = (t: string) => { const h = Number(t.slice(0, 2)); return h < 6 ? h + 24 : h }
   const parts = [
-    { label: 'Səhər', icon: <Sunrise className="size-4" aria-hidden="true" />, hours: HOURS.filter((h) => hOf(h) < 12) },
-    { label: 'Gündüz', icon: <Sun className="size-4" aria-hidden="true" />, hours: HOURS.filter((h) => hOf(h) >= 12 && hOf(h) < 17) },
-    { label: 'Axşam', icon: <Moon className="size-4" aria-hidden="true" />, hours: HOURS.filter((h) => hOf(h) >= 17) },
+    { label: 'Səhər', icon: <Sunrise className="size-4" aria-hidden="true" />, hours: HOURS.filter((h) => hvOf(h) < 12) },
+    { label: 'Gündüz', icon: <Sun className="size-4" aria-hidden="true" />, hours: HOURS.filter((h) => hvOf(h) >= 12 && hvOf(h) < 17) },
+    { label: 'Axşam', icon: <SunMoon className="size-4" aria-hidden="true" />, hours: HOURS.filter((h) => hvOf(h) >= 17 && hvOf(h) < 21) },
+    { label: 'Gecə', icon: <MoonStar className="size-4" aria-hidden="true" />, hours: HOURS.filter((h) => hvOf(h) >= 21) },
   ]
 
   return (
@@ -816,42 +828,43 @@ function CalendarTab({ token, base }: { token: string; base: string }) {
         })}
       </div>
 
-      {/* Saatlar — vaxt xətti, hissələrə ayrılmış (Excel cədvəli YOX) */}
+      {/* Saatlar — kompak çip kartları, hissələrə ayrılmış (Excel cədvəli YOX) */}
       {loading ? (
         <div className="flex items-center justify-center gap-2.5 py-8 text-[14px] font-medium text-[var(--muted)]">
           <Loader2 className="size-4 animate-spin" aria-hidden="true" /> Saatlar yüklənir...
         </div>
       ) : (
         <div className="mt-1">
-          {parts.map((p) => (
+          {parts.map((p) => {
+            const freeInPart = p.hours.filter((h) => statusOf(selDay, h) === 'free').length
+            return (
             <div key={p.label} className="mt-4 first:mt-3">
-              <div className="mb-2 flex items-center gap-2 border-b border-[var(--line)] pb-1.5">
-                <span className="text-[var(--accent-text)]">{p.icon}</span>
+              <div className="mb-2 flex items-center gap-2">
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[var(--accent)]/12 text-[var(--accent-text)]">{p.icon}</span>
                 <span className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[var(--muted)]">{p.label}</span>
-                <span className="text-[11.5px] font-semibold text-[var(--muted)]">
-                  · {p.hours.filter((h) => statusOf(selDay, h) === 'free').length} boş
+                <span className="h-px flex-1 bg-[var(--line)]" aria-hidden="true" />
+                <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-bold',
+                  freeInPart > 0 ? 'bg-[var(--good)]/12 text-[var(--good)]' : 'text-[var(--muted)]/70')}>
+                  {freeInPart} boş
                 </span>
               </div>
-              <div className="grid gap-1.5 sm:grid-cols-2">
+              <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
                 {p.hours.map((h) => {
                   const st = statusOf(selDay, h)
                   return (
                     <button key={h} type="button" disabled={saving} onClick={() => toggle(selDay, h)}
+                      aria-pressed={st === 'free'}
                       className={cn(
-                        'flex items-center justify-between gap-3 rounded-[12px] border px-3.5 py-2.5 text-left transition-colors disabled:opacity-60',
-                        st === 'free' && 'border-[var(--good)]/50 bg-[var(--good)]/10 hover:bg-[var(--good)]/20',
-                        st === 'busy' && 'border-[var(--alert)]/50 bg-[var(--alert)]/10 hover:bg-[var(--alert)]/20',
+                        'flex flex-col items-center rounded-[13px] border py-2.5 transition-all active:scale-[0.97] disabled:opacity-60 disabled:active:scale-100',
+                        st === 'free' && 'border-[var(--good)]/55 bg-[var(--good)]/12 hover:bg-[var(--good)]/20',
+                        st === 'busy' && 'border-[var(--alert)]/55 bg-[var(--alert)]/12 hover:bg-[var(--alert)]/20',
                         !st && 'border-[var(--line)] hover:border-[var(--line-strong)] hover:bg-[var(--tint)]'
                       )}>
-                      <span className="flex items-center gap-2.5">
-                        <Clock className={cn('size-4 shrink-0', st === 'free' ? 'text-[var(--good)]' : st === 'busy' ? 'text-[var(--alert)]' : 'text-[var(--muted)]')} aria-hidden="true" />
-                        <span className={cn('text-[14.5px] font-bold tabular-nums', st ? 'text-[var(--ink)]' : 'text-[var(--muted)]')}>{h}</span>
-                      </span>
-                      <span className={cn(
-                        'shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-bold',
-                        st === 'free' && 'border-[var(--good)]/40 bg-[var(--good)]/15 text-[var(--good)]',
-                        st === 'busy' && 'border-[var(--alert)]/40 bg-[var(--alert)]/15 text-[var(--alert)]',
-                        !st && 'border-[var(--line)] text-[var(--muted)]'
+                      <span className={cn('text-[14px] font-extrabold tabular-nums leading-none', st ? 'text-[var(--ink)]' : 'text-[var(--muted)]')}>{h}</span>
+                      <span className={cn('mt-1 text-[9.5px] font-bold uppercase tracking-[0.1em]',
+                        st === 'free' && 'text-[var(--good)]',
+                        st === 'busy' && 'text-[var(--alert)]',
+                        !st && 'text-[var(--muted)]/60'
                       )}>
                         {st === 'free' ? 'Boş' : st === 'busy' ? 'Dolu' : '—'}
                       </span>
@@ -860,13 +873,15 @@ function CalendarTab({ token, base }: { token: string; base: string }) {
                 })}
               </div>
             </div>
-          ))}
+            )
+          })}
         </div>
       )}
 
       <TipNote>
-        Saata kliklə: <b>boş</b> — müştəri seçə bilər; <b>dolu</b> — seçilə bilmir. Qəbul edilən seansın
-        saatı avtomatik &quot;dolu&quot; olur; seans ləğv ediləndə təqvimə qaytarılır — eyni saata iki seans düşə bilməz.
+        Saat xətti <b>09:00-dan gecə 02:00-a</b> qədərdir — axşamdan sonra <b>gecə</b> bölməsi var.
+        Saata kliklə: <b>boş</b> — müştəri seçə bilər; <b>dolu</b> — seçilə bilmir. Qəbul edilən seansın saatı
+        avtomatik &quot;dolu&quot; olur; seans ləğv ediləndə təqvimə qaytarılır — eyni saata iki seans düşə bilməz.
       </TipNote>
     </div>
   )
@@ -1071,6 +1086,18 @@ function SessionsTab({ token, base, onChanged }: { token: string; base: string; 
 
 // ---------- Müştərilər + Gəlir (psixoloq + dietoloq) ----------
 
+/** Recharts üçün xüsusi tooltip — panelin dilində, ₼ ilə */
+function IncomeTooltip({ active, payload, label }: {
+  active?: boolean; payload?: { value?: number | string }[]; label?: string | number
+}) {
+  if (!active || !payload?.length) return null
+  return (
+    <div className="rounded-[10px] border border-[var(--line)] bg-[var(--bg)] px-3 py-1.5 text-[12px] font-bold text-[var(--ink)] shadow-lg">
+      {label} · {payload[0]?.value ?? 0} ₼
+    </div>
+  )
+}
+
 function ClientsIncomeTab({ token, base, mode }: { token: string; base: string; mode: 'clients' | 'income' }) {
   const [stats, setStats] = useState<PsyStats | null>(null)
   const [loading, setLoading] = useState(true)
@@ -1092,27 +1119,104 @@ function ClientsIncomeTab({ token, base, mode }: { token: string; base: string; 
   if (!stats) return <div className="pl-card p-5 text-center text-[14px] text-[var(--alert)]">Statistika yüklənmədi.</div>
 
   if (mode === 'income') {
+    // Aylıq gəlir sxemi — son 6 ay (API-dən; köhnə cavabda yoxdursa boş düşür)
+    const hist = stats.income.history ?? []
+    const curKey = dateKey().slice(0, 7)
+    const chartData = hist.map((m) => ({ name: m.label, key: m.key, total: m.total }))
+    const hasIncome = stats.income.total > 0
+    const statusTotal = stats.status.pending + stats.status.accepted + stats.status.cancelled + stats.status.done
+    const statusRows = ([
+      ['Gözləyir', stats.status.pending, 'var(--muted)'],
+      ['Qəbul edilmiş', stats.status.accepted, 'var(--accent)'],
+      ['Ləğv', stats.status.cancelled, 'var(--alert)'],
+      ['Bitmiş', stats.status.done, 'var(--good)'],
+    ] as const).map(([label, n, color]) => ({
+      label, n, color,
+      pct: statusTotal ? Math.round((n / statusTotal) * 100) : 0,
+    }))
+
     return (
       <div className="space-y-4">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {[['Bugün', stats.income.day], ['Həftə', stats.income.week], ['Ay', stats.income.month], ['Cəmi', stats.income.total]].map(([label, v]) => (
-            <div key={String(label)} className="rounded-[16px] bg-[var(--tint)] p-4 text-center">
-              <p className="text-2xl font-extrabold text-[var(--accent-text)]">{v} ₼</p>
-              <p className="mt-1 text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">{label}</p>
+        {/* Hero — ümumi gəlir + dövr kiçik statistikası */}
+        <div className="relative overflow-hidden rounded-[20px] border border-[var(--line)] bg-[var(--deep)] p-5 text-[var(--deep-ink)]">
+          <span className="pointer-events-none absolute -right-10 -top-14 size-40 rounded-full bg-white/8" aria-hidden="true" />
+          <span className="pointer-events-none absolute -bottom-16 right-16 size-32 rounded-full bg-white/6" aria-hidden="true" />
+          <div className="relative flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="flex items-center gap-2 text-[10.5px] font-extrabold uppercase tracking-[0.16em] opacity-80">
+                <Wallet className="size-3.5" aria-hidden="true" />Ümumi gəlir
+              </p>
+              <p className="mt-2 text-[34px] font-extrabold leading-none tracking-tight">
+                {stats.income.total} <span className="text-[20px] opacity-80">₼</span>
+              </p>
+              <p className="mt-2 text-[12px] font-medium opacity-75">Yalnız tamamlanmış (&quot;Bitdi&quot;) seanslardan hesablanır</p>
             </div>
-          ))}
+            <div className="grid grid-cols-3 divide-x divide-white/15 rounded-[14px] border border-white/15 bg-white/6">
+              {([['Bugün', stats.income.day], ['Həftə', stats.income.week], ['Ay', stats.income.month]] as const).map(([l, v]) => (
+                <div key={l} className="flex flex-col items-center px-3.5 py-2.5">
+                  <span className="text-[15.5px] font-extrabold leading-none">{v} ₼</span>
+                  <span className="mt-1 text-[9.5px] font-bold uppercase tracking-[0.12em] opacity-75">{l}</span>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
+
+        {/* Aylıq gəlir — bar sxem (recharts) */}
+        <div className="pl-card p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[11.5px] font-bold uppercase tracking-wide text-[var(--muted)]">Aylıq gəlir — son 6 ay</p>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--good)]/10 px-2.5 py-0.5 text-[10.5px] font-bold text-[var(--good)]">
+              <TrendingUp className="size-3" aria-hidden="true" /> Bu ay: {stats.income.month} ₼
+            </span>
+          </div>
+          <div className="mt-3 h-[210px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={chartData} margin={{ top: 6, right: 4, bottom: 10, left: 4 }} barCategoryGap="28%">
+                <CartesianGrid vertical={false} stroke="var(--line)" strokeDasharray="3 6" />
+                <XAxis dataKey="name" tickLine={false} axisLine={false} dy={4}
+                  tick={{ fontSize: 11, fontWeight: 700, fill: 'var(--muted)' }} />
+                <YAxis width={38} tickLine={false} axisLine={false} tick={{ fontSize: 10, fill: 'var(--muted)' }}
+                  tickFormatter={(v: number) => (v >= 1000 ? `${Math.round(v / 1000)}k` : String(v))} />
+                <Tooltip content={<IncomeTooltip />} cursor={{ fill: 'var(--tint)' }} />
+                <Bar dataKey="total" radius={[8, 8, 2, 2]} maxBarSize={42}>
+                  {chartData.map((d) => (
+                    <Cell key={d.key} fill="var(--accent)" fillOpacity={d.key === curKey ? 1 : 0.4} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+          {!hasIncome && (
+            <p className="mt-2 text-center text-[12.5px] text-[var(--muted)]">
+              Hələ tamamlanmış seans yoxdur — sxem seanslar &quot;Bitdi&quot; statusuna keçəndə dolacaq.
+            </p>
+          )}
+        </div>
+
+        {/* Seans statusları — proporsional sxem */}
         <div className="pl-card p-5">
           <p className="text-[11.5px] font-bold uppercase tracking-wide text-[var(--muted)]">Seans sayı — statuslara görə</p>
+          {statusTotal > 0 ? (
+            <div className="mt-3 flex h-3.5 w-full overflow-hidden rounded-full">
+              {statusRows.filter((r) => r.n > 0).map((r) => (
+                <span key={r.label} style={{ width: `${r.pct}%`, backgroundColor: r.color }} className="h-full"
+                  aria-label={`${r.label}: ${r.n}`} />
+              ))}
+            </div>
+          ) : (
+            <div className="mt-3 h-3.5 w-full rounded-full bg-[var(--tint)]" aria-hidden="true" />
+          )}
           <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-            {([['Gözləyir', stats.status.pending, 'muted'], ['Qəbul', stats.status.accepted, 'accent'], ['Ləğv', stats.status.cancelled, 'alert'], ['Bitib', stats.status.done, 'good']] as const).map(([label, n, tone]) => (
-              <div key={label} className={cn('rounded-[12px] border p-3 text-center',
-                tone === 'good' && 'border-[var(--good)]/40 bg-[var(--good)]/8',
-                tone === 'accent' && 'border-[var(--accent)]/40 bg-[var(--accent)]/8',
-                tone === 'alert' && 'border-[var(--alert)]/40 bg-[var(--alert)]/8',
-                tone === 'muted' && 'border-[var(--line)]')}>
-                <p className="text-xl font-extrabold">{n}</p>
-                <p className="mt-0.5 text-[11px] font-bold uppercase tracking-wide text-[var(--muted)]">{label}</p>
+            {statusRows.map((r) => (
+              <div key={r.label} className="flex items-center gap-2.5 rounded-[12px] border border-[var(--line)] px-3 py-2.5">
+                <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: r.color }} aria-hidden="true" />
+                <div className="min-w-0">
+                  <p className="text-[17px] font-extrabold leading-none text-[var(--ink)]">{r.n}</p>
+                  <p className="mt-1 truncate text-[10.5px] font-bold uppercase tracking-wide text-[var(--muted)]">
+                    {r.label}{statusTotal > 0 && r.n > 0 ? ` · ${r.pct}%` : ''}
+                  </p>
+                </div>
               </div>
             ))}
           </div>

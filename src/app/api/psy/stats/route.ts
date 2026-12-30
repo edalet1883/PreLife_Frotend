@@ -12,6 +12,31 @@ function dayKey(d = new Date()) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
 }
 
+const MON_SHORT = ['Yan', 'Fev', 'Mar', 'Apr', 'May', 'İyn', 'İyl', 'Avq', 'Sen', 'Okt', 'Noy', 'Dek']
+
+/** Son 6 ayın aylıq gəliri — Gəlir bölməsindəki bar sxem üçün */
+function incomeHistory(
+  doneSessions: { price: number; doneAt: Date | null; createdAt: Date }[],
+  now: Date,
+): { key: string; label: string; total: number }[] {
+  return Array.from({ length: 6 }, (_, k) => {
+    const back = 5 - k
+    const start = new Date(now.getFullYear(), now.getMonth() - back, 1)
+    const end = new Date(now.getFullYear(), now.getMonth() - back + 1, 1)
+    const total = doneSessions
+      .filter((s) => {
+        const dt = s.doneAt ?? s.createdAt
+        return dt >= start && dt < end
+      })
+      .reduce((a, s) => a + s.price, 0)
+    return {
+      key: `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}`,
+      label: MON_SHORT[start.getMonth()],
+      total,
+    }
+  })
+}
+
 export async function GET(req: NextRequest) {
   const me = await requirePsychologist(req)
   if (!me) return NextResponse.json({ error: 'Bu bölmə yalnız psixoloqlar üçündür' }, { status: 403 })
@@ -41,6 +66,7 @@ export async function GET(req: NextRequest) {
     week: sumDone(doneSessions.filter((s) => (s.doneAt ?? s.createdAt) >= weekAgo)),
     month: sumDone(doneSessions.filter((s) => (s.doneAt ?? s.createdAt) >= monthAgo)),
     total: sumDone(doneSessions),
+    history: incomeHistory(doneSessions, now),
   }
 
   // Müştərilər: yeni = son 30 gündə ilk dəfə gələn; əski = əvvəldən olan
