@@ -16,8 +16,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  Apple, BadgeCheck, Ban, Bell, CalendarCheck, CalendarClock, CalendarX2, Check, ChevronLeft, ChevronRight,
-  ClipboardList, Coffee, Eraser, FileText, LayoutDashboard, Loader2, LockKeyhole, LogOut, Mail, MoonStar, Plus, RefreshCw,
+  Apple, BadgeCheck, Ban, Bell, CalendarCheck, CalendarClock, CalendarX2, Check, ChevronDown, ChevronLeft, ChevronRight,
+  ClipboardList, Coffee, Eraser, FileText, History, LayoutDashboard, Loader2, LockKeyhole, LogOut, Mail, MoonStar, PenLine, Plus, RefreshCw,
   Search, Sparkles, Trash2, TrendingUp, Upload, UserRound, Users, Wallet,
 } from 'lucide-react'
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
@@ -74,7 +74,184 @@ interface PsySession {
   price: number
   format: string
   status: string
+  cancelReason: string | null
   client: { id: string; name: string; email: string; phone: string | null }
+}
+
+// Ləğv zamanı təklif olunan hazır səbəblər (+ "Digər" — sərbəst mətn)
+const CANCEL_REASONS = [
+  'Müştəri gəlmədi',
+  'Müştərinin xahişi ilə',
+  'Vacib iş yarandı',
+  'Xəstəliyə görə',
+  'Zaman ziddiyyəti oldu',
+  'Texniki problem',
+]
+
+/** Ləğv onay pəncərəsi — hazır səbəblər + "Digər" (öz səbəbini yaz) */
+function SessionCancelDialog({ s, busy, onClose, onConfirm }: {
+  s: PsySession; busy: boolean; onClose: () => void; onConfirm: (reason: string) => void
+}) {
+  const [reason, setReason] = useState('')
+  const [other, setOther] = useState(false)
+  const [otherText, setOtherText] = useState('')
+  const finalReason = (other ? otherText.trim() : reason)
+
+  return (
+    <div className="fixed inset-0 z-[120] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Seansın ləğvi">
+      <div className="absolute inset-0 bg-black/55 backdrop-blur-[6px]" onClick={onClose} aria-hidden="true" />
+      <div className="pl-modal-pop relative z-10 w-full max-w-[440px] rounded-[20px] border border-[var(--line)] bg-[var(--bg)] p-6 shadow-2xl">
+        <p className="flex items-center gap-2.5 text-[16px] font-bold text-[var(--ink)]">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--alert)]/12 text-[var(--alert)]" aria-hidden="true">
+            <Ban className="size-4" />
+          </span>
+          Seansı ləğv et
+        </p>
+        <p className="mt-2 text-[13.5px] leading-relaxed text-[var(--muted)]">
+          <b className="text-[var(--ink)]">{s.client.name}</b> · {wdOf(s.date)}, {prettyDate(s.date)} · {s.time}.
+          Müştəriyə ləğv bildirişi və səbəb göndəriləcək.
+        </p>
+
+        <p className="mt-4 text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-[var(--muted)]">Səbəb seç</p>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {CANCEL_REASONS.map((r) => (
+            <button key={r} type="button" onClick={() => { setReason(r); setOther(false) }} aria-pressed={!other && reason === r}
+              className={cn('rounded-full border px-3 py-1.5 text-[12px] font-bold transition-colors',
+                !other && reason === r
+                  ? 'border-transparent bg-[var(--alert)]/15 text-[var(--alert)]'
+                  : 'border-[var(--line)] text-[var(--muted)] hover:border-[var(--alert)]/45 hover:text-[var(--alert)]')}>
+              {r}
+            </button>
+          ))}
+          <button type="button" onClick={() => { setOther(true); setReason('') }} aria-pressed={other}
+            className={cn('inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] font-bold transition-colors',
+              other
+                ? 'border-transparent bg-[var(--alert)]/15 text-[var(--alert)]'
+                : 'border-[var(--line)] text-[var(--muted)] hover:border-[var(--alert)]/45 hover:text-[var(--alert)]')}>
+            <PenLine className="size-3.5" aria-hidden="true" /> Digər
+          </button>
+        </div>
+        {other && (
+          <input autoFocus value={otherText} onChange={(e) => setOtherText(e.target.value)} maxLength={300}
+            placeholder="Səbəbi özün yaz..."
+            className="mt-2.5 w-full rounded-[12px] border border-[var(--line)] bg-[var(--bg)] px-3.5 py-2.5 text-[14px] outline-none focus:border-[var(--accent)]" />
+        )}
+
+        <div className="mt-5 flex gap-2">
+          <button type="button" onClick={onClose}
+            className="flex-1 rounded-full bg-[var(--raised)] py-2.5 text-[13.5px] font-semibold text-[var(--muted)] transition-colors hover:text-[var(--ink)]">
+            İmtina
+          </button>
+          <button type="button" disabled={busy || !finalReason} onClick={() => onConfirm(finalReason)}
+            className="flex-1 rounded-full bg-[var(--alert)] py-2.5 text-[13.5px] font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-50">
+            {busy ? 'Göndərilir...' : 'Ləğv et'}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** "Təxirə sal" pəncərəsi — yeni tarix + saat seçilir, müştəriyə bildiriş gedir.
+ *  Məşğul (başqa aktiv seans olan) və keçmiş saatlar seçilə bilməz. */
+function SessionPostponeDialog({ s, busy, taken, onClose, onConfirm }: {
+  s: PsySession; busy: boolean; taken: Set<string>
+  onClose: () => void; onConfirm: (newDate: string, newTime: string) => void
+}) {
+  const [nd, setNd] = useState(s.date >= dateKey() ? s.date : dateKey())
+  const [nt, setNt] = useState('')
+  const days = useMemo(() => nextDays(14), [])
+  // İş saatları — təqvimlə eyni: 09:00–23:00 + gecə 00:00–02:00
+  const hours = useMemo(() => [
+    ...Array.from({ length: 15 }, (_, i) => `${String(9 + i).padStart(2, '0')}:00`),
+    '00:00', '01:00', '02:00',
+  ], [])
+  const minOf = (t: string) => {
+    const h = Number(t.slice(0, 2)); const m = Number(t.slice(3, 5))
+    return (h < 6 ? h + 24 : h) * 60 + m
+  }
+  const now = new Date()
+  const nowMin = now.getHours() * 60 + now.getMinutes()
+  const isToday = nd === dateKey()
+  const cur = `${s.date}|${s.time}`
+
+  return (
+    <div className="fixed inset-0 z-[120] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Seansı təxirə sal">
+      <div className="absolute inset-0 bg-black/55 backdrop-blur-[6px]" onClick={onClose} aria-hidden="true" />
+      <div className="pl-modal-pop relative z-10 max-h-[86vh] w-full max-w-[520px] overflow-y-auto rounded-[20px] border border-[var(--line)] bg-[var(--bg)] p-6 shadow-2xl">
+        <p className="flex items-center gap-2.5 text-[16px] font-bold text-[var(--ink)]">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--accent)]/15 text-[var(--accent-text)]" aria-hidden="true">
+            <History className="size-4" />
+          </span>
+          Seansı təxirə sal
+        </p>
+        <p className="mt-2 text-[13.5px] leading-relaxed text-[var(--muted)]">
+          <b className="text-[var(--ink)]">{s.client.name}</b> · {wdOf(s.date)}, {prettyDate(s.date)} · {s.time}.
+          Aşağıdan <b className="text-[var(--ink)]">yeni vaxt</b> seç — müştəriyə bildiriş gedəcək.
+        </p>
+
+        {/* Yeni tarix — 14 gün, 7 sütunlu tor (2 sətir) */}
+        <p className="mt-4 text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-[var(--muted)]">Yeni tarix</p>
+        <div className="mt-2 grid grid-cols-7 gap-1">
+          {days.map((d) => {
+            const on = nd === d
+            const isTodayChip = d === dateKey()
+            return (
+              <button key={d} type="button" onClick={() => { setNd(d); setNt('') }} aria-pressed={on}
+                className={cn('flex min-w-[54px] flex-col items-center rounded-[12px] border px-2 py-2 transition-colors',
+                  on ? 'border-transparent bg-[var(--deep)] text-[var(--deep-ink)]'
+                    : isTodayChip ? 'border-[var(--accent)]/60 bg-[var(--accent)]/10 text-[var(--ink)] hover:bg-[var(--accent)]/15'
+                      : 'border-[var(--line)] text-[var(--muted)] hover:border-[var(--line-strong)] hover:text-[var(--ink)]')}>
+                <span className={cn('text-[8.5px] font-extrabold uppercase tracking-[0.12em]', on ? 'opacity-75' : 'text-[var(--muted)]')}>{wdOf(d)}</span>
+                <span className="mt-0.5 text-[16px] font-extrabold leading-none tracking-tight">{Number(d.split('-')[2])}</span>
+                <span className={cn('text-[9px] font-bold', on ? 'opacity-75' : 'text-[var(--muted)]')}>{MONTHS[Number(d.split('-')[1]) - 1]}</span>
+              </button>
+            )
+          })}
+        </div>
+
+        {/* Yeni saat — üfüqi tor; məşğul / keçmiş saatlar qapalı */}
+        <p className="mt-4 text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-[var(--muted)]">Yeni saat</p>
+        <div className="mt-2 grid grid-cols-4 gap-1.5 sm:grid-cols-6">
+          {hours.map((h) => {
+            const busySlot = taken.has(`${nd}|${h}`)
+            const isCur = `${nd}|${h}` === cur
+            const passed = isToday && minOf(h) <= nowMin
+            const dis = busySlot || isCur || passed
+            const on = nt === h
+            return (
+              <button key={h} type="button" disabled={dis} onClick={() => setNt(h)} aria-pressed={on}
+                title={busySlot ? 'Bu saatda artıq seans var' : isCur ? 'İndiki vaxtı' : passed ? 'Bu saat keçib' : undefined}
+                className={cn('rounded-[11px] border py-2 text-[12.5px] font-extrabold tabular-nums transition-colors',
+                  on ? 'border-transparent bg-[var(--deep)] text-[var(--deep-ink)]'
+                    : dis ? 'cursor-not-allowed border-[var(--line)] bg-[var(--tint)] text-[var(--muted)]/40'
+                      : 'border-[var(--line)] text-[var(--ink)] hover:border-[var(--line-strong)] hover:bg-[var(--tint)]')}>
+                {h}
+              </button>
+            )
+          })}
+        </div>
+
+        {nt && (
+          <p className="mt-3.5 inline-flex items-center gap-1.5 rounded-full border border-[var(--accent)]/35 bg-[var(--accent)]/10 px-3 py-1 text-[12.5px] font-bold text-[var(--accent)]">
+            <CalendarClock className="size-3.5" aria-hidden="true" />
+            Yeni vaxt: {wdOf(nd)}, {prettyDate(nd)} · {nt}
+          </p>
+        )}
+
+        <div className="mt-5 flex gap-2">
+          <button type="button" onClick={onClose}
+            className="flex-1 rounded-full bg-[var(--raised)] py-2.5 text-[13.5px] font-semibold text-[var(--muted)] transition-colors hover:text-[var(--ink)]">
+            İmtina
+          </button>
+          <button type="button" disabled={busy || !nt || `${nd}|${nt}` === cur} onClick={() => onConfirm(nd, nt)}
+            className="flex-1 rounded-full bg-[var(--deep)] py-2.5 text-[13.5px] font-bold text-[var(--deep-ink)] transition-opacity hover:opacity-90 disabled:opacity-50">
+            {busy ? 'Göndərilir...' : 'Təxirə sal'}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
 }
 
 interface PsyStats {
@@ -1112,7 +1289,8 @@ function VerifyTab({ token, base, onVerified }: { token: string; base: string; o
 }
 
 // ---------- Təqvim tabı (psixoloq + dietoloq) — ÖZ idarəetməsi ----------
-// Yeni dizayn: həftə zolağı + "firça" vəziyyət seçimi + şaquli zaman xətti.
+// Yeni dizayn: həftə zolağı + "firça" vəziyyət seçimi + ÜFÜQİ (eninə) saat toru —
+// saatlar yuxarıdan aşağa deyil, soldan sağa sərilir, səhifə qısa və dolu görünür.
 // Psixoloq/dietoloq ÖZÜ hər saatı 3 vəziyyətə salır: BOŞ / İSTİRahət / DOLU
 // (və ya işarəni silir). Görüş saatları "seans" kartı kimi kilidli görünür.
 
@@ -1158,6 +1336,8 @@ function CalendarTab({ token, base }: { token: string; base: string }) {
   const [brush, setBrush] = useState<Brush>('free')
   const [weekStart, setWeekStart] = useState(() => mondayOf(dateKey()))
   const [selDay, setSelDay] = useState(() => dateKey())
+  const [cancelAsk, setCancelAsk] = useState<PsySession | null>(null)
+  const [busyId, setBusyId] = useState<string | null>(null)
 
   // Həftənin 7 günü
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)), [weekStart])
@@ -1250,6 +1430,29 @@ function CalendarTab({ token, base }: { token: string; base: string }) {
     setSelDay(todayKey)
   }
 
+  /** Təqvimdəki seans kartını səbəblə ləğv et */
+  const cancelSession = async (id: string, reason: string) => {
+    setBusyId(id)
+    try {
+      const r = await fetch(`${base}/sessions/${id}/decide`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ decision: 'cancel', reason }),
+      })
+      if (!r.ok) throw new Error('server')
+      toast({
+        title: 'Seans ləğv edildi',
+        description: 'Müştəriyə ləğv bildirişi və səbəb göndərildi.',
+      })
+      setCancelAsk(null)
+      await load()
+    } catch {
+      toast({ title: 'Xəta', description: 'Ləğv alınmadı' })
+    } finally {
+      setBusyId(null)
+    }
+  }
+
   // Günün sayğacıları (seçilmiş gün üçün)
   const cnt = useMemo(() => {
     const c = { free: 0, rest: 0, busy: 0 }
@@ -1281,87 +1484,59 @@ function CalendarTab({ token, base }: { token: string; base: string }) {
   const nowHour = `${String(new Date().getHours()).padStart(2, '0')}:00`
   const brushLabel = BRUSHES.find((b) => b.id === brush)!.label
 
-  /** Saat sətri (işarələnə bilən) */
-  const hourRow = (time: string) => {
+  /** Saat kartı (işarələnə bilən) — üfüqi torun bir üzüyü */
+  const hourChip = (time: string) => {
     const st = stateOf(selDay, time)
     const info = st ? STATE_ROW[st] : null
     const isNow = selDay === todayKey && time === nowHour
     return (
-      <div key={time} className="flex items-center gap-3">
-        <div className="flex w-[46px] shrink-0 flex-col items-end">
-          <span className={cn('text-[12px] font-extrabold tabular-nums leading-none', st ? 'text-[var(--ink)]' : 'text-[var(--muted)]/70')}>
-            {time}
-          </span>
-          {isNow && (
-            <span className="mt-1 rounded-full bg-[var(--accent)]/15 px-1.5 py-px text-[8.5px] font-extrabold uppercase tracking-wide text-[var(--accent-text)]">
-              indi
-            </span>
-          )}
-        </div>
-        <span className={cn('size-2 shrink-0 rounded-full border', info ? cn(info.dot, 'border-transparent') : 'border-[var(--line-strong)]')}
-          aria-hidden="true" />
-        <button type="button" disabled={saving} onClick={() => apply(selDay, time, brush)}
-          className={cn(
-            'group flex flex-1 items-center justify-between gap-3 rounded-[13px] border px-3.5 py-2.5 text-left transition-all active:scale-[0.99] disabled:opacity-60 disabled:active:scale-100',
-            info ? info.cls : 'border-[var(--line)] bg-[var(--bg)] hover:border-[var(--line-strong)] hover:bg-[var(--tint)]',
-          )}>
-          <div className="min-w-0">
-            <p className={cn('text-[13px] font-bold leading-tight', info ? info.text : 'text-[var(--muted)]')}>
-              {info ? info.label : 'Təyin edilməyib'}
-            </p>
-            <p className="mt-0.5 truncate text-[10.5px] text-[var(--muted)]/75">
-              {info ? info.sub : brush === 'clear' ? 'işarə yoxdur' : `«${brushLabel}» kimi işarələ`}
-            </p>
-          </div>
-          <span className={cn('shrink-0', info ? info.text : 'text-[var(--muted)]/40 group-hover:text-[var(--muted)]')}>
-            {info ? info.icon : <Plus className="size-4" aria-hidden="true" />}
-          </span>
-        </button>
-      </div>
+      <button key={time} type="button" disabled={saving} onClick={() => apply(selDay, time, brush)}
+        title={info ? info.sub : brush === 'clear' ? 'işarə yoxdur' : `«${brushLabel}» kimi işarələ`}
+        className={cn(
+          'group flex min-h-[62px] flex-col items-center justify-center gap-1.5 rounded-[14px] border px-1 py-2 text-center transition-all active:scale-[0.97] disabled:opacity-60 disabled:active:scale-100',
+          info ? info.cls : 'border-[var(--line)] bg-[var(--bg)] hover:border-[var(--line-strong)] hover:bg-[var(--tint)]',
+          isNow && 'ring-2 ring-[var(--accent)] ring-offset-2 ring-offset-[var(--bg)]',
+        )}>
+        <span className={cn('text-[13px] font-extrabold tabular-nums leading-none', st ? 'text-[var(--ink)]' : 'text-[var(--muted)]/75')}>
+          {time}
+        </span>
+        <span className={cn('flex min-w-0 items-center gap-1 px-1 text-[9.5px] font-extrabold leading-none', info ? info.text : 'text-[var(--muted)]/55')}>
+          {info
+            ? <><span className="[&_svg]:size-3">{info.icon}</span><span className="truncate">{info.label}</span></>
+            : <span className="truncate">işarəsiz</span>}
+        </span>
+      </button>
     )
   }
 
-  /** Seans sətri — kilidli, psixoloq tərəfindən dəyişdirilmir */
-  const sessionRow = (time: string, s: PsySession) => {
+  /** Seans kartı — kilidli; kliklə səbəb seçib ləğv etmək olar */
+  const sessionChip = (time: string, s: PsySession) => {
     const active = s.status === 'pending' || s.status === 'accepted'
     const isNow = selDay === todayKey && time === nowHour
     return (
-      <div key={`s-${s.id}`} className="flex items-center gap-3">
-        <div className="flex w-[46px] shrink-0 flex-col items-end">
-          <span className="text-[12px] font-extrabold tabular-nums leading-none text-[var(--ink)]">{time}</span>
-          {isNow && (
-            <span className={cn('mt-1 rounded-full px-1.5 py-px text-[8.5px] font-extrabold uppercase tracking-wide',
-              active ? 'bg-white/20 text-[var(--deep-ink)]' : 'bg-[var(--accent)]/15 text-[var(--accent-text)]')}>
-              indi
-            </span>
-          )}
-        </div>
-        <span className={cn('size-2 shrink-0 rounded-full border border-transparent', active ? 'bg-[var(--accent)]' : 'bg-[var(--line-strong)]')}
-          aria-hidden="true" />
-        <div className={cn('flex flex-1 items-center justify-between gap-3 rounded-[13px] border px-3.5 py-2.5',
+      <button key={`s-${s.id}`} type="button" onClick={() => active && setCancelAsk(s)}
+        title={active ? 'Kliklə — səbəb seçib ləğv et' : s.topic || 'Seans'}
+        aria-disabled={!active}
+        className={cn('col-span-2 flex min-h-[62px] items-center gap-2 overflow-hidden rounded-[14px] border px-3 py-2 text-left transition-all',
           active
-            ? 'border-[var(--deep)]/35 bg-[var(--deep)] text-[var(--deep-ink)]'
-            : 'border-[var(--line)] bg-[var(--tint)] text-[var(--muted)]')}>
-          <div className="flex min-w-0 items-center gap-2.5">
-            <LockKeyhole className="size-3.5 shrink-0 opacity-60" aria-hidden="true" />
-            <div className="min-w-0">
-              <p className="truncate text-[13px] font-bold leading-tight">{s.client.name}</p>
-              <p className="mt-0.5 truncate text-[10.5px] opacity-70">{s.topic || 'Seans'} · seans saatı — avtomatik dolu</p>
-            </div>
-          </div>
-          <span className={cn('shrink-0 rounded-full border px-2 py-0.5 text-[9.5px] font-extrabold uppercase tracking-wide',
-            active ? 'border-white/25 bg-white/10' : 'border-[var(--line)] bg-[var(--bg)] text-[var(--muted)]')}>
-            {STATUS_LABEL[s.status] ?? s.status}
-          </span>
-        </div>
-      </div>
+            ? 'border-[var(--deep)]/35 bg-[var(--deep)] text-[var(--deep-ink)] hover:opacity-90 active:scale-[0.99]'
+            : 'cursor-default border-[var(--line)] bg-[var(--tint)] text-[var(--muted)]',
+          isNow && 'ring-2 ring-[var(--accent)] ring-offset-2 ring-offset-[var(--bg)]')}>
+        <LockKeyhole className="size-3.5 shrink-0 opacity-60" aria-hidden="true" />
+        <span className="shrink-0 text-[13px] font-extrabold tabular-nums leading-none">{time}</span>
+        <span className="min-w-0 flex-1 truncate text-[12.5px] font-bold leading-tight">{s.client.name}</span>
+        <span className={cn('shrink-0 rounded-full border px-1.5 py-px text-[8.5px] font-extrabold uppercase tracking-wide',
+          active ? 'border-white/25 bg-white/10' : 'border-[var(--line)] bg-[var(--bg)] text-[var(--muted)]')}>
+          {STATUS_LABEL[s.status] ?? s.status}
+        </span>
+      </button>
     )
   }
 
-  const rowsOf = (times: string[]) =>
+  const chipsOf = (times: string[]) =>
     times.map((t) => {
       const sess = daySess.find((s) => s.time === t)
-      return sess ? sessionRow(t, sess) : hourRow(t)
+      return sess ? sessionChip(t, sess) : hourChip(t)
     })
 
   return (
@@ -1475,16 +1650,16 @@ function CalendarTab({ token, base }: { token: string; base: string }) {
           ))}
         </div>
 
-        {/* Zaman xətti */}
+        {/* Saat toru — üfüqi (eninə): saatlar soldan sağa sərilir */}
         {loading ? (
           <div className="flex items-center justify-center gap-2.5 py-8 text-[14px] font-medium text-[var(--muted)]">
             <Loader2 className="size-4 animate-spin" aria-hidden="true" /> Saatlar yüklənir...
           </div>
         ) : (
-          <div className="mt-4 space-y-1.5">
-            {rowsOf(dayRows)}
+          <div className="mt-4 grid grid-cols-4 gap-1.5 sm:grid-cols-5 lg:grid-cols-6">
+            {chipsOf(dayRows)}
             {/* Gecə ayırıcısı — 00:00-dan sonra saatlar həmin günün davamıdır */}
-            <div className="flex items-center gap-2.5 px-1 pb-1 pt-3">
+            <div className="col-span-full flex items-center gap-2.5 px-1 pt-3">
               <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[var(--tint)] text-[var(--muted)]">
                 <MoonStar className="size-3.5" aria-hidden="true" />
               </span>
@@ -1493,17 +1668,24 @@ function CalendarTab({ token, base }: { token: string; base: string }) {
               </span>
               <span className="h-px flex-1 bg-[var(--line)]" aria-hidden="true" />
             </div>
-            {rowsOf(nightRows)}
+            {chipsOf(nightRows)}
           </div>
         )}
 
         <TipNote>
           Saatları <b>özün ayarlaya bilərsən</b>: yuxarıdan vəziyyəti seç (<b>Boş</b> — müştəri seçə bilər,
-          <b> İstirahət</b> — qısa fasilə, <b> Dolu</b> — məşğul saat), sonra saat sətirlərinə kliklə.
+          <b> İstirahət</b> — qısa fasilə, <b> Dolu</b> — məşğul saat), sonra saat kartlarına kliklə.
           «Bütün günü» düyməsi seçilən vəziyyəti günün bütün saatlarına (09:00–02:00) tətbiq edir.
-          Qəbul edilən seansın saatı avtomatik &quot;dolu&quot; olur — həmin sətirlər kilidlidir.
+          Tünd seans kartına klikləsən — <b>səbəb seçib ləğv edə</b> bilərsən.
         </TipNote>
       </div>
+
+      {/* Ləğv onay pəncərəsi — təqvimdən */}
+      {cancelAsk && (
+        <SessionCancelDialog s={cancelAsk} busy={busyId !== null}
+          onClose={() => setCancelAsk(null)}
+          onConfirm={(reason) => cancelSession(cancelAsk.id, reason)} />
+      )}
     </div>
   )
 }
@@ -1516,7 +1698,7 @@ function SessionsTab({ token, base, onChanged }: { token: string; base: string; 
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [cancelAsk, setCancelAsk] = useState<PsySession | null>(null)
-  const [cancelReason, setCancelReason] = useState('')
+  const [postAsk, setPostAsk] = useState<PsySession | null>(null)
   const [tab, setTab] = useState<'pending' | 'accepted' | 'all'>('pending')
 
   const load = useCallback(async () => {
@@ -1544,10 +1726,13 @@ function SessionsTab({ token, base, onChanged }: { token: string; base: string; 
       if (!r.ok) throw new Error(j.error || 'Əməliyyat alınmadı')
       toast({
         title: decision === 'accept' ? 'Seans qəbul edildi' : decision === 'done' ? 'Seans bitdi' : 'Seans ləğv edildi',
-        description: decision === 'accept' ? 'Müştəriyə təsdiq bildirişi göndərildi.' : decision === 'cancel' ? 'Müştəriyə ləğv bildirişi göndərildi.' : 'Gəlir hesabına düşdü.',
+        description: decision === 'accept'
+          ? 'Müştəriyə təsdiq bildirişi göndərildi.'
+          : decision === 'cancel'
+            ? `Müştəriyə ləğv bildirişi göndərildi${reason ? ` — səbəb: «${reason}»` : ''}`
+            : 'Gəlir hesabına düşdü.',
       })
       setCancelAsk(null)
-      setCancelReason('')
       await load()
       onChanged()
     } catch (e) {
@@ -1562,6 +1747,38 @@ function SessionsTab({ token, base, onChanged }: { token: string; base: string; 
   const done = sessions.filter((s) => s.status === 'done')
   const upcoming = accepted.filter((s) => s.date >= dateKey()).length
   const list = tab === 'pending' ? pending : tab === 'accepted' ? accepted : sessions
+
+  /** Aktiv seansların tutduğu "tarix|saat" açarları — təxirə salma dialoqu üçün */
+  const takenSlots = useMemo(() => {
+    const set = new Set<string>()
+    for (const x of sessions) if (x.status === 'pending' || x.status === 'accepted') set.add(`${x.date}|${x.time}`)
+    return set
+  }, [sessions])
+
+  /** Qəbul edilmiş seansı təxirə sal — yeni tarix/saat, status eyni qalır */
+  const postponeSession = async (id: string, newDate: string, newTime: string) => {
+    setBusyId(id)
+    try {
+      const r = await fetch(`${base}/sessions/${id}/decide`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ decision: 'postpone', newDate, newTime }),
+      })
+      const j = await r.json().catch(() => null)
+      if (!r.ok) throw new Error(j?.error || 'Təxirə salma alınmadı')
+      toast({
+        title: 'Seans təxirə salındı',
+        description: `Yeni vaxt: ${wdOf(newDate)}, ${prettyDate(newDate)} · ${newTime}. Müştəriyə bildiriş göndərildi.`,
+      })
+      setPostAsk(null)
+      await load()
+      onChanged()
+    } catch (e) {
+      toast({ title: 'Xəta', description: e instanceof Error ? e.message : 'Təxirə salma alınmadı' })
+    } finally {
+      setBusyId(null)
+    }
+  }
 
   // Mini statistika — hamısı /sessions cavabından hesablanır (əlavə API lazım deyil)
   const stats: { icon: React.ReactNode; value: number; label: string; tone: string }[] = [
@@ -1611,14 +1828,7 @@ function SessionsTab({ token, base, onChanged }: { token: string; base: string; 
 
       <div className="space-y-2.5">
         {list.map((s) => (
-          <div key={s.id} className="pl-card flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:gap-5">
-            {/* Təqvim lövhəsi — gün / ay / həftə günü */}
-            <div className="flex w-full shrink-0 flex-col items-center rounded-[14px] border border-[var(--line)] bg-[var(--tint)] px-3 py-2 sm:w-[74px]">
-              <span className="text-[9.5px] font-extrabold uppercase tracking-[0.14em] text-[var(--accent-text)]">{wdOf(s.date)}</span>
-              <span className="text-[24px] font-extrabold leading-none tracking-tight text-[var(--ink)]">{s.date.split('-')[2]}</span>
-              <span className="mt-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--muted)]">{MONTHS[Number(s.date.split('-')[1]) - 1]}</span>
-            </div>
-
+          <div key={s.id} className="pl-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:gap-5">
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-[14.5px] font-bold text-[var(--ink)]">{s.client.name}</p>
@@ -1628,10 +1838,20 @@ function SessionsTab({ token, base, onChanged }: { token: string; base: string; 
                 </span>
                 <span className="tag shrink-0 border-[var(--line-strong)] text-[var(--muted)]">{s.format === 'online' ? 'Online' : 'Yüz üzə'}</span>
               </div>
+              {/* Tarix + saat — üfüqi (eninə) bir sətirdə */}
               <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--tint)] px-2.5 py-0.5 text-[11.5px] font-bold text-[var(--ink)]">
+                  <CalendarClock className="size-3.5 shrink-0 text-[var(--accent-text)]" aria-hidden="true" />
+                  {wdOf(s.date)}, {prettyDate(s.date)}
+                </span>
                 <span className="inline-flex items-center rounded-full border border-[var(--line)] px-2 py-0.5 text-[11.5px] font-bold text-[var(--ink)]">{s.time}</span>
                 <span className="text-[13px] text-[var(--muted)]">{s.topic}</span>
               </div>
+              {s.status === 'cancelled' && s.cancelReason && (
+                <p className="mt-1.5 inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--alert)]/35 bg-[var(--alert)]/8 px-2.5 py-1 text-[11.5px] font-semibold text-[var(--alert)]">
+                  <Ban className="size-3 shrink-0" aria-hidden="true" /> Səbəb: {s.cancelReason}
+                </p>
+              )}
               {s.note && (
                 <p className="mt-1.5 rounded-[10px] bg-[var(--tint)] px-3 py-2 text-[12.5px] italic leading-relaxed text-[var(--muted)]">
                   &quot;{s.note}&quot;
@@ -1665,6 +1885,10 @@ function SessionsTab({ token, base, onChanged }: { token: string; base: string; 
                     className="inline-flex items-center gap-1.5 rounded-full bg-[var(--deep)] px-3.5 py-1.5 text-[12.5px] font-bold text-[var(--deep-ink)] transition-opacity hover:opacity-90 disabled:opacity-50">
                     <CalendarCheck className="size-3.5" /> Bitdi
                   </button>
+                  <button type="button" disabled={busyId === s.id} onClick={() => setPostAsk(s)}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)]/12 px-3.5 py-1.5 text-[12.5px] font-bold text-[var(--accent-text)] transition-colors hover:bg-[var(--accent)]/22 disabled:opacity-50">
+                    <History className="size-3.5" /> Təxirə sal
+                  </button>
                   <button type="button" disabled={busyId === s.id} onClick={() => setCancelAsk(s)}
                     className="inline-flex items-center gap-1.5 rounded-full bg-[var(--raised)] px-3.5 py-1.5 text-[12.5px] font-semibold text-[var(--muted)] transition-colors hover:text-[var(--alert)] disabled:opacity-50">
                     <CalendarX2 className="size-3.5" /> Ləğv et
@@ -1677,29 +1901,18 @@ function SessionsTab({ token, base, onChanged }: { token: string; base: string; 
         ))}
       </div>
 
-      {/* Ləğv onay pəncərəsi */}
+      {/* Ləğv onay pəncərəsi — hazır səbəblər + "Digər" */}
       {cancelAsk && (
-        <div className="fixed inset-0 z-[120] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Seansın ləğvi">
-          <div className="absolute inset-0 bg-black/55 backdrop-blur-[6px]" onClick={() => setCancelAsk(null)} aria-hidden="true" />
-          <div className="pl-modal-pop relative z-10 w-full max-w-[420px] rounded-[20px] border border-[var(--line)] bg-[var(--bg)] p-6 shadow-2xl">
-            <p className="text-[16px] font-bold text-[var(--ink)]">Seansı ləğv et?</p>
-            <p className="mt-1.5 text-[13.5px] leading-relaxed text-[var(--muted)]">
-              {cancelAsk.client.name} · {prettyDate(cancelAsk.date)} {cancelAsk.time}. Müştəriyə ləğv bildirişi gedəcək.
-            </p>
-            <input value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} maxLength={300}
-              placeholder="Səbəb (istəyə görə)" className="mt-3.5 w-full rounded-[12px] border border-[var(--line)] bg-[var(--bg)] px-3.5 py-2.5 text-[14px] outline-none focus:border-[var(--accent)]" />
-            <div className="mt-4 flex gap-2">
-              <button type="button" onClick={() => setCancelAsk(null)}
-                className="flex-1 rounded-full bg-[var(--raised)] py-2.5 text-[13.5px] font-semibold text-[var(--muted)] transition-colors hover:text-[var(--ink)]">
-                İmtina
-              </button>
-              <button type="button" disabled={busyId !== null} onClick={() => decide(cancelAsk.id, 'cancel', cancelReason || undefined)}
-                className="flex-1 rounded-full bg-[var(--alert)] py-2.5 text-[13.5px] font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-50">
-                Ləğv et
-              </button>
-            </div>
-          </div>
-        </div>
+        <SessionCancelDialog s={cancelAsk} busy={busyId !== null}
+          onClose={() => setCancelAsk(null)}
+          onConfirm={(reason) => decide(cancelAsk.id, 'cancel', reason)} />
+      )}
+
+      {/* Təxirə salma pəncərəsi — seanslar bölməsindən */}
+      {postAsk && (
+        <SessionPostponeDialog s={postAsk} busy={busyId !== null} taken={takenSlots}
+          onClose={() => setPostAsk(null)}
+          onConfirm={(nd, nt) => postponeSession(postAsk.id, nd, nt)} />
       )}
     </div>
   )
@@ -1720,21 +1933,92 @@ function IncomeTooltip({ active, payload, label }: {
 }
 
 function ClientsIncomeTab({ token, base, mode }: { token: string; base: string; mode: 'clients' | 'income' }) {
+  const { toast } = useToast()
   const [stats, setStats] = useState<PsyStats | null>(null)
   const [loading, setLoading] = useState(true)
   const [clientFilter, setClientFilter] = useState<'all' | 'new' | 'old'>('all')
+  const [sessions, setSessions] = useState<PsySession[]>([])
+  const [openId, setOpenId] = useState<string | null>(null)
+  const [cancelAsk, setCancelAsk] = useState<PsySession | null>(null)
+  const [postAsk, setPostAsk] = useState<PsySession | null>(null)
+  const [busyId, setBusyId] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
     try {
       const r = await fetch(`${base}/stats`, { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' })
       if (r.ok) setStats(await r.json())
+      if (mode === 'clients') {
+        const rs = await fetch(`${base}/sessions`, { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' })
+        const js = await rs.json().catch(() => null)
+        if (rs.ok) setSessions(js?.sessions ?? [])
+      }
     } finally {
       setLoading(false)
     }
-  }, [token, base])
+  }, [token, base, mode])
 
   useEffect(() => { load() }, [load])
+
+  /** Müştərilər bölməsindən seansı səbəblə ləğv et */
+  const cancelSession = async (id: string, reason: string) => {
+    setBusyId(id)
+    try {
+      const r = await fetch(`${base}/sessions/${id}/decide`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ decision: 'cancel', reason }),
+      })
+      if (!r.ok) throw new Error('server')
+      toast({
+        title: 'Seans ləğv edildi',
+        description: `Müştəriyə ləğv bildirişi göndərildi — səbəb: «${reason}»`,
+      })
+      setCancelAsk(null)
+      await load()
+    } catch {
+      toast({ title: 'Xəta', description: 'Ləğv alınmadı' })
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  /** Müştərilər bölməsindən seansı təxirə sal — yeni tarix/saat, status eyni qalır */
+  const postponeSession = async (id: string, newDate: string, newTime: string) => {
+    setBusyId(id)
+    try {
+      const r = await fetch(`${base}/sessions/${id}/decide`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ decision: 'postpone', newDate, newTime }),
+      })
+      const j = await r.json().catch(() => null)
+      if (!r.ok) throw new Error(j?.error || 'Təxirə salma alınmadı')
+      toast({
+        title: 'Seans təxirə salındı',
+        description: `Yeni vaxt: ${wdOf(newDate)}, ${prettyDate(newDate)} · ${newTime}. Müştəriyə bildiriş göndərildi.`,
+      })
+      setPostAsk(null)
+      await load()
+    } catch (e) {
+      toast({ title: 'Xəta', description: e instanceof Error ? e.message : 'Təxirə salma alınmadı' })
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  /** Aktiv (gözləyən/qəbul edilmiş) seansların tutduğu "tarix|saat" açarları */
+  const takenSlots = useMemo(() => {
+    const set = new Set<string>()
+    for (const x of sessions) if (x.status === 'pending' || x.status === 'accepted') set.add(`${x.date}|${x.time}`)
+    return set
+  }, [sessions])
+
+  /** Müştərinin seansları — əvvəlcə gələnlər (yaxınlaşan seanslar öndə) */
+  const sessOf = (clientId: string) => {
+    const list = sessions.filter((s) => s.client.id === clientId)
+    return [...list].sort((a, b) => (a.date === b.date ? a.time.localeCompare(b.time) : a.date.localeCompare(b.date))).reverse()
+  }
 
   if (loading) return <div className="pl-card p-5 text-center text-[14px] text-[var(--muted)]">Yüklənir...</div>
   if (!stats) return <div className="pl-card p-5 text-center text-[14px] text-[var(--alert)]">Statistika yüklənmədi.</div>
@@ -1873,23 +2157,96 @@ function ClientsIncomeTab({ token, base, mode }: { token: string; base: string; 
 
       <div className="space-y-2">
         {rows.length === 0 && <div className="pl-card p-5 text-center text-[13.5px] text-[var(--muted)]">Müştəri yoxdur.</div>}
-        {rows.map((c) => (
-          <div key={c.id} className="pl-card flex items-center gap-3 p-4">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[var(--deep)] text-[13px] font-bold text-[var(--deep-ink)]" aria-hidden="true">
-              {c.name.split(' ').map((x) => x[0]).slice(0, 2).join('')}
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[14px] font-semibold text-[var(--ink)]">{c.name}</p>
-              <p className="truncate text-[12px] text-[var(--muted)]">{c.email}</p>
+        {rows.map((c) => {
+          const open = openId === c.id
+          const list = sessOf(c.id)
+          return (
+            <div key={c.id} className={cn('pl-card overflow-hidden transition-colors', open && 'border-[var(--accent)]/45')}>
+              <div className="flex items-center gap-3 p-4">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[var(--deep)] text-[13px] font-bold text-[var(--deep-ink)]" aria-hidden="true">
+                  {c.name.split(' ').map((x) => x[0]).slice(0, 2).join('')}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[14px] font-semibold text-[var(--ink)]">{c.name}</p>
+                  <p className="truncate text-[12px] text-[var(--muted)]">{c.email}</p>
+                </div>
+                {c.isNew && <span className="tag shrink-0 border-[var(--accent)]/40 bg-[var(--accent)]/10 text-[var(--accent)]">Yeni</span>}
+                <span className="shrink-0 text-[12.5px] font-bold text-[var(--muted)]">{c.sessions} seans</span>
+                {/* Seansları aç / bağla */}
+                <button type="button" onClick={() => setOpenId(open ? null : c.id)} aria-pressed={open} aria-expanded={open}
+                  title={open ? 'Seansları gizlət' : 'Seansları göstər'}
+                  className="flex size-8 shrink-0 items-center justify-center rounded-full border border-[var(--line)] text-[var(--muted)] transition-all hover:border-[var(--line-strong)] hover:text-[var(--ink)]">
+                  <ChevronDown className={cn('size-4 transition-transform', open && 'rotate-180')} aria-hidden="true" />
+                </button>
+              </div>
+
+              {/* Müştərinin seansları — hər biri üfüqi tarix, ləğv düyməsi ilə */}
+              {open && (
+                <div className="space-y-1.5 border-t border-[var(--line)] bg-[var(--tint)]/60 p-3">
+                  {list.length === 0 && (
+                    <p className="px-2 py-1 text-[12.5px] text-[var(--muted)]">Bu müştərinin seansı yoxdur.</p>
+                  )}
+                  {list.map((s) => {
+                    const cancellable = s.status === 'pending' || s.status === 'accepted'
+                    return (
+                      <div key={s.id} className="flex flex-wrap items-center gap-2 rounded-[12px] border border-[var(--line)] bg-[var(--bg)] px-3 py-2">
+                        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--tint)] px-2.5 py-0.5 text-[11.5px] font-bold text-[var(--ink)]">
+                          <CalendarClock className="size-3.5 shrink-0 text-[var(--accent-text)]" aria-hidden="true" />
+                          {wdOf(s.date)}, {prettyDate(s.date)} · {s.time}
+                        </span>
+                        <span className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10.5px] font-semibold', STATUS_TONE[s.status])}>
+                          {STATUS_LABEL[s.status]}
+                        </span>
+                        {s.status === 'cancelled' && s.cancelReason && (
+                          <span className="min-w-0 truncate text-[11.5px] font-semibold text-[var(--alert)]">Səbəb: {s.cancelReason}</span>
+                        )}
+                        <span className="ml-auto flex shrink-0 flex-wrap items-center gap-1.5">
+                          {cancellable ? (
+                            <>
+                              {s.status === 'accepted' && (
+                                <button type="button" disabled={busyId === s.id} onClick={() => setPostAsk(s)}
+                                  className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)]/12 px-3 py-1 text-[11.5px] font-bold text-[var(--accent-text)] transition-colors hover:bg-[var(--accent)]/22 disabled:opacity-50">
+                                  <History className="size-3.5" /> Təxirə sal
+                                </button>
+                              )}
+                              <button type="button" disabled={busyId === s.id} onClick={() => setCancelAsk(s)}
+                                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--alert)]/10 px-3 py-1 text-[11.5px] font-bold text-[var(--alert)] transition-colors hover:bg-[var(--alert)]/20 disabled:opacity-50">
+                                {busyId === s.id ? <Loader2 className="size-3.5 animate-spin" /> : <CalendarX2 className="size-3.5" />} Ləğv et
+                              </button>
+                            </>
+                          ) : (
+                            <span className="text-[11px] font-semibold text-[var(--muted)]/70">
+                              {s.status === 'done' ? 'tamamlanıb' : '—'}
+                            </span>
+                          )}
+                        </span>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
             </div>
-            {c.isNew && <span className="tag shrink-0 border-[var(--accent)]/40 bg-[var(--accent)]/10 text-[var(--accent)]">Yeni</span>}
-            <span className="shrink-0 text-[12.5px] font-bold text-[var(--muted)]">{c.sessions} seans</span>
-          </div>
-        ))}
+          )
+        })}
       </div>
       <p className="text-[12px] leading-relaxed text-[var(--muted)]">
-        &quot;Yeni&quot; — son 30 gün içində ilk seansı olan müştərilər.
+        &quot;Yeni&quot; — son 30 gün içində ilk seansı olan müştərilər. Müştəri kartını açıb <b>Gözləyir</b> / <b>Qəbul edilmiş</b> seansı
+        səbəb seçərək <b>ləğv edə</b> və ya <b>Təxirə sal</b> düyməsi ilə yeni vaxta keçirə bilərsən.
       </p>
+
+      {/* Ləğv onay pəncərəsi — müştərilər bölməsindən */}
+      {cancelAsk && (
+        <SessionCancelDialog s={cancelAsk} busy={busyId !== null}
+          onClose={() => setCancelAsk(null)}
+          onConfirm={(reason) => cancelSession(cancelAsk.id, reason)} />
+      )}
+
+      {/* Təxirə salma pəncərəsi — müştərilər bölməsindən */}
+      {postAsk && (
+        <SessionPostponeDialog s={postAsk} busy={busyId !== null} taken={takenSlots}
+          onClose={() => setPostAsk(null)}
+          onConfirm={(nd, nt) => postponeSession(postAsk.id, nd, nt)} />
+      )}
     </div>
   )
 }
